@@ -221,7 +221,7 @@
     }).join("") + "</span></div>";
   }
   function renderNow() {
-    var html = clockHtml() + tilesHtml(), r = D.currentRound, cards = D.cards.filter(function (c) { return c.round === r; });
+    var html = tilesHtml() + clockHtml(), r = D.currentRound, cards = D.cards.filter(function (c) { return c.round === r; });
     if (!isBracket()) {
       if (cards.length) {
         var groups = {};
