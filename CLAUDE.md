@@ -31,7 +31,7 @@ Update this list when a step is finished.
 - Extra analyses: title odds over time, performance vs expectation (+ prediction hit rate, Brier score),
   country score by the rulespack (WCP of the top 5, generalship only), group strength ("group of death",
   expected wins needed to advance).
-- GitHub: **private** repository `wu-worlds-2026`.
+- GitHub: **private** repository https://github.com/honzaskypala/wu-worlds-2026 (created 2026-12-01).
 
 ## Hard rules
 
