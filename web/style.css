@@ -79,6 +79,7 @@ main { padding: 18px 28px 8px; max-width: 1700px; margin: 0 auto; }
 
 /* ---------- tiles ---------- */
 .tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+@media (min-width: 1201px) { .tiles.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } }   /* bracket days: no group-of-death tile */
 .tile { border-radius: var(--radius); padding: 12px 16px 14px; border: 1px solid; min-width: 0;
   background: color-mix(in srgb, var(--tc) 9%, var(--panel)); border-color: color-mix(in srgb, var(--tc) 45%, var(--panel-edge)); }
 .tile .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }

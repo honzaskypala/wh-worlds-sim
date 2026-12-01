@@ -318,13 +318,15 @@
     D.players.forEach(function (p) { (gAvg[p.group] = gAvg[p.group] || []).push(p.rating || 1500); });
     var death = Object.keys(gAvg).map(function (g) { var r = gAvg[g]; return [g, r.reduce(function (s, x) { return s + x; }, 0) / r.length]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
     var played = roundsPlayed(), r = D.currentRound || 0;
-    var html = '<section class="tiles">' +
+    // the group of death means nothing once the bracket is shown: its tile goes, five tiles in a row
+    var showDeath = !isBracket();
+    var html = '<section class="tiles' + (showDeath ? "" : " n5") + '">' +
       tile(t("tile_round"), (r || 0) + " / " + D.event.rounds, D.phase === "pre" ? t("round_sub_pre") : (r <= D.event.groupRounds ? t("round_sub_g") : t("round_sub_b")), "var(--c2)", played, D.event.rounds) +
       tile(t("tile_fav"), pct(fav.pTitle, 1), fav.name + " · " + fav.warband, "var(--c-gold)", Math.round(fav.pTitle * 24), 12) +
       tile(t("tile_acc"), acc.n ? pct(acc.h / acc.n) : "–", acc.n ? t("acc_sub", { h: acc.h, n: acc.n, b: nf(acc.b, 3) }) : t("acc_none"), "var(--c1)", acc.n ? Math.round(12 * acc.h / acc.n) : 0, 12) +
       (wbs[0] ? tile(t("tile_wb"), pct(wbs[0].wr != null ? wbs[0].wr : wbs[0].exp), t("wb_sub", { name: wbs[0].name, n: wbs[0].n }), "var(--c4)", Math.round(12 * (wbs[0].wr != null ? wbs[0].wr : wbs[0].exp)), 12) : "") +
-      (cs[0] ? tile(t("tile_country"), nf(cs[0].wcp, 0), t("country_sub", { name: countryName(cs[0].key) }), "var(--c3)", 10, 12) : "") +
-      tile(t("tile_death"), t("grp_short", { g: death[0] }), t("death_sub", { avg: nf(Math.round(death[1])) }), "var(--c5)", 9, 12) + "</section>";
+      (cs[0] ? tile(t("tile_country"), nf(cs[0].wcp, 0), t("country_sub", { name: countryName(cs[0].key) }), "var(--accent)", 10, 12) : "") +
+      (showDeath ? tile(t("tile_death"), t("grp_short", { g: death[0] }), t("death_sub", { avg: nf(Math.round(death[1])) }), "var(--c5)", 9, 12) : "") + "</section>";
     return html;
   }
   function renderStats() {

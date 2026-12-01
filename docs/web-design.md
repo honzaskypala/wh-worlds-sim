@@ -43,6 +43,11 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
 - The six tiles (round, title favourite, prediction accuracy, best warband, best country, group of death) on every
   tab, at the top (on "Aktuálně" under the round clock); long tile names wrap to two lines (user, 2026-12-01).
   "Not overwhelming" was meant for the main panels only.
+- Once the bracket is shown (Sat–Sun) the "group of death" tile is gone (meaningless then); five tiles in a row
+  on wide screens – user, 2026-12-01.
+- Tile colours all clearly different, no similar hues stacked in a column of the 3-column (iPad) grid: round blue,
+  favourite gold, accuracy green, warband purple, country cyan (`--accent`), group of death red – user, 2026-12-01
+  (gold above orange looked like the same colour; same rule as Tourney-stats).
 
 - Header: title (with the update indicator and the button on its right), the subtitle "Barcelona · dates · players ·
   groups · BCP" on its own line **below the title** (one line was too long), update indicator (spinner while loading), and a "Statistiky WU ↗" / "WU statistics ↗"
