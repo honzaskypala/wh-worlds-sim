@@ -51,8 +51,8 @@ a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
     </section>
 
     <section class="panel" style="margin-bottom: 18px">
-      <div class="led"><span>Stoly · kolo 4</span><b>{{doneCount}} / 44 dohráno</b></div>
-      <div class="controls gtoggle"><span class="gt-lbl">Zobrazit skupiny:</span><span class="seg"><sc-for list="{{gtoggles}}" as="b" hint-placeholder-count="4"><button type="button" class="{{b.cls}}" aria-pressed="{{b.on}}">{{b.label}}</button></sc-for></span></div>
+      <div class="led"><span>{{tablesTitle}}</span><b>{{doneCount}} / 44 dohráno</b></div>
+      <div class="controls gtoggle"><span class="gt-lbl">Zobrazit skupiny:</span><span class="seg"><sc-for list="{{gtoggles}}" as="b" hint-placeholder-count="4"><button type="button" class="{{b.cls}}" aria-pressed="{{b.on}}">{{b.label}}</button></sc-for></span><span class="rnav"><button type="button" class="{{prevCls}}" onClick="{{onPrev}}" aria-label="Předchozí kolo" title="Předchozí kolo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button><button type="button" class="{{nextCls}}" onClick="{{onNext}}" aria-label="Další kolo" title="Další kolo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></span></div>
       <div class="controls legend">
         <span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="var(--c1)"></circle><path d="M4.5 8.2 7 10.6 11.6 5.6" fill="none" stroke="#fff" stroke-width="2"></path></svg>predikce vyšla</span>
         <span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="var(--c5)"></circle><path d="M5.2 5.2 10.8 10.8M10.8 5.2 5.2 10.8" fill="none" stroke="#fff" stroke-width="2"></path></svg>nevyšla</span>
@@ -101,7 +101,7 @@ a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
   <footer>Tato stránka není spojena se společností Games Workshop ani jí není podporována. Data: Best Coast Pairings, ChampionsHub, Shadeglass, TableTop Tournaments. Statistiky turnajů: <a href="https://whstats.com/underworlds/">whstats.com/underworlds</a>. Předpovědi jsou statistický odhad pro zábavu, ne jistota. Tento web neslouží k sázení na zápasy ani turnaje a k sázení nenabádá.</footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"light":{"editor":"boolean","default":false,"section":"Téma"},"loading":{"editor":"boolean","default":false,"section":"Stav"},"g1":{"editor":"boolean","default":true,"section":"Stoly – zobrazené skupiny"},"g2":{"editor":"boolean","default":true,"section":"Stoly – zobrazené skupiny"},"g3":{"editor":"boolean","default":true,"section":"Stoly – zobrazené skupiny"},"g4":{"editor":"boolean","default":true,"section":"Stoly – zobrazené skupiny"},"$preview":{"width":1440,"height":3000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"light":{"editor":"boolean","default":false,"section":"Téma"},"loading":{"editor":"boolean","default":false,"section":"Stav"},"g1":{"editor":"boolean","default":true,"section":"Stoly – zobrazené skupiny"},"g2":{"editor":"boolean","default":true,"section":"Stoly – zobrazené skupiny"},"g3":{"editor":"boolean","default":true,"section":"Stoly – zobrazené skupiny"},"g4":{"editor":"boolean","default":true,"section":"Stoly – zobrazené skupiny"},"round":{"editor":"int","default":4,"min":1,"max":4,"section":"Stoly – kolo"},"$preview":{"width":1440,"height":3000}}'>
 class Component extends DCLogic {
   renderVals() {
     const light = this.props.light ?? false;
@@ -174,8 +174,12 @@ class Component extends DCLogic {
       { n: 4, count: 22, info: 'Ø síla 1 574 · skupina smrti · na postup 4–5 výher', rows: mk(G4) }
     ];
 
+    // browsing the rounds with < > : an earlier round (1–3) has every table played; the newest one (4) is being played
+    const round = Math.max(1, Math.min(4, Math.round((this.state && this.state.round) ?? this.props.round ?? 4)));
+    const past = round < 4;
     const short = (n) => { const p = n.split(' '); return p.length > 1 ? p.slice(1).join(' ') : n; };
     const card = (t, a, aw, pa, b, bw, w, score) => {
+      if (past && !w) { w = pa >= 50 ? 'a' : 'b'; score = '2:1'; }
       const done = !!w;
       const hit = done && ((w === 'a') === (pa >= 50));
       return {
@@ -227,7 +231,12 @@ class Component extends DCLogic {
         info: 'stoly ' + g[1][0].t + '–' + g[1][g[1].length - 1].t + ' · dohráno ' + d + ' z ' + g[1].length + ' · trefeno ' + h + ' z ' + d + g[2] };
     });
 
-    return { themeCls: light ? 'light' : '', loading: loading, notLoading: !loading, roundSegs, groups4, tableGroups, doneCount, gtoggles };
+    const tablesTitle = 'Stoly · kolo ' + round;
+    const prevCls = 'rbtn' + (round <= 1 ? ' off' : ''), nextCls = 'rbtn' + (round >= 4 ? ' off' : '');
+    // "<" goes back, ">" forward up to the round being played (4)
+    const onPrev = () => this.setState({ round: Math.max(1, round - 1) });
+    const onNext = () => this.setState({ round: Math.min(4, round + 1) });
+    return { themeCls: light ? 'light' : '', loading: loading, notLoading: !loading, roundSegs, groups4, tableGroups, doneCount, gtoggles, tablesTitle, prevCls, nextCls, onPrev, onNext };
   }
 }
 </script>

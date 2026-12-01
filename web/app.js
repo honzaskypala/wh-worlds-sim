@@ -214,21 +214,43 @@
   // remembered per browser (a convenience: without storage all groups are on)
   var HIDE_KEY = "wuw2026.hiddenTableGroups", hiddenGroups = {};
   try { hiddenGroups = JSON.parse(localStorage.getItem(HIDE_KEY) || "{}") || {}; } catch (e) { hiddenGroups = {}; }
-  function groupToggleHtml(gs) {
+  function groupToggleHtml(gs, sr) {
     return '<div class="controls gtoggle"><span class="gt-lbl">' + esc(t("show_groups")) + '</span><span class="seg">' + gs.map(function (g) {
       var on = !hiddenGroups[g];
       return '<button type="button" data-tgrp="' + esc(g) + '" aria-pressed="' + on + '" class="' + (on ? "on" : "") + '">' + esc(t("grp_short", { g: g })) + "</button>";
-    }).join("") + "</span></div>";
+    }).join("") + "</span>" + roundNavHtml(sr) + "</div>";
+  }
+  // browsing the rounds of the group stage: the Tables panel shows round `viewRound` (null = the round being played);
+  // in the bracket phase the Bracket panel has a button back to these tables and ">" of the last group round returns to it
+  var viewRound = null;
+  function shownRound() {   // round of the Tables panel; 0 = the bracket is shown
+    var G = D.event.groupRounds, cur = Math.max(1, D.currentRound || 1);
+    if (isBracket()) return viewRound == null ? 0 : Math.min(Math.max(1, viewRound), G);
+    return viewRound == null ? cur : Math.min(Math.max(1, viewRound), cur);
+  }
+  function navRound(d) {
+    var G = D.event.groupRounds, cur = Math.max(1, D.currentRound || 1), n = shownRound() + d;
+    if (isBracket()) viewRound = n > G ? null : Math.max(1, n);
+    else { n = Math.min(cur, Math.max(1, n)); viewRound = n === cur ? null : n; }
+  }
+  var CHEV = { "-1": "M10 3 5 8l5 5", "1": "M6 3l5 5-5 5" };
+  function roundNavHtml(sr) {
+    function btn(d, off, label) {
+      return '<button type="button" class="rbtn" data-rnav="' + d + '" aria-label="' + esc(label) + '" title="' + esc(label) + '"' + (off ? " disabled" : "") +
+        '><svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + CHEV[d] + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+    }
+    var toBracket = isBracket() && sr >= D.event.groupRounds;
+    return '<span class="rnav">' + btn("-1", sr <= 1, t("round_prev")) + btn("1", !isBracket() && sr >= Math.max(1, D.currentRound || 1), t(toBracket ? "to_bracket" : "round_next")) + "</span>";
   }
   function renderNow() {
-    var html = tilesHtml() + clockHtml(), r = D.currentRound, cards = D.cards.filter(function (c) { return c.round === r; });
-    if (!isBracket()) {
+    var html = tilesHtml() + clockHtml(), sr = shownRound(), r = sr > 0 ? sr : D.currentRound, cards = D.cards.filter(function (c) { return c.round === r; });
+    if (sr > 0) {
       if (cards.length) {
         var groups = {};
         cards.forEach(function (c) { var g = P[c.a] ? P[c.a].group : 0; (groups[g] = groups[g] || []).push(c); });
         var real = cards.filter(function (c) { return c.b; });
         html += panel(led(esc(t("tables", { r: r })), esc(t("tables_done", { d: real.filter(function (c) { return c.done; }).length, n: real.length }))) +
-          groupToggleHtml(Object.keys(groups).sort()) + legendHtml() +
+          groupToggleHtml(Object.keys(groups).sort(), sr) + legendHtml() +
           Object.keys(groups).sort().filter(function (g) { return !hiddenGroups[g]; }).map(function (g) { return tableGroup(t("group_tables", { g: g }), groups[g]); }).join("") +
           '<p class="note">' + esc(t("tables_note")) + "</p>", ' style="margin-bottom:18px"');
       }
@@ -292,7 +314,9 @@
       cols += '<div class="' + cls + '" data-now="' + (k + 1 === cur ? 1 : 0) + '"><div class="bhead">' + esc(L.bracket_cols[L.bracket_cols.length - B + k] || "") + '</div><div class="bbody">' + pairs + "</div></div>";
     }
     return panel(led(esc(t("bracket")), esc(t("bracket_players", { n: D.champ.length }))) + '<div class="controls legend">' +
-      L.bracket_legend.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + '</div><div class="bwrap" id="bwrap"><div class="bracket2">' + cols + "</div></div>",
+      L.bracket_legend.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") +
+      '<button type="button" class="rbtn wide" data-rnav="groups"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + CHEV["-1"] +
+      '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(t("to_group_tables")) + "</button></div>" + '<div class="bwrap" id="bwrap"><div class="bracket2">' + cols + "</div></div>",
       ' style="margin-bottom:18px"');
   }
   function tbdCard() {
@@ -594,6 +618,16 @@
 
   // ---------- events ----------
   document.addEventListener("click", function (ev) {
+    var rn = ev.target.closest("[data-rnav]");
+    if (rn) {
+      if (!rn.disabled) {
+        var a = rn.getAttribute("data-rnav");
+        if (a === "groups") viewRound = D.event.groupRounds; else navRound(+a);
+        bracketCentered = false;
+        render();
+      }
+      return;
+    }
     var tg = ev.target.closest("[data-tgrp]");
     if (tg) {
       var g = tg.getAttribute("data-tgrp");

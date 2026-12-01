@@ -16,7 +16,7 @@ window.I18N = {
     clock_src_bcp: "odpočet z BCP", clock_src_pack: "podle rulespacku", next_round: "další kolo {time}",
     groups_label: "Skupiny 1–6", bracket_label: "Pavouk 1–5",
     // tables
-    tables: "Stoly · kolo {r}", show_groups: "Zobrazit skupiny:", tables_done: "{d} / {n} dohráno", hit: "predikce vyšla", miss: "nevyšla",
+    tables: "Stoly · kolo {r}", show_groups: "Zobrazit skupiny:", round_prev: "Předchozí kolo", round_next: "Další kolo", to_bracket: "Pavouk", to_group_tables: "Stoly ze skupin", tables_done: "{d} / {n} dohráno", hit: "predikce vyšla", miss: "nevyšla",
     legend_sides: "šance hráče vlevo / vpravo", legend_playing: "svítící okraj = hraje se", playing: "hraje se",
     tables_note: "Procenta = pravděpodobnost výhry v zápase na 3 hry (předpověď zmrazená při zveřejnění párování). Celé jméno při najetí myší.",
     group_tables: "Skupina {g}", group_info: "stoly {a}–{b} · dohráno {d} z {n} · trefeno {h} z {k}", bye: " · volno: {names}",
@@ -81,7 +81,7 @@ window.I18N = {
     over: "the event is over", before: "Before the event", day: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     clock_src_bcp: "BCP round timer", clock_src_pack: "by the player pack", next_round: "next round {time}",
     groups_label: "Groups 1–6", bracket_label: "Bracket 1–5",
-    tables: "Tables · round {r}", show_groups: "Show groups:", tables_done: "{d} / {n} played", hit: "prediction right", miss: "wrong",
+    tables: "Tables · round {r}", show_groups: "Show groups:", round_prev: "Previous round", round_next: "Next round", to_bracket: "Bracket", to_group_tables: "Group tables", tables_done: "{d} / {n} played", hit: "prediction right", miss: "wrong",
     legend_sides: "chance of the left / right player", legend_playing: "glowing border = in play", playing: "in play",
     tables_note: "Percentages = probability to win the best-of-three (frozen when the pairing was published). Full name on hover.",
     group_tables: "Group {g}", group_info: "tables {a}–{b} · played {d} of {n} · right {h} of {k}", bye: " · bye: {names}",

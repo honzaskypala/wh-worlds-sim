@@ -391,3 +391,12 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
     border: 1px solid var(--panel-edge); border-radius: 8px; }
   .tabs a.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 }
+
+/* browsing the rounds: < > in the Tables panel, "Group tables" in the Bracket panel */
+.rnav { margin-left: auto; display: inline-flex; gap: 6px; }
+.rbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 34px; height: 30px; padding: 0;
+  border: 1px solid var(--panel-edge); border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.rbtn:hover:not(:disabled) { border-color: var(--accent); }
+.rbtn:disabled { opacity: .35; cursor: default; }
+.rbtn svg { width: 14px; height: 14px; flex: none; }
+.rbtn.wide { width: auto; padding: 0 12px 0 8px; margin-left: auto; white-space: nowrap; }
