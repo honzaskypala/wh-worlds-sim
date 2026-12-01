@@ -45,6 +45,9 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
   "Not overwhelming" was meant for the main panels only.
 - Once the bracket is shown (Sat–Sun) the "group of death" tile is gone (meaningless then); five tiles in a row
   on wide screens – user, 2026-12-01.
+- Tournament names in the player detail (head-to-head, "Naposledy") are shortened by `wuw/eventname.py` (copy of
+  `short_name` of the user's Tourney-to-GCal project): the game's name, format words, qualifier phrases, dates and
+  league notes are dropped, ALL CAPS calmed – user, 2026-12-01.
 - Tile colours all clearly different, no similar hues stacked in a column of the 3-column (iPad) grid: round blue,
   favourite gold, accuracy green, warband purple, country cyan (`--accent`), group of death red – user, 2026-12-01
   (gold above orange looked like the same colour; same rule as Tourney-stats).

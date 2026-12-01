@@ -15,6 +15,7 @@ import time
 from collections import Counter, defaultdict
 
 from wuw import bcp, common
+from wuw.eventname import short_name
 from wuw.sim import wcp
 
 WEB = os.path.join(common.ROOT, "web")
@@ -158,7 +159,7 @@ def history_profile(identity, games, aggs, events, worlds_key):
                 h = h2h[pid][opp]
                 h[0 if s == 1 else (1 if s == 0.5 else 2)] += 1
                 if g["d"] >= h[3]:
-                    h[3] = g["d"] + "|" + (events.get(ev) or {}).get("name", "")
+                    h[3] = g["d"] + "|" + short_name((events.get(ev) or {}).get("name", ""))
     for a in aggs:
         pid = key_owner.get(a["p"])
         if not pid:
