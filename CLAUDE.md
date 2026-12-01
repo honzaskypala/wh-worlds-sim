@@ -20,6 +20,8 @@ web page in the style of the user's Tourney-stats dashboards (whstats.com). The 
    – approved 2026-12-01 (open points answered: countries, Kacperzu; no manual rating changes)
 6. Web presentation (+ optional banner in Tourney-stats) – built (`web/`, `build_site.py`, `update.py`,
    `docs/operations.md`); first upload and launchd only with the user's go-ahead
+   – banner: Tourney-stats `dashboards.json` "banner" on Underworlds until 2026-12-07 00:00 CET and
+     "sitemap_extra" with this page (permanent), on the Mac and the NAS (tourney-stats e395622, 2026-12-01)
 
 Update this list when a step is finished.
 
