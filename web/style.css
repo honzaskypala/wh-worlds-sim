@@ -58,6 +58,7 @@ main { padding: 18px 28px 8px; max-width: 1700px; margin: 0 auto; }
   font: 700 19px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 3px; color: var(--led);
   text-shadow: 0 0 6px rgba(62, 230, 242, .55);
   background-image: repeating-linear-gradient(90deg, transparent 0 15px, var(--led-dim) 15px 17px); }
+.led { word-spacing: -.25em; }   /* spaces inside the LED texts a third narrower: the gap between title and count stands out */
 .led span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .led b { white-space: nowrap; }
 .clock { display: flex; align-items: center; gap: 14px 28px; flex-wrap: wrap; margin-bottom: 18px; padding: 14px 20px;
