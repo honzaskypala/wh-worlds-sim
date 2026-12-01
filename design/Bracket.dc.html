@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Worlds 2026 – aktuálně o víkendu</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./wh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; }
+a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
+.bwrap { position: relative; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; padding: 8px 2px 10px; }
+.bracket2 { display: grid; grid-template-columns: repeat(5, 270px); gap: 24px; width: max-content; }
+.bcol2 { display: flex; flex-direction: column; }
+.bcol2 .bhead { text-align: center; padding: 4px 0 6px; border-bottom: 2px solid transparent; margin-bottom: 8px; }
+.bcol2.now .bhead { color: var(--accent); border-bottom-color: var(--accent); }
+.bbody { flex: 1; display: flex; flex-direction: column; }
+/* connector lines: a pair of matches feeds one match of the next round (column gap 24 px = 2 × 12 px) */
+.bpair { flex: 1; display: flex; flex-direction: column; position: relative; }
+.bslot { flex: 1; display: flex; align-items: center; position: relative; padding: 5px 0; }
+.bslot > .tcard { width: 100%; }
+.bracket2 { --line: color-mix(in srgb, var(--ink) 28%, transparent); }
+.bcol2:not(.last) .bslot::after { content: ""; position: absolute; left: 100%; top: 50%; width: 12px; border-top: 2px solid var(--line); }
+.bcol2:not(.last) .bpair::after { content: ""; position: absolute; left: calc(100% + 12px); top: 25%; bottom: 25%;
+  border-left: 2px solid var(--line); margin-top: -1px; height: calc(50% + 2px); }
+.bcol2:not(.first) .bslot::before { content: ""; position: absolute; right: 100%; top: 50%; width: 12px; border-top: 2px solid var(--line); }
+.bracket2 .tcard { grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); gap: 4px 8px; }
+.bracket2 .board { height: 52px; }
+.bracket2 .board .tno { font-size: 19px; }
+.tcard.tbd .seat b { color: var(--ink-2); font-weight: 400; font-style: italic; }
+</style>
+</helmet>
+<div class="wh {{themeCls}}">
+  <header class="top">
+    <div class="title-row">
+      <h1>Warhammer Underworlds – Worlds 2026</h1>
+      <span class="subtitle">Barcelona · 3.–6. 12. 2026 · 89 hráčů · pavouk 32 · BCP</span>
+      <span class="sample">ukázková data</span>
+      <span class="live">
+        <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}"><span class="spin"></span><span>načítám aktualizaci…</span></sc-if>
+        <sc-if value="{{notLoading}}" hint-placeholder-val="{{ true }}"><span>aktualizováno 12:12:48</span></sc-if>
+      </span>
+      <a class="ext" href="https://whstats.com/underworlds/">Statistiky WU<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M5.5 3H13v7.5" fill="none" stroke="currentColor" stroke-width="2.4"></path></svg></a>
+    </div>
+    <nav class="tabs" aria-label="Sekce">
+      <a class="on" href="#aktualne">Aktuálně</a>
+      <a href="#statistiky">Statistiky</a>
+      <a href="#warbandy">Warbandy</a>
+      <a href="#zeme">Země</a>
+      <a href="#hraci">Hráči</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="clock" aria-label="Odpočet kola">
+      <div class="what">
+        <span class="lbl">Pavouk · kolo 4 / 5 · semifinále</span>
+        <span class="lbl2">ne 6. 12. · 10:00–13:00 · finále 14:30</span>
+      </div>
+      <div class="time"><small>konec za</small>00:47:12</div>
+      <div class="rounds">
+        <div class="rsegs">
+          <sc-for list="{{roundSegs}}" as="s" hint-placeholder-count="12"><i class="{{s.c}}"></i></sc-for>
+        </div>
+        <div class="rlabels"><span>Skupiny 1–6</span><span>Pavouk 1–5</span></div>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-bottom: 18px">
+      <div class="led"><span>Pavouk · Championship Bracket</span><b>32 hráčů</b></div>
+      <div class="controls legend">
+        <span>číslo u jména = nasazení ze skupin</span>
+        <span>svítící okraj = hraje se</span>
+        <span>když se pavouk nevejde: posun do stran (na dotykovém displeji prstem); výchozí pohled na aktuální kolo</span>
+      </div>
+      <div class="bwrap" ref="{{setWrap}}">
+        <div class="bracket2">
+          <sc-for list="{{cols}}" as="col" hint-placeholder-count="5">
+            <div class="{{col.cls}}" data-now="{{col.now}}">
+              <div class="bhead">{{col.title}}</div>
+              <div class="bbody">
+                <sc-for list="{{col.pairs}}" as="pr" hint-placeholder-count="4">
+                <div class="bpair">
+                <sc-for list="{{pr.slots}}" as="m" hint-placeholder-count="2">
+                <div class="bslot">
+                  <div class="{{m.cls}}">
+                    <div class="{{m.aCls}}" title="{{m.af}}"><b>{{m.a}}</b><small><i class="sw" style="background: {{m.awc}}; width: 8px; height: 8px; margin-right: 4px"></i>{{m.aw}}</small><span class="pp">{{m.paTxt}}</span></div>
+                    <div class="board"><span class="tno">{{m.t}}</span><span class="st">{{m.st}}</span></div>
+                    <div class="{{m.bCls}}" title="{{m.bf}}"><b>{{m.b}}</b><small>{{m.bw}}<i class="sw" style="background: {{m.bwc}}; width: 8px; height: 8px; margin: 0 0 0 4px"></i></small><span class="pp">{{m.pbTxt}}</span></div>
+                    <span class="split"><i class="a" style="flex: {{m.pa}}"></i><i class="b" style="flex: {{m.pb}}"></i></span>
+                    <sc-if value="{{m.hit}}" hint-placeholder-val="{{ false }}"><svg class="tmark" viewBox="0 0 16 16" role="img" aria-label="predikce vyšla"><circle cx="8" cy="8" r="7" fill="var(--c1)"></circle><path d="M4.5 8.2 7 10.6 11.6 5.6" fill="none" stroke="#fff" stroke-width="2"></path></svg></sc-if>
+                    <sc-if value="{{m.miss}}" hint-placeholder-val="{{ false }}"><svg class="tmark" viewBox="0 0 16 16" role="img" aria-label="predikce nevyšla"><circle cx="8" cy="8" r="7" fill="var(--c5)"></circle><path d="M5.2 5.2 10.8 10.8M10.8 5.2 5.2 10.8" fill="none" stroke="#fff" stroke-width="2"></path></svg></sc-if>
+                  </div>
+                </div>
+                </sc-for>
+                </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+
+    <sc-for list="{{panels}}" as="pn" hint-placeholder-count="2">
+    <section class="panel" style="margin-bottom: 18px">
+      <div class="led"><span>{{pn.title}}</span><b>{{pn.done}} / {{pn.count}} dohráno</b></div>
+      <sc-for list="{{pn.groups}}" as="g" hint-placeholder-count="3">
+        <div class="ghead"><span>{{g.label}}</span><span>{{g.info}}</span></div>
+        <div class="tables">
+          <sc-for list="{{g.tables}}" as="m" hint-placeholder-count="8">
+            <div class="{{m.cls}}">
+              <div class="{{m.aCls}}" title="{{m.af}}"><b>{{m.a}}</b><small><i class="sw" style="background: {{m.awc}}; width: 8px; height: 8px; margin-right: 4px"></i>{{m.aw}}</small><span class="pp">{{m.paTxt}}</span></div>
+              <div class="board"><span class="tno">{{m.t}}</span><span class="st">{{m.st}}</span></div>
+              <div class="{{m.bCls}}" title="{{m.bf}}"><b>{{m.b}}</b><small>{{m.bw}}<i class="sw" style="background: {{m.bwc}}; width: 8px; height: 8px; margin: 0 0 0 4px"></i></small><span class="pp">{{m.pbTxt}}</span></div>
+              <span class="split"><i class="a" style="flex: {{m.pa}}"></i><i class="b" style="flex: {{m.pb}}"></i></span>
+              <sc-if value="{{m.hit}}" hint-placeholder-val="{{ false }}"><svg class="tmark" viewBox="0 0 16 16" role="img" aria-label="predikce vyšla"><circle cx="8" cy="8" r="7" fill="var(--c1)"></circle><path d="M4.5 8.2 7 10.6 11.6 5.6" fill="none" stroke="#fff" stroke-width="2"></path></svg></sc-if>
+              <sc-if value="{{m.miss}}" hint-placeholder-val="{{ false }}"><svg class="tmark" viewBox="0 0 16 16" role="img" aria-label="predikce nevyšla"><circle cx="8" cy="8" r="7" fill="var(--c5)"></circle><path d="M5.2 5.2 10.8 10.8M10.8 5.2 5.2 10.8" fill="none" stroke="#fff" stroke-width="2"></path></svg></sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+      <p class="note">{{pn.note}}</p>
+    </section>
+    </sc-for>
+  </main>
+
+  <footer>Tato stránka není spojena se společností Games Workshop ani jí není podporována. Data: Best Coast Pairings, ChampionsHub, Shadeglass, TableTop Tournaments. Statistiky turnajů: <a href="https://whstats.com/underworlds/">whstats.com/underworlds</a>. Předpovědi jsou statistický odhad pro zábavu, ne jistota. Tento web neslouží k sázení na zápasy ani turnaje a k sázení nenabádá.</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"light":{"editor":"boolean","default":false,"section":"Téma"},"loading":{"editor":"boolean","default":false,"section":"Stav"},"$preview":{"width":1440,"height":3500}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.center(); setTimeout(() => this.center(), 300); }
+  center() {
+    // show the current round: centred when the bracket does not fit on both sides
+    const w = this.wrapEl;
+    if (!w) return;
+    const c = w.querySelector('[data-now="1"]');
+    if (!c) return;
+    w.scrollLeft = Math.max(0, c.offsetLeft + c.offsetWidth / 2 - w.clientWidth / 2);
+  }
+  renderVals() {
+    const light = this.props.light ?? false;
+    const loading = this.props.loading ?? false;
+    const WB = {
+      "Elathain's Soulraid": 'var(--c2)', 'The Wurmspat': 'var(--c1)', 'Thorns of the Briar Queen': 'var(--c4)',
+      'Jaws of Itzl': 'var(--c3)', 'The Shadeborn': '#8e7cc3', "Mollog's Mob": 'var(--c-gold)', 'The Emberwatch': 'var(--c5)',
+      "Ironsoul's Condemnors": '#3ec1c9', "Kurnoth's Heralds": '#7bb661', "Spiteclaw's Swarm": '#b5651d',
+      "Zarbag's Gitz": '#9bbf2a', "Skittershank's Clawpack": '#c48b9f'
+    };
+    const wc = (w) => WB[w] || '#6b6b72';
+    const roundSegs = [];
+    for (let i = 1; i <= 11; i++) {
+      if (i === 7) roundSegs.push({ c: 'gap' });
+      roundSegs.push({ c: i < 10 ? 'done' : (i === 10 ? 'now' : '') });
+    }
+
+    const SEEDS = ['', "Jarosław Kwaśniewski|The Wurmspat", "Tomasz Okólski|Elathain's Soulraid", "Daniel Davies Mendoza|Elathain's Soulraid",
+      "Michał Zawadzki|Elathain's Soulraid", "Jan Komárek|Elathain's Soulraid", 'Valentin Hornik|Jaws of Itzl', 'Maksym Zdor|The Shadeborn',
+      "Rowan McGhee|Ironsoul's Condemnors", "Michael Kislyi|Spiteclaw's Swarm", 'Xavier Robin|Jaws of Itzl', "Daniel Lopez|Elathain's Soulraid",
+      "Giovanni Agozzino|Elathain's Soulraid", "Guillaume Boisseau|Thyrielle's Zephyrites", "Kacper Perzyński|Kurnoth's Heralds",
+      'Ruben Greeff|Thorns of the Briar Queen', 'Peter Taggart|The Shadeborn', "Erik Slimařík|Zondara's Gravebreakers",
+      'Filip Ignasiak|The Wurmspat', 'Laura Bates|Blood of the Bull', 'Stefan Varga|The Wurmspat', "Sam Venneri|Mollog's Mob",
+      "José Talamantes|Elathain's Soulraid", 'Christian Gürtler|Thorns of the Briar Queen', "Miguel Segura|Skittershank's Clawpack",
+      "Jesse Hardman|Ironsoul's Condemnors", 'James Ellis|The Wurmspat', "Captmosby|Skittershank's Clawpack",
+      "Jarosław Dybal|Ironsoul's Condemnors", 'Marcin Cwen|The Grymwatch', 'Ljubov Kislaya|Thorns of the Briar Queen',
+      'Quint van Druten|The Emberwatch', "Daniel Schofield-Shaw|Elathain's Soulraid"].map((s) => s.split('|'));
+
+    const short = (n) => { const p = n.split(' '); return p.length > 1 ? p.slice(1).join(' ') : n; };
+    // a table card; seeds are shown before the name in the bracket
+    const card = (t, A, B, pa, w, score, seedA, seedB) => {
+      const done = !!w;
+      const hit = done && ((w === 'a') === (pa >= 50));
+      const nm = (P, s) => (s ? s + ' ' : '') + short(P[0]);
+      return {
+        t: t, a: nm(A, seedA), af: A[0], aw: A[1], awc: wc(A[1]), b: nm(B, seedB), bf: B[0], bw: B[1], bwc: wc(B[1]),
+        pa: pa, pb: 100 - pa, paTxt: pa + ' %', pbTxt: (100 - pa) + ' %',
+        st: done ? score : 'hraje se', cls: 'tcard' + (done ? '' : ' playing'), done: done,
+        aCls: 'seat a' + (w === 'a' ? ' win' : (w === 'b' ? ' lose' : '')),
+        bCls: 'seat b' + (w === 'b' ? ' win' : (w === 'a' ? ' lose' : '')),
+        hit: hit, miss: done && !hit
+      };
+    };
+    const prob = (sa, sb) => Math.max(25, Math.min(75, Math.round(50 + (sb - sa) * 1.1)));
+    const bm = (t, sa, sb, w, score) => card(t, SEEDS[sa], SEEDS[sb], prob(sa, sb), w, score, sa, sb);
+    const R = [
+      ['Kolo 1 · 32', [[1, 32, 'a', '2:0'], [16, 17, 'b', '1:2'], [8, 25, 'a', '2:1'], [9, 24, 'a', '2:0'], [4, 29, 'a', '2:1'],
+        [13, 20, 'b', '1:2'], [5, 28, 'a', '2:0'], [12, 21, 'a', '2:1'], [2, 31, 'a', '2:0'], [15, 18, 'b', '1:2'], [7, 26, 'a', '2:1'],
+        [10, 23, 'a', '2:0'], [3, 30, 'b', '1:2'], [14, 19, 'a', '2:0'], [6, 27, 'a', '2:1'], [11, 22, 'a', '2:0']]],
+      ['Kolo 2 · 16', [[1, 17, 'a', '2:1'], [8, 9, 'b', '1:2'], [4, 20, 'a', '2:0'], [5, 12, 'a', '2:1'], [2, 18, 'a', '2:0'],
+        [7, 10, 'b', '1:2'], [30, 14, 'b', '1:2'], [6, 11, 'a', '2:1']]],
+      ['Čtvrtfinále', [[1, 9, 'a', '2:1'], [4, 5, 'b', '1:2'], [2, 10, 'a', '2:0'], [14, 6, 'b', '1:2']]],
+      ['Semifinále', [[1, 5, '', ''], [2, 6, '', '']]]
+    ];
+    const cols = R.map((r, ci) => ({
+      title: r[0], now: ci === 3 ? '1' : '0', cls: 'bcol2' + (ci === 3 ? ' now' : ''),
+      matches: r[1].map((m, i) => bm(ci === 3 ? i + 1 : i + 1, m[0], m[1], m[2], m[3]))
+    }));
+    const tbd = card(1, ['vítěz SF 1', ''], ['vítěz SF 2', ''], 50, '', '', 0, 0);
+    tbd.st = 'ne 14:30'; tbd.cls = 'tcard tbd'; tbd.a = 'vítěz SF 1'; tbd.b = 'vítěz SF 2';
+    tbd.paTxt = '–'; tbd.pbTxt = '–'; tbd.awc = 'transparent'; tbd.bwc = 'transparent';
+    cols.push({ title: 'Finále', now: '0', cls: 'bcol2', matches: [tbd] });
+    cols.forEach((c, ci) => {
+      if (ci === 0) c.cls += ' first';
+      if (ci === cols.length - 1) c.cls += ' last';
+      c.pairs = [];
+      const step = c.matches.length > 1 ? 2 : 1;
+      for (let i = 0; i < c.matches.length; i += step) c.pairs.push({ slots: c.matches.slice(i, i + step) });
+    });
+
+    // other tables: bracket placement matches and the World Bracket sub-groups
+    const pairUp = (players, t0, seeded) => {
+      const out = [];
+      for (let i = 0; i + 1 < players.length; i += 2) {
+        const k = i / 2;
+        const pa = Math.max(26, Math.min(74, 50 + ((k * 7) % 9 - 4) * 5));
+        const fav = pa >= 50 ? 'a' : 'b';
+        const w = k % 3 === 2 ? '' : (k % 5 === 4 ? (fav === 'a' ? 'b' : 'a') : fav);
+        const A = seeded ? SEEDS[players[i]] : players[i];
+        const B = seeded ? SEEDS[players[i + 1]] : players[i + 1];
+        out.push(card(t0 + k, A, B, pa, w, k % 2 ? '2:0' : '2:1', seeded ? players[i] : 0, seeded ? players[i + 1] : 0));
+      }
+      return out;
+    };
+    const placement = pairUp([9, 4, 10, 14, 17, 8, 20, 12, 18, 7, 30, 11, 32, 16, 24, 13, 28, 15, 21, 31, 26, 3, 23, 19, 27, 22, 29, 25], 3, true);
+    const W = ['Alberto Tablon|The Headsmen’s Curse', 'silvestrepl|The Emberwatch', 'George Athanail|The Emberwatch',
+      "Fran Torres|Elathain's Soulraid", 'Alexx Scholes|The Gnarlspirit Pack', "Rafael Garcia Marín|Zarbag's Gitz",
+      'KRATOSHARK SH|The Shadeborn', "Harry Miller|Spiteclaw's Swarm", "PincelFalso|Mollog's Mob", 'Martin Higham|The Crimson Court',
+      'Joep Nijssen|Jaws of Itzl', "Jonas Faering|Zarbag's Gitz", 'Papalikas|The Shadeborn',
+      "Petr Vašíček|Xandire's Truthseekers", 'Daniel Kaduk|The Emberwatch', "Hugo Arcera|Borgit's Beastgrabbaz",
+      "Benjamin Lisik|Grandfather's Gardeners", 'Álvaro Profe|The Wurmspat', 'Thomas Wakefield|The Shadeborn',
+      'Sebastian Pelechaty|The Wurmspat', "Flavio Peretto|Elathain's Soulraid", "Connor Lamb|Zondara's Gravebreakers",
+      'Jonathan Weretka|The Exiled Dead', 'Daniele Gorini|The Wurmspat', "Mitch Page|Kurnoth's Heralds",
+      'Steve Hunnie|The Sons of Velmorn', "Alessandro Vanzetti|Spiteclaw's Swarm", "Hackman|Mollog's Mob",
+      'Jon Chambers|Thorns of the Briar Queen', 'Isaac C|The Exiled Dead', "Graham Mann|Elathain's Soulraid",
+      "Guillermo Gómez Ruiz|Elathain's Soulraid", 'Joseph Lipczynski|The Grymwatch', 'Paul Hedrick|Jaws of Itzl',
+      "Julien Prieto|Elathain's Soulraid", 'David Lancaster|The Wurmspat', 'Jasmine Scholes|Knives of the Crone',
+      'Mark Breault|Jaws of Itzl', 'Gator Dave|The Starblood Stalkers', "Thomas Bond|Grandfather's Gardeners",
+      "Matty Manzl|Elathain's Soulraid", 'Andrea Rocchi|The Wurmspat', 'Sebastian Lombardi|The Wurmspat',
+      'Matteo Zani|The Wurmspat', 'Joshua Vickery|The Wurmspat', 'Michael Kukhahn|The Wurmspat', 'Roberto Vargas|The Wurmspat',
+      'Daniele Margarone|Thorns of the Briar Queen', 'Kettil Wigenstedt|The Emberwatch', 'Heikki Haverinen|The Gnarlspirit Pack',
+      "Florian Cadwe|Hrothgorn's Mantrappers", 'Marco Caponi|The Gnarlspirit Pack', "Jasmin Kreso|Kurnoth's Heralds",
+      "Bryce Martin|Blackpowder's Buccaneers", 'Tristan Stadler|Brethren of the Bolt', "Athena Kipen|Mollog's Mob",
+      'Imogen Lidbetter|The Thricefold Discord'].map((s) => s.split('|'));
+    const w45 = pairUp(W.slice(0, 13), 17, false);
+    const w3 = pairUp(W.slice(13, 33), 23, false);
+    const w02 = pairUp(W.slice(33), 33, false);
+    const group = (label, tables, extra) => {
+      const d = tables.filter((m) => m.done).length;
+      const h = tables.filter((m) => m.hit).length;
+      return { label: label, tables: tables, d: d, n: tables.length,
+        info: 'stoly ' + tables[0].t + '–' + tables[tables.length - 1].t + ' · dohráno ' + d + ' z ' + tables.length + ' · trefeno ' + h + ' z ' + d + extra };
+    };
+    const panel = (title, groups, note) => ({
+      title: title, groups: groups, note: note,
+      done: groups.reduce((s, g) => s + g.d, 0), count: groups.reduce((s, g) => s + g.n, 0)
+    });
+    const panels = [
+      panel('Vyřazení z pavouka · o 5.–32. místo', [group('Championship Bracket · 28 hráčů', placement, '')],
+        'Hráči vyřazení z boje o titul hrají všech 5 kol dál; o jejich pořadí 5.–32. rozhoduje bilance a dodatková kritéria BCP.'),
+      panel('Nepostoupili do pavouka · World Bracket', [
+        group('4–5 výher ze skupin', w45, ' · volno: Papalikas'), group('3 výhry ze skupin', w3, ''), group('0–2 výhry ze skupin', w02, '')],
+        'Podskupiny podle počtu výher ve skupinách (rulespack 5.5.7). V celkovém pořadí jsou všichni za 32 hráči z pavouka.')
+    ];
+
+    return {
+      themeCls: light ? 'light' : '', loading: loading, notLoading: !loading, roundSegs, cols, panels,
+      setWrap: (el) => { this.wrapEl = el; }
+    };
+  }
+}
+</script>
+</body>
+</html>

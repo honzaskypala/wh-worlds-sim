@@ -1,0 +1,9 @@
+INITIAL-INSTRUCTIONS-cz.md
+CLAUDE.local.md
+.DS_Store
+__pycache__/
+.venv/
+data/
+logs/
+secrets/
+.claude/scheduled_tasks.lock

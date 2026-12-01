@@ -1,0 +1,351 @@
+#!/usr/bin/env python3
+"""Build the web page's data → data/site/<event>/data.json, plus the static files of web/ beside it.
+
+    python3 build_site.py [--event FMoT8NY2o9qR] [--state PATH] [--out DIR]
+
+Reads data/live/<event>/state.json, data/out/<event>/prediction.json and match_predictions.json, data/identity.json,
+data/history/*. Keeps the title-odds history in data/out/<event>/title_history.json (a snapshot whenever a round is
+complete). The page (web/app.js) renders everything from data.json.
+"""
+import argparse
+import hashlib
+import os
+import shutil
+import time
+from collections import Counter, defaultdict
+
+from wuw import bcp, common
+from wuw.sim import wcp
+
+WEB = os.path.join(common.ROOT, "web")
+GROUP_ROUNDS = 6
+# rulespack schedule, local time in Barcelona (CET, UTC+1): round → (start, end)
+SCHEDULE = {
+    1: ("2026-12-03T10:00:00+01:00", "2026-12-03T13:00:00+01:00"), 2: ("2026-12-03T14:00:00+01:00", "2026-12-03T17:00:00+01:00"),
+    3: ("2026-12-03T17:30:00+01:00", "2026-12-03T20:30:00+01:00"), 4: ("2026-12-04T09:00:00+01:00", "2026-12-04T12:00:00+01:00"),
+    5: ("2026-12-04T13:00:00+01:00", "2026-12-04T16:00:00+01:00"), 6: ("2026-12-04T16:30:00+01:00", "2026-12-04T19:30:00+01:00"),
+    7: ("2026-12-05T09:00:00+01:00", "2026-12-05T12:00:00+01:00"), 8: ("2026-12-05T13:00:00+01:00", "2026-12-05T16:00:00+01:00"),
+    9: ("2026-12-05T16:30:00+01:00", "2026-12-05T19:30:00+01:00"), 10: ("2026-12-06T10:00:00+01:00", "2026-12-06T13:00:00+01:00"),
+    11: ("2026-12-06T14:30:00+01:00", "2026-12-06T17:30:00+01:00"),
+}
+
+
+def r1(x, d=3):
+    return round(x, d) if isinstance(x, float) else x
+
+
+def standings(state):
+    """Per player: W/D/L, TP, opponents, results by round (group stage and whole event)."""
+    pid = {p["id"] for p in state["players"]}
+    st = {i: {"W": 0, "D": 0, "L": 0, "tp": 0, "gW": 0, "gD": 0, "gL": 0, "gtp": 0, "opp": [], "bye": 0} for i in pid}
+    for x in state["pairings"]:
+        if not x["done"] or x["r1"] is None or x["p1"] not in pid:
+            continue
+        g = x["round"] <= GROUP_ROUNDS
+        if x["p2"] not in pid:                                 # bye = win
+            for k in ("W", "gW") if g else ("W",):
+                st[x["p1"]][k] += 1
+            st[x["p1"]]["tp"] += 3
+            st[x["p1"]]["bye"] += 1
+            if g:
+                st[x["p1"]]["gtp"] += 3
+            continue
+        for a, b, ra, rb in ((x["p1"], x["p2"], x["r1"], x["r2"]), (x["p2"], x["p1"], x["r2"], x["r1"])):
+            res = "W" if ra > rb else ("L" if ra < rb else "D")
+            tp = {"W": 3, "D": 1, "L": 0}[res]
+            st[a][res] += 1
+            st[a]["tp"] += tp
+            st[a]["opp"].append(b)
+            if g:
+                st[a]["g" + res] += 1
+                st[a]["gtp"] += tp
+    for i, s in st.items():
+        vals = []
+        for o in s["opp"]:
+            so = st[o]
+            n = so["W"] + so["D"] + so["L"] - so["bye"]
+            vals.append((so["W"] - so["bye"] + so["D"] / 2) / n if n > 0 else 0)
+        s["ow"] = sum(vals) / len(vals) if vals else None
+    return st
+
+
+def current_round(state):
+    rounds = sorted({x["round"] for x in state["pairings"] if x["round"]})
+    if not rounds:
+        return 0
+    open_r = [r for r in rounds if any(not x["done"] for x in state["pairings"] if x["round"] == r)]
+    return max(open_r) if open_r else max(rounds)
+
+
+def table_card(x, players, frozen):
+    fz = frozen.get(x["id"]) or {}
+    p = fz.get("p")
+    done = bool(x["done"] and x["r1"] is not None)
+    winner = None
+    if done and x["p2"] in players:
+        winner = "a" if x["r1"] > x["r2"] else ("b" if x["r1"] < x["r2"] else "d")
+    hit = None
+    if done and p is not None and winner in ("a", "b") and not fz.get("late"):
+        hit = (winner == "a") == (p >= 0.5)
+    return {"id": x["id"], "round": x["round"], "table": x["table"], "a": x["p1"],
+            "b": x["p2"] if x["p2"] in players else None, "p": p, "done": done, "w": winner,
+            "score": f"{x['g1']}:{x['g2']}" if done and x.get("g1") is not None else None, "hit": hit, "pod": x.get("pod")}
+
+
+def bracket_columns(state, champ, rounds):
+    """Championship Bracket by rounds; each column ordered so that the two matches feeding a match of the next column
+    sit next to each other (BCP pairs the winners randomly, so the tree is built backwards from the pairings)."""
+    by_round = defaultdict(list)
+    for x in state["pairings"]:
+        if x["round"] > GROUP_ROUNDS and x["p1"] in champ and x["p2"] in champ:
+            by_round[x["round"]].append(x)
+    cols = [sorted(by_round.get(GROUP_ROUNDS + k, []), key=lambda x: x["table"] or 0) for k in range(1, rounds + 1)]
+
+    def winner(x):
+        if not x["done"] or x["r1"] is None:
+            return None
+        return x["p1"] if x["r1"] > x["r2"] else x["p2"]
+
+    # winners' path only: column k holds the matches of players still unbeaten at its start
+    unbeaten = set(champ)
+    title_cols = []
+    for k, col in enumerate(cols):
+        title_cols.append([x for x in col if x["p1"] in unbeaten and x["p2"] in unbeaten])
+        for x in col:
+            w = winner(x)
+            if w and x["p1"] in unbeaten and x["p2"] in unbeaten:
+                unbeaten.discard(x["p2"] if w == x["p1"] else x["p1"])
+    # order backwards: the last paired column keeps its table order, earlier ones follow their children
+    for k in range(len(title_cols) - 1, 0, -1):
+        nxt, prev = title_cols[k], title_cols[k - 1]
+        if not nxt:
+            continue
+        order, used = [], set()
+        for m in nxt:
+            for pl in (m["p1"], m["p2"]):
+                src = next((x for x in prev if pl in (x["p1"], x["p2"]) and x["id"] not in used), None)
+                if src:
+                    order.append(src)
+                    used.add(src["id"])
+        title_cols[k - 1] = order + [x for x in prev if x["id"] not in used]
+    return [[x["id"] for x in c] for c in title_cols]
+
+
+def history_profile(identity, games, aggs, events, worlds_key):
+    """Per Worlds player: 2nd-edition events and win %, with the Worlds warband, and head-to-head with other Worlds players."""
+    key_owner = {}
+    for pid, r in identity.items():
+        for k in r["keys"]:
+            key_owner[k] = pid
+    prof = {pid: {"ev": set(), "W": 0.0, "n": 0, "evw": set(), "Ww": 0.0, "nw": 0} for pid in identity}
+    h2h = defaultdict(lambda: defaultdict(lambda: [0, 0, 0, ""]))
+    for g in games:
+        for side, other, s in (("a", "b", g["s"]), ("b", "a", 1 - g["s"])):
+            pid = key_owner.get(g[side])
+            if not pid:
+                continue
+            pr = prof[pid]
+            ev = g["src"] + ":" + g["ev"]
+            pr["ev"].add(ev)
+            pr["W"] += s
+            pr["n"] += 1
+            if g["w" + side] and g["w" + side] == worlds_key.get(pid):
+                pr["evw"].add(ev)
+                pr["Ww"] += s
+                pr["nw"] += 1
+            opp = key_owner.get(g[other])
+            if opp and opp != pid:
+                h = h2h[pid][opp]
+                h[0 if s == 1 else (1 if s == 0.5 else 2)] += 1
+                if g["d"] >= h[3]:
+                    h[3] = g["d"] + "|" + (events.get(ev) or {}).get("name", "")
+    for a in aggs:
+        pid = key_owner.get(a["p"])
+        if not pid:
+            continue
+        pr = prof[pid]
+        ev = a["src"] + ":" + a["ev"]
+        n = a["W"] + a["D"] + a["L"]
+        pr["ev"].add(ev)
+        pr["W"] += a["W"] + a["D"] / 2
+        pr["n"] += n
+        if a["w"] and a["w"] == worlds_key.get(pid):
+            pr["evw"].add(ev)
+            pr["Ww"] += a["W"] + a["D"] / 2
+            pr["nw"] += n
+    out = {}
+    for pid, pr in prof.items():
+        out[pid] = {"events": len(pr["ev"]), "wr": r1(pr["W"] / pr["n"]) if pr["n"] else None, "games": pr["n"],
+                    "eventsW": len(pr["evw"]), "wrW": r1(pr["Ww"] / pr["nw"]) if pr["nw"] else None,
+                    "h2h": sorted(([o, h[0], h[1], h[2], h[3].split("|", 1)[0], h[3].split("|", 1)[1] if "|" in h[3] else ""]
+                                   for o, h in h2h[pid].items()), key=lambda t: -(t[1] + t[2] + t[3]))}
+    return out
+
+
+def aggregate(groups, cards, players, pred, key):
+    """Warband or country rows: players, W/D/L at Worlds, win %, expectation (frozen pre-match chances of its played
+    matches; before any match the average chance against the field), bracket players expected, best player."""
+    rows = defaultdict(lambda: {"n": 0, "W": 0, "D": 0, "L": 0, "exp": 0.0, "m": 0, "adv": 0.0, "field": 0.0, "wcp": [],
+                                "best": None})
+    for pid, p in players.items():
+        k = key(p)
+        if not k:
+            continue
+        r = rows[k]
+        r["n"] += 1
+        pp = pred["players"].get(pid) or {}
+        r["adv"] += pp.get("p_bracket", 0)
+        r["field"] += pp.get("exp_wr_field", 0.5)
+        r["wcp"].append(pp.get("exp_wcp", 0))
+        # best = by results at Worlds: tournament points, then opponents' win %, then glory-free tie → rating
+        if r["best"] is None or (p["tp"], p["ow"] or 0, p["rating"] or 0) > (players[r["best"]]["tp"], players[r["best"]]["ow"] or 0, players[r["best"]]["rating"] or 0):
+            r["best"] = pid
+    for c in cards:
+        if not c["done"] or not c["b"] or c["p"] is None:
+            continue
+        for side, other, pr in (("a", "b", c["p"]), ("b", "a", 1 - c["p"])):
+            k = key(players[c[side]])
+            if not k:
+                continue
+            r = rows[k]
+            res = "D" if c["w"] == "d" else ("W" if c["w"] == side else "L")
+            r[res] += 1
+            r["exp"] += pr
+            r["m"] += 1
+    out = []
+    for k, r in rows.items():
+        played = r["W"] + r["D"] + r["L"]
+        wr = (r["W"] + r["D"] / 2) / played if played else None
+        exp = r["exp"] / r["m"] if r["m"] else r["field"] / r["n"]
+        out.append({"key": k, "n": r["n"], "W": r["W"], "D": r["D"], "L": r["L"], "wr": r1(wr), "exp": r1(exp),
+                    "adv": r1(r["adv"], 2), "best": r["best"], "wcp": round(sum(sorted(r["wcp"], reverse=True)[:5]), 1)})
+    return out
+
+
+def build(event_id, state_path=None, out_dir=None):
+    live = os.path.join(common.DATA, "live", event_id)
+    outp = os.path.join(common.DATA, "out", event_id)
+    state = common.read_json(state_path or os.path.join(live, "state.json"))
+    pred = common.read_json(os.path.join(outp, "prediction.json"))
+    frozen = common.read_json(os.path.join(outp, "match_predictions.json"), {})
+    identity = common.read_json(os.path.join(common.DATA, "identity.json"), {})
+    h = os.path.join(common.DATA, "history")
+    st = standings(state)
+    players = {}
+    for p in state["players"]:
+        i = p["id"]
+        pp = pred["players"].get(i) or {}
+        idn = identity.get(i) or {}
+        s = st[i]
+        players[i] = {
+            "id": i, "name": pp.get("name") or p["name"], "country": idn.get("country") or pp.get("country"),
+            "group": p["group"], "tier": p["tier"], "region": p["region"], "team": p.get("team"),
+            "warband": pp.get("warband"), "wb": common.warband_key(pp.get("warband")), "aliases": idn.get("aliases") or [],
+            "sources": sorted({k.split(":")[0] for k in idn.get("keys") or []}), "dropped": bool(p.get("dropped")),
+            "rating": pp.get("rating"), "skill": pp.get("skill"), "nRes": pp.get("n_results"),
+            "W": s["W"], "D": s["D"], "L": s["L"], "tp": s["tp"], "gW": s["gW"], "gD": s["gD"], "gL": s["gL"],
+            "gtp": s["gtp"], "ow": r1(s["ow"]),
+            "pBracket": r1(pp.get("p_bracket", 0)), "pTitle": r1(pp.get("p_title", 0), 4), "pFinal": r1(pp.get("p_final", 0)),
+            "pTop4": r1(pp.get("p_top4", 0)), "pTop10": r1(pp.get("p_top10", 0)), "expPlace": r1(pp.get("exp_place", 0), 1),
+            "expWins": r1(pp.get("exp_group_wins", 0), 2), "expWcp": r1(pp.get("exp_wcp", 0), 2),
+            "fieldWr": r1(pp.get("exp_wr_field", 0.5)), "placing": p.get("placing"),
+        }
+    # group places: by group TP, OW %, prediction
+    for g in {p["group"] for p in players.values()}:
+        mem = sorted((p for p in players.values() if p["group"] == g),
+                     key=lambda p: (-p["gtp"], -(p["ow"] or 0), -p["pBracket"]))
+        for k, p in enumerate(mem):
+            p["gPlace"] = k + 1
+    cards = [table_card(x, players, frozen) for x in state["pairings"] if x["p1"] in players]
+    cur = current_round(state)
+    champ = {c[s] for c in cards if c["round"] > GROUP_ROUNDS and c["pod"] == 1 for s in ("a", "b") if c[s]}
+    bracket_rounds = max(1, (state["event"]["rounds"] or 11) - GROUP_ROUNDS)
+    # performance vs expectation: actual wins − sum of the frozen chances of the played matches
+    for p in players.values():
+        p["expW"], p["actW"], p["mPlayed"] = 0.0, 0.0, 0
+    for c in cards:
+        if c["done"] and c["b"] and c["p"] is not None:
+            for side, pr in (("a", c["p"]), ("b", 1 - c["p"])):
+                pl = players[c[side]]
+                pl["expW"] += pr
+                pl["actW"] += 1.0 if c["w"] == side else (0.5 if c["w"] == "d" else 0.0)
+                pl["mPlayed"] += 1
+    for p in players.values():
+        p["expW"], p["actW"] = round(p["expW"], 2), round(p["actW"], 2)
+    # prediction accuracy by round
+    acc = defaultdict(lambda: {"n": 0, "hit": 0, "brier": 0.0})
+    for c in cards:
+        if c["hit"] is None:
+            continue
+        a = acc[c["round"]]
+        a["n"] += 1
+        a["hit"] += int(c["hit"])
+        y = 1.0 if c["w"] == "a" else 0.0
+        a["brier"] += (c["p"] - y) ** 2
+    accuracy = [{"round": r, "n": a["n"], "hit": a["hit"], "brier": round(a["brier"] / a["n"], 4)} for r, a in sorted(acc.items())]
+    # title odds over time: a snapshot before the event and after each complete round
+    th_path = os.path.join(common.DATA, "out", event_id, "title_history.json")
+    hist = common.read_json(th_path, [])
+    complete = [r for r in sorted({c["round"] for c in cards}) if all(c["done"] for c in cards if c["round"] == r)]
+    stage = complete[-1] if complete else 0
+    snap = {"round": stage, "odds": {i: p["pTitle"] for i, p in players.items() if p["pTitle"] >= 0.002}}
+    hist = [x for x in hist if x["round"] != stage] + [snap]
+    hist.sort(key=lambda x: x["round"])
+    common.write_json(th_path, hist)
+    wb_names = {p["wb"]: p["warband"] for p in players.values() if p["wb"]}
+    warbands = aggregate(None, cards, players, pred, lambda p: p["wb"])
+    for w in warbands:
+        w["name"] = wb_names.get(w["key"], w["key"])
+        w["strength"] = pred["warbands"].get(w["key"], 0)
+    countries = aggregate(None, cards, players, pred, lambda p: p["country"])
+    for c in countries:
+        c["scene"] = pred.get("scenes", {}).get(c["key"])
+    prof = history_profile(identity, common.read_json(os.path.join(h, "games.json"), []),
+                           common.read_json(os.path.join(h, "aggregates.json"), []),
+                           common.read_json(os.path.join(h, "events.json"), {}),
+                           {i: p["wb"] for i, p in players.items()})
+    ev = state["event"]
+    phase = "pre" if not cards else ("done" if ev.get("ended") else ("groups" if cur <= GROUP_ROUNDS else "bracket"))
+    data = {
+        "generated": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "phase": phase, "currentRound": cur,
+        "event": {"name": ev["name"], "rounds": ev["rounds"], "groupRounds": GROUP_ROUNDS, "bracketRounds": bracket_rounds,
+                  "cut": pred.get("cut_per_group"), "started": ev["started"], "ended": ev["ended"], "bcpRound": ev["current_round"],
+                  "url": f"https://www.bestcoastpairings.com/event/{ev['id']}"},
+        "timer": state.get("timer"), "schedule": {str(k): v for k, v in SCHEDULE.items()},
+        "players": list(players.values()), "cards": cards, "bracket": bracket_columns(state, champ, bracket_rounds),
+        "champ": sorted(champ), "accuracy": accuracy, "titleHistory": hist, "warbands": warbands, "countries": countries,
+        "profiles": prof, "sims": pred.get("sims"), "predicted": pred.get("generated"),
+    }
+    out = out_dir or os.path.join(common.DATA, "site", event_id)
+    os.makedirs(out, exist_ok=True)
+    # static files with cache busting: ?v=<hash> in index.html
+    ver = {}
+    for name in ("app.js", "style.css", "i18n.js"):
+        src = os.path.join(WEB, name)
+        with open(src, "rb") as fh:
+            ver[name] = hashlib.sha1(fh.read()).hexdigest()[:10]
+        shutil.copyfile(src, os.path.join(out, name))
+    with open(os.path.join(WEB, "index.html"), encoding="utf-8") as fh:
+        page = fh.read()
+    for name, v in ver.items():
+        page = page.replace(f'"{name}"', f'"{name}?v={v}"')
+    with open(os.path.join(out, "index.html.tmp"), "w", encoding="utf-8") as fh:
+        fh.write(page)
+    os.replace(os.path.join(out, "index.html.tmp"), os.path.join(out, "index.html"))
+    common.write_json(os.path.join(out, "data.json"), data, compact=True)
+    return out, data
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--event", default=bcp.EVENT_2026)
+    ap.add_argument("--state")
+    ap.add_argument("--out")
+    args = ap.parse_args()
+    out, data = build(args.event, args.state, args.out)
+    print(f"{out}: phase {data['phase']}, round {data['currentRound']}, {len(data['cards'])} tables, "
+          f"{os.path.getsize(os.path.join(out, 'data.json'))} bytes")
+
+
+if __name__ == "__main__":
+    main()

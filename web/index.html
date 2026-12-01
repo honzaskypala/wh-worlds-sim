@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" data-game="underworlds">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Warhammer Underworlds – Worlds 2026</title>
+<meta name="description" content="Live standings, tables, bracket and predictions of the Warhammer Underworlds tournament at the 2026 World Championships of Warhammer in Barcelona.">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="title-row">
+    <h1>Warhammer Underworlds – Worlds 2026</h1>
+    <span class="subtitle" id="subtitle"></span>
+    <span class="live" id="live" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="live-text"></span></span>
+    <a class="ext" id="ext" href="https://whstats.com/underworlds/"><span id="ext-text">WU statistics</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M5.5 3H13v7.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></a>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+</header>
+<main id="main">
+  <noscript><p class="empty">This page needs JavaScript.</p></noscript>
+  <p class="empty" id="loading">…</p>
+  <section class="tab" id="tab-now" hidden></section>
+  <section class="tab" id="tab-stats" hidden></section>
+  <section class="tab" id="tab-warbands" hidden></section>
+  <section class="tab" id="tab-countries" hidden></section>
+  <section class="tab" id="tab-players" hidden></section>
+</main>
+<footer id="footer"></footer>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

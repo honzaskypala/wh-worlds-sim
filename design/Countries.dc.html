@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Worlds 2026 – země</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./wh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; }
+a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
+.cft { grid-template-columns: minmax(150px, 1.3fr) 54px 80px minmax(140px, 1fr) 84px 64px 76px 64px minmax(170px, 1.3fr); }
+.cft .wbar { display: flex; align-items: center; gap: 8px; }
+.cft .wbar span { flex: 1; height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--c1) 14%, var(--seg-base)); overflow: hidden; }
+.cft .wbar i { display: block; height: 100%; background: var(--c1); }
+.cft .wbar b { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+.tr.open { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.sub-rows { padding: 2px 0 10px 22px; border-bottom: 1px solid var(--panel-edge); }
+.srow { display: grid; grid-template-columns: minmax(160px, 1.3fr) minmax(150px, 1.3fr) 70px 80px 70px; gap: 10px; padding: 4px 2px; font-size: 13px; color: var(--ink-2); }
+.srow b { color: var(--ink); font-weight: 500; }
+.wcp { display: grid; grid-template-columns: 110px minmax(0, 1fr) 48px; gap: 10px; align-items: center; padding: 5px 2px; }
+.wcp .stack { display: flex; height: 18px; gap: 2px; }
+.wcp .stack i { height: 100%; border-radius: 2px; }
+.rgt { grid-template-columns: minmax(150px, 1.4fr) 54px 80px minmax(120px, 1fr) 64px; }
+</style>
+</helmet>
+<div class="wh {{themeCls}}">
+  <header class="top">
+    <div class="title-row">
+      <h1>Warhammer Underworlds – Worlds 2026</h1>
+      <span class="subtitle">Barcelona · 3.–6. 12. 2026 · 89 hráčů · 4 skupiny · BCP</span>
+      <span class="sample">ukázková data</span>
+      <span class="live"><span>aktualizováno 10:36:12</span></span>
+      <a class="ext" href="https://whstats.com/underworlds/">Statistiky WU<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M5.5 3H13v7.5" fill="none" stroke="currentColor" stroke-width="2.4"></path></svg></a>
+    </div>
+    <nav class="tabs" aria-label="Sekce">
+      <a href="#aktualne">Aktuálně</a>
+      <a href="#statistiky">Statistiky</a>
+      <a href="#warbandy">Warbandy</a>
+      <a class="on" href="#zeme">Země</a>
+      <a href="#hraci">Hráči</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel" style="margin-bottom: 18px">
+      <div class="led"><span>Země na Worlds</span><b>21 zemí · 89 hráčů</b></div>
+      <div class="controls"><span>po 3 kolech · seřazeno podle bodů WCP · kliknutím na zemi se zobrazí její hráči</span></div>
+      <div class="controls" style="color: var(--c3)"><span>V návrhu je jen 10 řádků; na webu budou všechny země.</span></div>
+      <div class="tscroll"><div class="tbl" style="min-width: 1040px">
+        <div class="tr head cft"><span>Země</span><span class="num">Hráčů</span><span class="num">V–R–P</span><span>Úspěšnost</span><span class="num">Očekávání</span><span class="num">Rozdíl</span><span class="num">Body WCP</span><span class="num">Pavouk</span><span>Nejlepší hráč</span></div>
+        <sc-for list="{{rows}}" as="c" hint-placeholder-count="10">
+          <div class="{{c.cls}}">
+            <span class="ell">{{c.name}}<span class="cc">{{c.code}}</span></span>
+            <span class="num">{{c.n}}</span>
+            <span class="num">{{c.rec}}</span>
+            <span class="wbar"><span><i style="width: {{c.wr}}%"></i></span><b>{{c.wr}} %</b></span>
+            <span class="num dim">{{c.exp}} %</span>
+            <span class="{{c.dCls}}">{{c.d}}</span>
+            <span class="num"><b>{{c.wcp}}</b></span>
+            <span class="num dim">{{c.adv}}</span>
+            <span class="ell">{{c.best}}</span>
+          </div>
+          <sc-if value="{{c.open}}" hint-placeholder-val="{{ false }}">
+            <div class="sub-rows">
+              <sc-for list="{{c.players}}" as="p" hint-placeholder-count="8">
+                <div class="srow"><b>{{p.name}}</b><span><i class="sw" style="background: {{p.wc}}"></i>{{p.wb}}</span><span>skupina {{p.g}}</span><span>{{p.rec}}</span><span>{{p.wcp}} WCP</span></div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </sc-for>
+      </div></div>
+      <p class="note">Body WCP podle rulespacku: body za umístění v kategorii Best General, do skóre země se sčítá 5 nejlepších hráčů. Během turnaje jde o průběžný odhad podle aktuálního pořadí. Zemi hráče určujeme z jeho turnajové historie (BCP uvádí jen region).</p>
+    </section>
+
+    <div class="grid g-2">
+      <section class="panel">
+        <div class="led"><span>Body WCP · top 5 hráčů</span><b>8 zemí</b></div>
+        <sc-for list="{{wcp}}" as="w" hint-placeholder-count="8">
+          <div class="wcp">
+            <span class="ell">{{w.name}}<span class="cc">{{w.code}}</span></span>
+            <span class="stack"><sc-for list="{{w.parts}}" as="p" hint-placeholder-count="5"><i title="{{p.t}}" style="width: {{p.w}}%; background: {{p.c}}"></i></sc-for></span>
+            <span class="num"><b>{{w.total}}</b></span>
+          </div>
+        </sc-for>
+        <div class="legend" style="margin-top: 8px">
+          <sc-for list="{{legend}}" as="l" hint-placeholder-count="5"><span><i class="sw" style="background: {{l.c}}; margin-right: 0"></i>{{l.t}}</span></sc-for>
+        </div>
+        <p class="note">Každý dílek = body jednoho z 5 nejlepších hráčů země (jméno při najetí myší).</p>
+      </section>
+
+      <section class="panel">
+        <div class="led"><span>Regiony</span><b>podle BCP</b></div>
+        <div class="tbl">
+          <div class="tr head rgt"><span>Region</span><span class="num">Hráčů</span><span class="num">V–R–P</span><span>Úspěšnost</span><span class="num">Pavouk</span></div>
+          <sc-for list="{{regions}}" as="r" hint-placeholder-count="9">
+            <div class="{{r.cls}}">
+              <span class="ell">{{r.name}}<span class="cc">{{r.code}}</span></span>
+              <span class="num">{{r.n}}</span><span class="num">{{r.rec}}</span>
+              <span class="pbar"><span><i style="width: {{r.wr}}%"></i></span><b>{{r.wr}} %</b></span>
+              <span class="num dim">{{r.adv}}</span>
+            </div>
+          </sc-for>
+        </div>
+        <p class="note">Regiony, podle kterých organizátoři rozdělili hráče do skupin a tierů.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer>Tato stránka není spojena se společností Games Workshop ani jí není podporována. Data: Best Coast Pairings, ChampionsHub, Shadeglass, TableTop Tournaments. Statistiky turnajů: <a href="https://whstats.com/underworlds/">whstats.com/underworlds</a>. Předpovědi jsou statistický odhad pro zábavu, ne jistota. Tento web neslouží k sázení na zápasy ani turnaje a k sázení nenabádá.</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"light":{"editor":"boolean","default":false,"section":"Téma"},"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const light = this.props.light ?? false;
+    const WB = {
+      "Elathain's Soulraid": 'var(--c2)', 'The Wurmspat': 'var(--c1)', 'Thorns of the Briar Queen': 'var(--c4)',
+      'Jaws of Itzl': 'var(--c3)', 'The Shadeborn': '#8e7cc3', "Mollog's Mob": 'var(--c-gold)', 'The Emberwatch': 'var(--c5)',
+      "Ironsoul's Condemnors": '#3ec1c9', "Kurnoth's Heralds": '#7bb661', "Spiteclaw's Swarm": '#b5651d',
+      "Zarbag's Gitz": '#9bbf2a', "Skittershank's Clawpack": '#c48b9f'
+    };
+    const wc = (w) => WB[w] || '#6b6b72';
+    // name, code, players, W-D-L, win %, expected %, WCP, bracket players (expected), best player
+    const C = [
+      ['Polsko', 'PL', 8, '17–1–6', 73, 64, 214, '5,1', 'Jarosław Kwaśniewski 3–0'],
+      ['Španělsko', 'ES', 15, '25–2–18', 58, 55, 188, '5,4', 'Daniel Lopez 3–0'],
+      ['Česko', 'CZ', 5, '10–0–5', 67, 58, 161, '2,4', 'Jan Komárek 3–0'],
+      ['USA', 'US', 17, '26–1–24', 52, 52, 152, '4,9', 'Maksym Zdor 3–0'],
+      ['Anglie', 'GB', 10, '15–0–15', 50, 54, 139, '3,6', 'Daniel Davies Mendoza 3–0'],
+      ['Itálie', 'IT', 8, '12–1–11', 52, 51, 117, '2,2', 'Giovanni Agozzino 2–0–1'],
+      ['Kanada', 'CA', 5, '8–0–7', 53, 50, 96, '1,5', 'Guillaume Boisseau 3–0'],
+      ['Austrálie', 'AU', 4, '5–0–7', 42, 51, 71, '1,2', 'Ruben Greeff 3–0'],
+      ['Francie', 'FR', 4, '7–0–5', 58, 55, 69, '1,6', 'Xavier Robin 3–0'],
+      ['Německo', 'DE', 3, '4–0–5', 44, 50, 42, '0,6', 'Christian Gürtler 2–0–1']
+    ];
+    const PL = {
+      'Polsko': [
+        ['Jarosław Kwaśniewski', 'The Wurmspat', 4, '3–0–0', 58], ["Tomasz Okólski", "Elathain's Soulraid", 2, '3–0–0', 56],
+        ["Michał Zawadzki", "Elathain's Soulraid", 3, '3–0–0', 52], ["Kacper Perzyński", "Kurnoth's Heralds", 4, '2–0–1', 26],
+        ["Jarosław Dybal", "Ironsoul's Condemnors", 2, '2–0–1', 22], ['Filip Ignasiak', 'The Wurmspat', 1, '2–0–1', 18],
+        ['Sebastian Pelechaty', 'The Wurmspat', 3, '1–0–2', 9], ['Marcin Cwen', 'The Grymwatch', 4, '2–0–1', 16]
+      ]
+    };
+    const rows = C.map((c, i) => {
+      const d = c[4] - c[5];
+      return {
+        name: c[0], code: c[1], n: c[2], rec: c[3], wr: c[4], exp: c[5], wcp: c[6], adv: c[7], best: c[8],
+        d: (d > 0 ? '+' : (d < 0 ? '−' : '')) + Math.abs(d) + ' b.', dCls: 'num ' + (d > 0 ? 'good' : (d < 0 ? 'bad' : 'dim')),
+        cls: 'tr cft click' + (i % 2 ? ' alt' : '') + (c[0] === 'Polsko' ? ' open' : ''), open: c[0] === 'Polsko',
+        players: (PL[c[0]] || []).map((p) => ({ name: p[0], wb: p[1], wc: wc(p[1]), g: p[2], rec: p[3], wcp: p[4] }))
+      };
+    });
+
+    const SHADES = ['var(--c2)', 'color-mix(in srgb, var(--c2) 78%, var(--panel))', 'color-mix(in srgb, var(--c2) 58%, var(--panel))',
+      'color-mix(in srgb, var(--c2) 40%, var(--panel))', 'color-mix(in srgb, var(--c2) 26%, var(--panel))'];
+    const WP = [
+      ['Polsko', 'PL', [58, 56, 52, 26, 22], ['Kwaśniewski', 'Okólski', 'Zawadzki', 'Perzyński', 'Dybal']],
+      ['Španělsko', 'ES', [54, 44, 38, 28, 24], ['Lopez', 'Segura', 'Captmosby', 'Garcia Marín', 'Gómez Ruiz']],
+      ['Česko', 'CZ', [55, 40, 30, 22, 14], ['Komárek', 'Slimařík', 'Varga', 'Vašíček', 'Kaduk']],
+      ['USA', 'US', [48, 36, 30, 22, 16], ['Zdor', 'Venneri', 'Hardman', 'Athanail', 'Weretka']],
+      ['Anglie', 'GB', [52, 34, 24, 16, 13], ['Davies Mendoza', 'McGhee', 'Bates', 'Ellis', 'Miller']],
+      ['Itálie', 'IT', [40, 28, 22, 15, 12], ['Agozzino', 'Vanzetti', 'Peretto', 'Gorini', 'Rocchi']],
+      ['Kanada', 'CA', [44, 22, 14, 10, 6], ['Boisseau', 'Lancaster', 'Hedrick', 'Wakefield', 'Isaac C']],
+      ['Austrálie', 'AU', [38, 18, 10, 5, 0], ['Greeff', 'Taggart', 'Page', 'Manzl', '–']]
+    ];
+    const MAXW = 214;
+    const wcp = WP.map((w) => {
+      const total = w[2].reduce((s, v) => s + v, 0);
+      return { name: w[0], code: w[1], total: total,
+        parts: w[2].map((v, i) => ({ w: (v / MAXW * 100).toFixed(1), c: SHADES[i], t: w[3][i] + ': ' + v })) };
+    });
+    const legend = ['1. hráč', '2.', '3.', '4.', '5.'].map((t, i) => ({ t: t, c: SHADES[i] }));
+
+    const R = [
+      ['Východní Evropa', 'EE', 15, '30–1–14', 68, '7,9'], ['Jižní Evropa', 'SE', 22, '35–3–28', 55, '8,1'],
+      ['Spojené království', 'UK', 10, '15–0–15', 50, '3,6'], ['Severní Amerika', 'NA', 21, '32–1–30', 52, '6,8'],
+      ['Západní Evropa', 'WE', 11, '18–0–15', 55, '3,9'], ['Austrálie a N. Zéland', 'ANZ', 4, '5–0–7', 42, '1,2'],
+      ['Severní Evropa', 'NE', 4, '4–1–7', 38, '0,5'], ['Jižní Amerika', 'SA', 1, '2–0–1', 67, '0,4'], ['Střední Amerika', 'CA', 2, '3–0–3', 50, '0,6']
+    ];
+    const regions = R.map((r, i) => ({ name: r[0], code: r[1], n: r[2], rec: r[3], wr: r[4], adv: r[5], cls: 'tr rgt' + (i % 2 ? ' alt' : '') }));
+
+    return { themeCls: light ? 'light' : '', rows, wcp, legend, regions };
+  }
+}
+</script>
+</body>
+</html>

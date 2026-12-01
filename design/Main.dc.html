@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Worlds 2026 – aktuálně</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./wh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; }
+a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
+</style>
+</helmet>
+<div class="wh {{themeCls}}">
+  <header class="top">
+    <div class="title-row">
+      <h1>Warhammer Underworlds – Worlds 2026</h1>
+      <span class="subtitle">Barcelona · 3.–6. 12. 2026 · 89 hráčů · 4 skupiny · BCP</span>
+      <span class="sample">ukázková data</span>
+      <span class="live">
+        <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}"><span class="spin"></span><span>načítám aktualizaci…</span></sc-if>
+        <sc-if value="{{notLoading}}" hint-placeholder-val="{{ true }}"><span>aktualizováno 10:36:12</span></sc-if>
+      </span>
+      <a class="ext" href="https://whstats.com/underworlds/">Statistiky WU<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M5.5 3H13v7.5" fill="none" stroke="currentColor" stroke-width="2.4"></path></svg></a>
+    </div>
+    <nav class="tabs" aria-label="Sekce">
+      <a class="on" href="#aktualne">Aktuálně</a>
+      <a href="#statistiky">Statistiky</a>
+      <a href="#warbandy">Warbandy</a>
+      <a href="#zeme">Země</a>
+      <a href="#hraci">Hráči</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="clock" aria-label="Odpočet kola">
+      <div class="what">
+        <span class="lbl">Kolo 4 · Skupiny</span>
+        <span class="lbl2">pá 4. 12. · 09:00–12:00 · další kolo 13:00</span>
+      </div>
+      <div class="time"><small>konec za</small>01:23:45</div>
+      <div class="rounds">
+        <div class="rsegs">
+          <sc-for list="{{roundSegs}}" as="s" hint-placeholder-count="12"><i class="{{s.c}}"></i></sc-for>
+        </div>
+        <div class="rlabels"><span>Skupiny 1–6</span><span>Pavouk 1–5</span></div>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-bottom: 18px">
+      <div class="led"><span>Stoly · kolo 4</span><b>{{doneCount}} / 44 dohráno</b></div>
+      <div class="controls legend">
+        <span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="var(--c1)"></circle><path d="M4.5 8.2 7 10.6 11.6 5.6" fill="none" stroke="#fff" stroke-width="2"></path></svg>predikce vyšla</span>
+        <span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="var(--c5)"></circle><path d="M5.2 5.2 10.8 10.8M10.8 5.2 5.2 10.8" fill="none" stroke="#fff" stroke-width="2"></path></svg>nevyšla</span>
+        <span><i class="sw" style="background: var(--c2); margin-right: 0"></i> / <i class="sw" style="background: var(--c3); margin-right: 0"></i> šance hráče vlevo / vpravo</span>
+        <span>svítící okraj = hraje se</span>
+      </div>
+      <sc-for list="{{tableGroups}}" as="g" hint-placeholder-count="4">
+        <div class="ghead"><span>{{g.label}}</span><span>{{g.info}}</span></div>
+        <div class="tables">
+          <sc-for list="{{g.tables}}" as="m" hint-placeholder-count="11">
+            <div class="{{m.cls}}">
+              <div class="{{m.aCls}}" title="{{m.af}}"><b>{{m.a}}</b><small><i class="sw" style="background: {{m.awc}}; width: 8px; height: 8px; margin-right: 4px"></i>{{m.aw}}</small><span class="pp">{{m.pa}} %</span></div>
+              <div class="board"><span class="tno">{{m.t}}</span><span class="st">{{m.st}}</span></div>
+              <div class="{{m.bCls}}" title="{{m.bf}}"><b>{{m.b}}</b><small>{{m.bw}}<i class="sw" style="background: {{m.bwc}}; width: 8px; height: 8px; margin: 0 0 0 4px"></i></small><span class="pp">{{m.pb}} %</span></div>
+              <span class="split"><i class="a" style="flex: {{m.pa}}"></i><i class="b" style="flex: {{m.pb}}"></i></span>
+              <sc-if value="{{m.hit}}" hint-placeholder-val="{{ false }}"><svg class="tmark" viewBox="0 0 16 16" role="img" aria-label="predikce vyšla"><circle cx="8" cy="8" r="7" fill="var(--c1)"></circle><path d="M4.5 8.2 7 10.6 11.6 5.6" fill="none" stroke="#fff" stroke-width="2"></path></svg></sc-if>
+              <sc-if value="{{m.miss}}" hint-placeholder-val="{{ false }}"><svg class="tmark" viewBox="0 0 16 16" role="img" aria-label="predikce nevyšla"><circle cx="8" cy="8" r="7" fill="var(--c5)"></circle><path d="M5.2 5.2 10.8 10.8M10.8 5.2 5.2 10.8" fill="none" stroke="#fff" stroke-width="2"></path></svg></sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+      <p class="note">Procenta = pravděpodobnost výhry v zápase na 3 hry. Celé jméno při najetí myší.</p>
+    </section>
+
+    <section class="g4" aria-label="Skupiny">
+      <sc-for list="{{groups4}}" as="g" hint-placeholder-count="4">
+        <div class="panel">
+          <div class="led"><span>Skupina {{g.n}}</span><b>{{g.count}} hráčů</b></div>
+          <div class="ginfo">{{g.info}}</div>
+          <div class="tr head g4r"><span>#</span><span>Hráč · warbanda</span><span>T</span><span class="num">V–R–P</span><span class="num">Postup</span></div>
+          <sc-for list="{{g.rows}}" as="p" hint-placeholder-count="22">
+            <div class="{{p.cls}}" data-cut="{{p.cutLabel}}">
+              <span class="dim">{{p.rank}}</span>
+              <span class="pl"><b>{{p.name}}</b><small><i class="sw" style="background: {{p.wc}}; width: 8px; height: 8px; margin-right: 5px"></i>{{p.wb}}</small></span>
+              <span class="tier" style="--tc: {{p.tc}}">{{p.tier}}</span>
+              <span class="num">{{p.rec}}</span>
+              <span class="pct" style="background: {{p.pbg}}">{{p.pct}} %</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </section>
+    <p class="note" style="margin: 0 0 18px">Po 3 kolech, seřazeno podle šance na postup (top 8 skupiny → Championship Bracket). T = tier nasazení. Postup = podíl simulací zbývajících kol, ve kterých hráč skončí v top 8.</p>
+  </main>
+
+  <footer>Tato stránka není spojena se společností Games Workshop ani jí není podporována. Data: Best Coast Pairings, ChampionsHub, Shadeglass, TableTop Tournaments. Statistiky turnajů: <a href="https://whstats.com/underworlds/">whstats.com/underworlds</a>. Předpovědi jsou statistický odhad pro zábavu, ne jistota. Tento web neslouží k sázení na zápasy ani turnaje a k sázení nenabádá.</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"light":{"editor":"boolean","default":false,"section":"Téma"},"loading":{"editor":"boolean","default":false,"section":"Stav"},"$preview":{"width":1440,"height":3000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const light = this.props.light ?? false;
+    const loading = this.props.loading ?? false;
+    const WB = {
+      "Elathain's Soulraid": 'var(--c2)', 'The Wurmspat': 'var(--c1)', 'Thorns of the Briar Queen': 'var(--c4)',
+      'Jaws of Itzl': 'var(--c3)', 'The Shadeborn': '#8e7cc3', "Mollog's Mob": 'var(--c-gold)', 'The Emberwatch': 'var(--c5)',
+      "Ironsoul's Condemnors": '#3ec1c9', "Kurnoth's Heralds": '#7bb661', "Spiteclaw's Swarm": '#b5651d',
+      "Zarbag's Gitz": '#9bbf2a', "Skittershank's Clawpack": '#c48b9f'
+    };
+    const wc = (w) => WB[w] || '#6b6b72';
+    const TIER = { A: 'var(--c-gold)', B: 'var(--c2)', C: 'var(--c1)', D: 'var(--c4)' };
+
+    const roundSegs = [];
+    for (let i = 1; i <= 11; i++) {
+      if (i === 7) roundSegs.push({ c: 'gap' });
+      roundSegs.push({ c: i < 4 ? 'done' : (i === 4 ? 'now' : '') });
+    }
+
+    const PCT = [95, 91, 86, 80, 73, 66, 59, 52, 44, 37, 31, 26, 21, 17, 13, 10, 8, 6, 4, 3, 2, 1, 1, 1];
+    const REC = (i) => (i < 3 ? '3–0–0' : i < 9 ? '2–0–1' : i < 11 ? '1–1–1' : i < 17 ? '1–0–2' : '0–0–3');
+    const mk = (rows) => rows.map((s, i) => {
+      const r = s.split('|');
+      const pct = r[5] ? +r[5] : PCT[i];
+      return {
+        rank: i + 1, name: r[0], wb: r[2], wc: wc(r[2]), tier: r[3], tc: TIER[r[3]], rec: r[4] || REC(i), pct: pct,
+        pbg: 'color-mix(in srgb, var(--c1) ' + Math.round(pct * 0.6) + '%, transparent)',
+        cls: 'tr g4r' + (i % 2 ? ' alt' : '') + (i === 8 ? ' cut' : ''), cutLabel: i === 8 ? 'top 8 → pavouk' : ''
+      };
+    });
+    const G1 = ["Daniel Davies Mendoza||Elathain's Soulraid|A", 'Maksym Zdor||The Shadeborn|A', "Daniel Lopez||Elathain's Soulraid|A",
+      'Ruben Greeff||Thorns of the Briar Queen|B', "José Talamantes||Elathain's Soulraid|A", "Rafael Garcia Marín||Zarbag's Gitz|A",
+      'James Ellis||The Wurmspat|B', 'Ljubov Kislaya||Thorns of the Briar Queen|C', "Alberto Tablon||The Headsmen's Curse|A",
+      'silvestrepl||The Emberwatch|A', 'Filip Ignasiak||The Wurmspat|C', 'Martin Higham||The Crimson Court|B',
+      "Petr Vašíček||Xandire's Truthseekers|B", 'Daniel Kaduk||The Emberwatch|B', "Alessandro Vanzetti||Spiteclaw's Swarm|D",
+      "Guillermo Gómez Ruiz||Elathain's Soulraid|C", "Julien Prieto||Elathain's Soulraid|D", 'David Lancaster||The Wurmspat|C',
+      'Steve Hunnie||The Sons of Velmorn|C', 'Mark Breault||Jaws of Itzl|D', 'Sebastian Lombardi||The Wurmspat|D',
+      'Michael Kukhahn||The Wurmspat|D', 'Kettil Wigenstedt||The Emberwatch|D', "Bryce Martin||Blackpowder's Buccaneers|D"];
+    const G2 = ["Tomasz Okólski||Elathain's Soulraid|D|3–0–0|96", "Jan Komárek||Elathain's Soulraid|A|3–0–0|93",
+      "Guillaume Boisseau||Thyrielle's Zephyrites|B|3–0–0|88", "Michael Kislyi||Spiteclaw's Swarm|C|2–0–1|81",
+      'Stefan Varga||The Wurmspat|A|2–0–1|74', "Miguel Segura||Skittershank's Clawpack|A|2–0–1|66",
+      "Jarosław Dybal||Ironsoul's Condemnors|B|2–0–1|58", "Daniel Schofield-Shaw||Elathain's Soulraid|C|2–0–1|52",
+      'Alexx Scholes||The Gnarlspirit Pack|A|2–0–1|39', 'KRATOSHARK SH||The Shadeborn|B|2–0–1|34',
+      'Papalikas||The Shadeborn|B|2–0–1|27', "Jonas Faering||Zarbag's Gitz|A|1–1–1|22",
+      "Flavio Peretto||Elathain's Soulraid|C|1–1–1|19", "Connor Lamb||Zondara's Gravebreakers|C|1–0–2|13",
+      "Graham Mann||Elathain's Soulraid|D|1–0–2|11", 'Jasmine Scholes||Knives of the Crone|C|1–0–2|8',
+      'Gator Dave||The Starblood Stalkers|B|1–0–2|6', "Thomas Bond||Grandfather's Gardeners|D|1–0–2|5",
+      "Florian Cadwe||Hrothgorn's Mantrappers|A|0–0–3|2", "Jasmin Kreso||Kurnoth's Heralds|D|0–0–3|1",
+      "Athena Kipen||Mollog's Mob|D|0–0–3|1"];
+    const G3 = ["Michał Zawadzki||Elathain's Soulraid|D", "Rowan McGhee||Ironsoul's Condemnors|A", 'Peter Taggart||The Shadeborn|A',
+      'Laura Bates||Blood of the Bull|A', "Giovanni Agozzino||Elathain's Soulraid|C", "Captmosby||Skittershank's Clawpack|A",
+      'George Athanail||The Emberwatch|A', 'Christian Gürtler||Thorns of the Briar Queen|C', "PincelFalso||Mollog's Mob|A",
+      'Quint van Druten||The Emberwatch|B', "Harry Miller||Spiteclaw's Swarm|B", 'Sebastian Pelechaty||The Wurmspat|C',
+      "Hugo Arcera||Borgit's Beastgrabbaz|B", "Benjamin Lisik||Grandfather's Gardeners|B", 'Jonathan Weretka||The Exiled Dead|B',
+      "Hackman||Mollog's Mob|C", 'Joseph Lipczynski||The Grymwatch|C', 'Andrea Rocchi||The Wurmspat|D',
+      'Joshua Vickery||The Wurmspat|D', 'Roberto Vargas||The Wurmspat|D', 'Heikki Haverinen||The Gnarlspirit Pack|D',
+      'Tristan Stadler||Brethren of the Bolt|D'];
+    const G4 = ['Jarosław Kwaśniewski||The Wurmspat|A', 'Valentin Hornik||Jaws of Itzl|A', 'Xavier Robin||Jaws of Itzl|A',
+      "Kacper Perzyński||Kurnoth's Heralds|C", "Erik Slimařík||Zondara's Gravebreakers|A", "Sam Venneri||Mollog's Mob|A",
+      "Jesse Hardman||Ironsoul's Condemnors|A", "Fran Torres||Elathain's Soulraid|B", 'Marcin Cwen||The Grymwatch|D',
+      'Álvaro Profe||The Wurmspat|B', 'Joep Nijssen||Jaws of Itzl|B', 'Thomas Wakefield||The Shadeborn|B',
+      'Daniele Gorini||The Wurmspat|C', "Mitch Page||Kurnoth's Heralds|C", 'Isaac C||The Exiled Dead|B',
+      'Jon Chambers||Thorns of the Briar Queen|C', 'Paul Hedrick||Jaws of Itzl|C', "Matty Manzl||Elathain's Soulraid|D",
+      'Matteo Zani||The Wurmspat|D', 'Daniele Margarone||Thorns of the Briar Queen|D', 'Marco Caponi||The Gnarlspirit Pack|D',
+      'Imogen Lidbetter||The Thricefold Discord|D'];
+    const groups4 = [
+      { n: 1, count: 24, info: 'Ø síla 1 538 · na postup asi 4 výhry', rows: mk(G1) },
+      { n: 2, count: 21, info: 'Ø síla 1 561 · na postup asi 4 výhry', rows: mk(G2) },
+      { n: 3, count: 22, info: 'Ø síla 1 549 · na postup asi 4 výhry', rows: mk(G3) },
+      { n: 4, count: 22, info: 'Ø síla 1 574 · skupina smrti · na postup 4–5 výher', rows: mk(G4) }
+    ];
+
+    const short = (n) => { const p = n.split(' '); return p.length > 1 ? p.slice(1).join(' ') : n; };
+    const card = (t, a, aw, pa, b, bw, w, score) => {
+      const done = !!w;
+      const hit = done && ((w === 'a') === (pa >= 50));
+      return {
+        t: t, a: short(a), af: a, aw: aw, awc: wc(aw), pa: pa, b: short(b), bf: b, bw: bw, bwc: wc(bw), pb: 100 - pa,
+        st: done ? score : 'hraje se', cls: 'tcard' + (done ? '' : ' playing'), done: done,
+        aCls: 'seat a' + (w === 'a' ? ' win' : (w === 'b' ? ' lose' : '')),
+        bCls: 'seat b' + (w === 'b' ? ' win' : (w === 'a' ? ' lose' : '')),
+        hit: hit, miss: done && !hit
+      };
+    };
+    const autoTables = (rows, t0) => {
+      const out = [];
+      for (let i = 0; i + 1 < rows.length; i += 2) {
+        const A = rows[i], B = rows[i + 1], k = i / 2;
+        const pa = Math.max(24, Math.min(76, Math.round(50 + (A.pct - B.pct) / 3 + ((k * 7) % 5 - 2) * 4)));
+        const fav = pa >= 50 ? 'a' : 'b';
+        const w = k % 3 === 1 ? '' : (k % 4 === 3 ? (fav === 'a' ? 'b' : 'a') : fav);
+        out.push(card(t0 + k, A.name, A.wb, pa, B.name, B.wb, w, k % 2 ? '2:0' : '2:1'));
+      }
+      return out;
+    };
+    const M = [
+      [13, 'Tomasz Okólski', "Elathain's Soulraid", 54, 'Jan Komárek', "Elathain's Soulraid", 'a', '2:1'],
+      [14, 'Guillaume Boisseau', "Thyrielle's Zephyrites", 47, 'Michael Kislyi', "Spiteclaw's Swarm", '', ''],
+      [15, 'Stefan Varga', 'The Wurmspat', 58, 'Miguel Segura', "Skittershank's Clawpack", 'b', '0:2'],
+      [16, 'Jarosław Dybal', "Ironsoul's Condemnors", 51, 'Daniel Schofield-Shaw', "Elathain's Soulraid", '', ''],
+      [17, 'Alexx Scholes', 'The Gnarlspirit Pack', 49, 'KRATOSHARK SH', 'The Shadeborn', '', ''],
+      [18, 'Papalikas', 'The Shadeborn', 43, 'Jonas Faering', "Zarbag's Gitz", 'a', '2:0'],
+      [19, 'Flavio Peretto', "Elathain's Soulraid", 62, 'Connor Lamb', "Zondara's Gravebreakers", 'a', '2:1'],
+      [20, 'Graham Mann', "Elathain's Soulraid", 55, 'Jasmine Scholes', 'Knives of the Crone', '', ''],
+      [21, 'Gator Dave', 'The Starblood Stalkers', 52, 'Thomas Bond', "Grandfather's Gardeners", '', ''],
+      [22, 'Florian Cadwe', "Hrothgorn's Mantrappers", 38, 'Jasmin Kreso', "Kurnoth's Heralds", 'b', '0:2']
+    ];
+    const tg = [
+      ['Skupina 1', autoTables(groups4[0].rows, 1), ''],
+      ['Skupina 2', M.map((r) => card(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7])), ' · volno: Athena Kipen'],
+      ['Skupina 3', autoTables(groups4[2].rows, 23), ''],
+      ['Skupina 4', autoTables(groups4[3].rows, 34), '']
+    ];
+    let doneCount = 0;
+    const tableGroups = tg.map((g) => {
+      const d = g[1].filter((m) => m.done).length;
+      const h = g[1].filter((m) => m.hit).length;
+      doneCount += d;
+      return { label: g[0], tables: g[1],
+        info: 'stoly ' + g[1][0].t + '–' + g[1][g[1].length - 1].t + ' · dohráno ' + d + ' z ' + g[1].length + ' · trefeno ' + h + ' z ' + d + g[2] };
+    });
+
+    return { themeCls: light ? 'light' : '', loading: loading, notLoading: !loading, roundSegs, groups4, tableGroups, doneCount };
+  }
+}
+</script>
+</body>
+</html>

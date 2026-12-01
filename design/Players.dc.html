@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Worlds 2026 – hráči</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./wh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; }
+a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
+.plt { grid-template-columns: 28px minmax(150px, 1.4fr) minmax(150px, 1.3fr) 50px 64px 54px 70px 58px; }
+.tr.sel { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.search { background: var(--input-bg, var(--well)); color: var(--ink); border: 1px solid var(--panel-edge); border-radius: 8px; padding: 6px 10px; font: inherit; width: 220px; }
+.prof { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.prof div { border: 1px solid var(--panel-edge); border-radius: 10px; padding: 8px 10px; }
+.prof b { display: block; font: 700 20px var(--mono); }
+.prof small { color: var(--ink-2); font-size: 12px; }
+.pname { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 4px; }
+.pname h2 { margin: 0; font-size: 22px; font-weight: 400; }
+.psub { color: var(--ink-2); font-size: 13px; margin-bottom: 12px; display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; }
+.mt { grid-template-columns: 30px minmax(120px, 1.4fr) minmax(110px, 1.2fr) 44px 52px 26px; }
+.ht { grid-template-columns: minmax(120px, 1.3fr) 54px minmax(120px, 1.4fr); }
+.mark { width: 16px; height: 16px; }
+</style>
+</helmet>
+<div class="wh {{themeCls}}">
+  <header class="top">
+    <div class="title-row">
+      <h1>Warhammer Underworlds – Worlds 2026</h1>
+      <span class="subtitle">Barcelona · 3.–6. 12. 2026 · 89 hráčů · 4 skupiny · BCP</span>
+      <span class="sample">ukázková data</span>
+      <span class="live"><span>aktualizováno 10:36:12</span></span>
+      <a class="ext" href="https://whstats.com/underworlds/">Statistiky WU<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M5.5 3H13v7.5" fill="none" stroke="currentColor" stroke-width="2.4"></path></svg></a>
+    </div>
+    <nav class="tabs" aria-label="Sekce">
+      <a href="#aktualne">Aktuálně</a>
+      <a href="#statistiky">Statistiky</a>
+      <a href="#warbandy">Warbandy</a>
+      <a href="#zeme">Země</a>
+      <a class="on" href="#hraci">Hráči</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="grid g-ov1">
+      <section class="panel">
+        <div class="led"><span>Hráči</span><b>89</b></div>
+        <div class="controls">
+          <label><span style="position: absolute; left: -9999px">Hledat hráče</span><input class="search" type="search" placeholder="Hledat hráče, zemi, warbandu…"></label>
+          <span class="seg"><a class="on" href="#vse">Vše</a><a href="#s1">Sk. 1</a><a href="#s2">Sk. 2</a><a href="#s3">Sk. 3</a><a href="#s4">Sk. 4</a></span>
+        </div>
+        <div class="controls" style="color: var(--c3)"><span>V návrhu je jen 16 řádků; na webu budou všichni hráči, řazení kliknutím na záhlaví sloupce.</span></div>
+        <div class="tscroll"><div class="tbl" style="min-width: 640px">
+          <div class="tr head plt"><span>#</span><span>Hráč</span><span>Warbanda</span><span>Sk.</span><span class="num">V–R–P</span><span class="num">OW %</span><span class="num">Postup</span><span class="num">±</span></div>
+          <sc-for list="{{rows}}" as="p" hint-placeholder-count="16">
+            <div class="{{p.cls}}">
+              <span class="dim">{{p.rank}}</span>
+              <span class="ell">{{p.name}}<span class="cc">{{p.cc}}</span></span>
+              <span class="ell"><i class="sw" style="background: {{p.wc}}"></i>{{p.wb}}</span>
+              <span>{{p.g}}<span class="tier" style="--tc: {{p.tc}}; display: inline-block; margin-left: 6px">{{p.tier}}</span></span>
+              <span class="num">{{p.rec}}</span>
+              <span class="num dim">{{p.ow}}</span>
+              <span class="num"><b>{{p.adv}}</b></span>
+              <span class="{{p.dCls}}">{{p.d}}</span>
+            </div>
+          </sc-for>
+        </div></div>
+        <p class="note"># = průběžné celkové pořadí. Postup = šance na Championship Bracket (o víkendu: šance na titul). ± = výhry nad / pod očekáváním.</p>
+      </section>
+
+      <section class="panel">
+        <div class="led"><span>Detail hráče</span><b>skupina 2</b></div>
+        <div class="pname"><h2>Tomasz Okólski</h2><span class="cc">PL</span><span class="tier" style="--tc: var(--c4); display: inline-block">D</span></div>
+        <div class="psub"><span><i class="sw" style="background: var(--c2)"></i>Elathain's Soulraid</span><span>přezdívky: Hasler, Harser</span><span>BCP · ChampionsHub · Shadeglass</span></div>
+
+        <div class="prof">
+          <div><b>1 702</b><small>rating před turnajem (4. nejvyšší)</small></div>
+          <div><b>31</b><small>turnajů ve 2. edici · 71 % výher</small></div>
+          <div><b>18</b><small>z nich s Elathain's Soulraid · 76 %</small></div>
+          <div><b>96 %</b><small>šance na postup do pavouka</small></div>
+          <div><b>10,4 %</b><small>šance na titul</small></div>
+          <div><b class="good">+0,9</b><small>výher nad očekáváním</small></div>
+        </div>
+
+        <h3>Zápasy na Worlds</h3>
+        <div class="tbl" style="margin-bottom: 14px">
+          <div class="tr head mt"><span>Kolo</span><span>Soupeř</span><span>Warbanda</span><span class="num">Výsl.</span><span class="num">Šance</span><span></span></div>
+          <sc-for list="{{matches}}" as="m" hint-placeholder-count="4">
+            <div class="{{m.cls}}">
+              <span class="dim">{{m.r}}</span>
+              <span class="ell">{{m.opp}}</span>
+              <span class="ell"><i class="sw" style="background: {{m.wc}}"></i>{{m.wb}}</span>
+              <span class="{{m.resCls}}">{{m.res}}</span>
+              <span class="num dim">{{m.p}}</span>
+              <span>
+                <sc-if value="{{m.hit}}" hint-placeholder-val="{{ false }}"><svg class="mark" viewBox="0 0 16 16" role="img" aria-label="predikce vyšla"><circle cx="8" cy="8" r="7" fill="var(--c1)"></circle><path d="M4.5 8.2 7 10.6 11.6 5.6" fill="none" stroke="#fff" stroke-width="2"></path></svg></sc-if>
+                <sc-if value="{{m.miss}}" hint-placeholder-val="{{ false }}"><svg class="mark" viewBox="0 0 16 16" role="img" aria-label="predikce nevyšla"><circle cx="8" cy="8" r="7" fill="var(--c5)"></circle><path d="M5.2 5.2 10.8 10.8M10.8 5.2 5.2 10.8" fill="none" stroke="#fff" stroke-width="2"></path></svg></sc-if>
+              </span>
+            </div>
+          </sc-for>
+        </div>
+
+        <h3>Vzájemné zápasy s hráči Worlds (2. edice)</h3>
+        <div class="tbl">
+          <div class="tr head ht"><span>Soupeř</span><span class="num">V–P</span><span>Naposledy</span></div>
+          <sc-for list="{{h2h}}" as="h" hint-placeholder-count="4">
+            <div class="{{h.cls}}"><span class="ell">{{h.opp}}</span><span class="num">{{h.rec}}</span><span class="ell dim">{{h.last}}</span></div>
+          </sc-for>
+        </div>
+        <p class="note">Detail se otevře kliknutím na hráče v tabulce nebo na kartě stolu (záložka Aktuálně).</p>
+      </section>
+    </div>
+  </main>
+
+  <footer>Tato stránka není spojena se společností Games Workshop ani jí není podporována. Data: Best Coast Pairings, ChampionsHub, Shadeglass, TableTop Tournaments. Statistiky turnajů: <a href="https://whstats.com/underworlds/">whstats.com/underworlds</a>. Předpovědi jsou statistický odhad pro zábavu, ne jistota. Tento web neslouží k sázení na zápasy ani turnaje a k sázení nenabádá.</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"light":{"editor":"boolean","default":false,"section":"Téma"},"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const light = this.props.light ?? false;
+    const WB = {
+      "Elathain's Soulraid": 'var(--c2)', 'The Wurmspat': 'var(--c1)', 'Thorns of the Briar Queen': 'var(--c4)',
+      'Jaws of Itzl': 'var(--c3)', 'The Shadeborn': '#8e7cc3', "Mollog's Mob": 'var(--c-gold)', 'The Emberwatch': 'var(--c5)',
+      "Ironsoul's Condemnors": '#3ec1c9', "Kurnoth's Heralds": '#7bb661', "Spiteclaw's Swarm": '#b5651d',
+      "Zarbag's Gitz": '#9bbf2a', "Skittershank's Clawpack": '#c48b9f'
+    };
+    const wc = (w) => WB[w] || '#6b6b72';
+    const TIER = { A: 'var(--c-gold)', B: 'var(--c2)', C: 'var(--c1)', D: 'var(--c4)' };
+    const P = [
+      ['Jarosław Kwaśniewski', 'PL', 'The Wurmspat', 4, 'A', '3–0–0', '61 %', '97 %', 0.6],
+      ['Tomasz Okólski', 'PL', "Elathain's Soulraid", 2, 'D', '3–0–0', '58 %', '96 %', 0.9],
+      ['Michał Zawadzki', 'PL', "Elathain's Soulraid", 3, 'D', '3–0–0', '57 %', '95 %', 0.7],
+      ['Daniel Davies Mendoza', 'GB', "Elathain's Soulraid", 1, 'A', '3–0–0', '56 %', '95 %', 0.5],
+      ['Jan Komárek', 'CZ', "Elathain's Soulraid", 2, 'A', '3–0–0', '55 %', '93 %', 0.6],
+      ['Valentin Hornik', 'FR', 'Jaws of Itzl', 4, 'A', '3–0–0', '54 %', '91 %', 0.8],
+      ['Maksym Zdor', 'US', 'The Shadeborn', 1, 'A', '3–0–0', '53 %', '91 %', 0.9],
+      ['Rowan McGhee', 'GB', "Ironsoul's Condemnors", 3, 'A', '3–0–0', '52 %', '91 %', 1.0],
+      ['Guillaume Boisseau', 'CA', "Thyrielle's Zephyrites", 2, 'B', '3–0–0', '51 %', '88 %', 1.4],
+      ['Ruben Greeff', 'AU', 'Thorns of the Briar Queen', 1, 'B', '3–0–0', '50 %', '86 %', 1.2],
+      ['Michael Kislyi', 'NL', "Spiteclaw's Swarm", 2, 'C', '2–0–1', '62 %', '81 %', 0.1],
+      ['Xavier Robin', 'FR', 'Jaws of Itzl', 4, 'A', '2–0–1', '60 %', '86 %', 0.0],
+      ['Daniel Lopez', 'ES', "Elathain's Soulraid", 1, 'A', '2–0–1', '59 %', '86 %', -0.1],
+      ['Peter Taggart', 'AU', 'The Shadeborn', 3, 'A', '2–0–1', '58 %', '86 %', 0.2],
+      ['Stefan Varga', 'CZ', 'The Wurmspat', 2, 'A', '2–0–1', '57 %', '74 %', -0.9],
+      ['Kacper Perzyński', 'PL', "Kurnoth's Heralds", 4, 'C', '2–0–1', '55 %', '80 %', 0.6]
+    ];
+    const rows = P.map((p, i) => ({
+      rank: i + 1, name: p[0], cc: p[1], wb: p[2], wc: wc(p[2]), g: p[3], tier: p[4], tc: TIER[p[4]], rec: p[5], ow: p[6], adv: p[7],
+      d: (p[8] > 0 ? '+' : (p[8] < 0 ? '−' : '')) + String(Math.abs(p[8])).replace('.', ','),
+      dCls: 'num ' + (p[8] > 0 ? 'good' : (p[8] < 0 ? 'bad' : 'dim')),
+      cls: 'tr plt click' + (i % 2 ? ' alt' : '') + (p[0] === 'Tomasz Okólski' ? ' sel' : '')
+    }));
+    const M = [
+      ['S1', 'Jan Komárek', "Elathain's Soulraid", '2:1', 'V', '48 %'],
+      ['S2', 'Guillaume Boisseau', "Thyrielle's Zephyrites", '2:0', 'V', '63 %'],
+      ['S3', 'Michael Kislyi', "Spiteclaw's Swarm", '2:1', 'V', '52 %'],
+      ['S4', 'Jan Komárek', "Elathain's Soulraid", 'hraje', '', '54 %']
+    ];
+    const matches = M.map((m, i) => {
+      const pct = parseInt(m[5], 10);
+      const done = m[4] !== '';
+      const hit = done && ((m[4] === 'V') === (pct >= 50));
+      return { r: m[0], opp: m[1], wb: m[2], wc: wc(m[2]), res: m[3], p: m[5], hit: hit, miss: done && !hit,
+        resCls: 'num ' + (m[4] === 'V' ? 'good' : (m[4] === 'P' ? 'bad' : 'dim')), cls: 'tr mt' + (i % 2 ? ' alt' : '') };
+    });
+    const H = [
+      ['Jarosław Kwaśniewski', '4–3', 'Mistrzostwa Polski 2026 · 10/2026'],
+      ['Michał Zawadzki', '5–1', 'ChampionsHub liga Kraków · 9/2026'],
+      ['Jan Komárek', '1–1', 'Worlds 2025 · 11/2025'],
+      ['Michael Kislyi', '0–1', 'Grand Clash Nottingham · 5/2026']
+    ];
+    const h2h = H.map((h, i) => ({ opp: h[0], rec: h[1], last: h[2], cls: 'tr ht' + (i % 2 ? ' alt' : '') }));
+    return { themeCls: light ? 'light' : '', rows, matches, h2h };
+  }
+}
+</script>
+</body>
+</html>

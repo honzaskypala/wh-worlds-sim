@@ -1,0 +1,589 @@
+/* WU Worlds 2026 – live page. Renders everything from data.json (build_site.py), re-reads it every minute without
+   reloading the page, and runs the round clock every second. Language follows the browser, theme follows the OS. */
+(function () {
+  "use strict";
+  var lang = /^(cs|sk)/i.test(navigator.language || "") ? "cs" : "en";
+  var L = window.I18N[lang];
+  document.documentElement.lang = lang;
+  var TABS = ["now", "stats", "warbands", "countries", "players"];
+  var WB_COLOR = { "elathain's soulraid": "var(--c2)", "wurmspat": "var(--c1)", "thorns of the briar queen": "var(--c4)",
+    "jaws of itzl": "var(--c3)", "shadeborn": "#8e7cc3", "mollog's mob": "var(--c-gold)", "emberwatch": "var(--c5)",
+    "ironsoul's condemnors": "#3ec1c9", "kurnoth's heralds": "#7bb661", "spiteclaw's swarm": "#b5651d",
+    "zarbag's gitz": "#9bbf2a", "skittershank's clawpack": "#c48b9f", "gnarlspirit pack": "#6fa8dc", "grymwatch": "#d4a373" };
+  var TIER = { A: "var(--c-gold)", B: "var(--c2)", C: "var(--c1)", D: "var(--c4)" };
+  var REFRESH = 60000;
+  var D = null, P = {}, tab = "now", openWb = null, openCountry = null, selPlayer = null;
+  var sortKey = "rank", sortDir = 1, search = "", groupFilter = 0, bracketCentered = false, lastOk = 0;
+
+  // ---------- helpers ----------
+  function t(key, vars) {
+    var s = L[key];
+    if (s === undefined) return key;
+    return String(s).replace(/\{(\w+)\}/g, function (_, k) { return vars && vars[k] !== undefined ? vars[k] : ""; });
+  }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function nf(x, d) { return Number(x).toLocaleString(L.locale, { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+  function pct(x, d) { return x == null ? "–" : nf(100 * x, d || 0) + (lang === "cs" ? " %" : "%"); }
+  function plural(n, forms) { return (n === 1 ? forms[0] : (n >= 2 && n <= 4 && lang === "cs" ? forms[1] : forms[2])).replace("{n}", nf(n)); }
+  function wbColor(k) { return WB_COLOR[k] || "#6b6b72"; }
+  function sw(k, extra) { return '<i class="sw" style="background:' + wbColor(k) + (extra || "") + '"></i>'; }
+  function short(name) { var p = String(name).split(" "); return p.length > 1 ? p.slice(1).join(" ") : name; }
+  function pn(id, label) { var p = P[id]; return p ? '<a class="pn" href="#players/' + esc(id) + '" title="' + esc(p.name) + '">' + esc(label || p.name) + "</a>" : ""; }
+  function cc(p) { return p.country ? '<span class="cc">' + esc(p.country) + "</span>" : ""; }
+  function rec(w, d, l) { return w + "–" + d + "–" + l; }
+  function sign(x, d) { return (x > 0 ? "+" : x < 0 ? "−" : "") + nf(Math.abs(x), d || 0); }
+  function led(title, right, cls) { return '<div class="led' + (cls || "") + '"><span>' + title + "</span>" + (right != null ? "<b>" + right + "</b>" : "") + "</div>"; }
+  function panel(inner, extra, cls) { return '<section class="panel' + (cls ? " " + cls : "") + '"' + (extra || "") + ">" + inner + "</section>"; }
+  var ICON_HIT = '<circle cx="8" cy="8" r="7" fill="var(--c1)"></circle><path d="M4.5 8.2 7 10.6 11.6 5.6" fill="none" stroke="#fff" stroke-width="2"></path>';
+  var ICON_MISS = '<circle cx="8" cy="8" r="7" fill="var(--c5)"></circle><path d="M5.2 5.2 10.8 10.8M10.8 5.2 5.2 10.8" fill="none" stroke="#fff" stroke-width="2"></path>';
+  function icon(hit, cls) { return '<svg class="' + cls + '" viewBox="0 0 16 16" role="img" aria-label="' + (hit ? t("hit") : t("miss")) + '">' + (hit ? ICON_HIT : ICON_MISS) + "</svg>"; }
+  function isBracket() { return D.phase === "bracket" || (D.phase === "done" && D.currentRound > D.event.groupRounds); }
+  function roundsPlayed() { var r = 0; D.cards.forEach(function (c) { if (c.done && c.round > r) r = c.round; }); return r; }
+
+  // ---------- data loading ----------
+  function load() {
+    var live = document.getElementById("live");
+    live.classList.add("loading");
+    document.getElementById("live-text").textContent = t("loading");
+    fetch("data.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }).then(function (d) {
+      D = d; P = {};
+      d.players.forEach(function (p) { P[p.id] = p; });
+      lastOk = Date.now();
+      document.getElementById("loading").hidden = true;
+      render();
+    }).catch(function () {
+      if (!D) document.getElementById("loading").textContent = t("loadError");
+    }).then(function () {
+      live.classList.remove("loading");
+      showUpdated();
+    });
+  }
+  function showUpdated() {
+    if (!D) return;
+    var g = new Date(D.generated);
+    var time = g.toLocaleTimeString(L.locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    var stale = Date.now() - g.getTime() > 5 * 60000;
+    var live = document.getElementById("live");
+    live.classList.toggle("stale", stale);
+    document.getElementById("live-text").textContent = t(stale ? "stale" : "updated", { time: time });
+  }
+
+  // ---------- routing ----------
+  function route() {
+    var h = (location.hash || "").replace(/^#/, "");
+    var parts = h.split("/");
+    tab = TABS.indexOf(parts[0]) >= 0 ? parts[0] : "now";
+    if (tab === "players" && parts[1]) selPlayer = decodeURIComponent(parts[1]);
+    if (D) render();
+  }
+  function renderTabs() {
+    document.getElementById("tabs").innerHTML = TABS.map(function (k) {
+      return '<a href="#' + k + '"' + (k === tab ? ' class="on" aria-current="page"' : "") + ">" + esc(L.tabs[k]) + "</a>";
+    }).join("");
+  }
+
+  // ---------- render ----------
+  function render() {
+    var groups = {};
+    D.players.forEach(function (p) { groups[p.group] = 1; });
+    document.getElementById("subtitle").textContent = t("subtitle", { players: plural(D.players.length, L.players_n), groups: Object.keys(groups).length });
+    document.getElementById("ext-text").textContent = t("ext");
+    document.getElementById("footer").innerHTML = L.footer;
+    renderTabs();
+    TABS.forEach(function (k) { document.getElementById("tab-" + k).hidden = k !== tab; });
+    var el = document.getElementById("tab-" + tab);
+    var focus = document.activeElement && document.activeElement.id;
+    var caret = focus === "search" ? document.activeElement.selectionStart : null;
+    el.innerHTML = ({ now: renderNow, stats: renderStats, warbands: renderWarbands, countries: renderCountries, players: renderPlayers })[tab]();
+    if (focus === "search") { var s = document.getElementById("search"); if (s) { s.focus(); s.setSelectionRange(caret, caret); } }
+    if (tab === "now") { tick(); centerBracket(); }
+  }
+
+  // ---------- the round clock ----------
+  function clockHtml() {
+    var segs = "";
+    for (var i = 1; i <= D.event.rounds; i++) {
+      if (i === D.event.groupRounds + 1) segs += '<i class="gap"></i>';
+      segs += '<i data-r="' + i + '"></i>';
+    }
+    return '<section class="clock" aria-label="clock"><div class="what"><span class="lbl" id="clock-lbl"></span>' +
+      '<span class="lbl2" id="clock-lbl2"></span></div><div class="time" id="clock-time"></div>' +
+      '<div class="rounds"><div class="rsegs">' + segs + '</div><div class="rlabels"><span>' + esc(t("groups_label")) +
+      "</span><span>" + esc(t("bracket_label")) + "</span></div></div></section>";
+  }
+  function fmtDur(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+    function z(n) { return (n < 10 ? "0" : "") + n; }
+    return (h ? h + ":" : "") + z(m) + ":" + z(x);
+  }
+  function roundLabel(r) {
+    var G = D.event.groupRounds, B = D.event.bracketRounds;
+    if (r <= G) return t("round_group", { r: r });
+    var k = r - G;
+    if (k === B) return t("round_final");
+    if (k === B - 1) return t("round_semi");
+    return t("round_bracket", { k: k, n: B });
+  }
+  function clockTime(iso) {
+    var d = new Date(iso);
+    return L.day[d.getDay()] + " " + d.toLocaleTimeString(L.locale, { hour: "2-digit", minute: "2-digit" });
+  }
+  function tick() {
+    var el = document.getElementById("clock-time");
+    if (!el || !D) return;
+    var now = Date.now(), r = Math.max(1, D.currentRound || 1), sc = D.schedule, src = "clock_src_pack";
+    var start = sc[r] && Date.parse(sc[r][0]), end = sc[r] && Date.parse(sc[r][1]);
+    var tm = D.timer && D.timer.round === r ? D.timer : null;
+    var small, ms, label = roundLabel(r), paused = false;
+    if (tm && tm.end) { src = "clock_src_bcp"; start = Date.parse(tm.start) || start; end = Date.parse(tm.end); paused = tm.paused; }
+    var roundDone = D.cards.length && D.cards.filter(function (c) { return c.round === r; }).every(function (c) { return c.done; });
+    if (D.phase === "done" || (r >= D.event.rounds && roundDone)) { small = ""; ms = null; label = t("over"); }
+    else if (paused) { small = t("paused"); ms = (tm.paused_remaining || 0) * 1000; }
+    else if (now < start && !roundDone) { small = t("starts_in"); ms = start - now; }
+    else if (now < end && !roundDone) { small = t("ends_in"); ms = end - now; }
+    else if (sc[r + 1]) { r = r + 1; label = roundLabel(r); small = t("next_in"); ms = Date.parse(sc[r][0]) - now; src = "clock_src_pack";
+      if (ms < 0) { small = t("overtime"); ms = 0; } }
+    else { small = t("overtime"); ms = 0; }
+    var pre = D.phase === "pre" && now < Date.parse(sc[1][0]);
+    if (pre) { label = t("before"); small = t("starts_in"); ms = Date.parse(sc[1][0]) - now; }
+    el.innerHTML = (small ? "<small>" + esc(small) + "</small>" : "") + (ms != null ? fmtDur(ms) : "");
+    document.getElementById("clock-lbl").textContent = label;
+    // each part stays on one line; only the " · " separators may wrap; before round 1 no "next round"
+    var parts = [sc[r] ? clockTime(sc[r][0]) + "–" + new Date(sc[r][1]).toLocaleTimeString(L.locale, { hour: "2-digit", minute: "2-digit" }) : "",
+      t(src), !pre && sc[r + 1] ? t("next_round", { time: clockTime(sc[r + 1][0]) }) : ""].filter(Boolean);
+    document.getElementById("clock-lbl2").innerHTML = parts.map(function (x) { return '<span class="nw">' + esc(x) + "</span>"; }).join(" · ");
+    var played = roundsPlayed();
+    Array.prototype.forEach.call(document.querySelectorAll(".rsegs i[data-r]"), function (i) {
+      var k = +i.getAttribute("data-r");
+      i.className = k <= played && k !== D.currentRound ? "done" : (k === D.currentRound && D.phase !== "pre" && D.phase !== "done" ? "now" : (k <= played ? "done" : ""));
+    });
+  }
+
+  // ---------- table cards ----------
+  function seeds() {
+    var champ = D.champ.slice().sort(function (a, b) { var x = P[a], y = P[b]; return (y.gtp - x.gtp) || ((y.ow || 0) - (x.ow || 0)); });
+    var s = {};
+    champ.forEach(function (id, i) { s[id] = i + 1; });
+    return s;
+  }
+  function cardHtml(c, seed) {
+    var a = P[c.a], b = c.b ? P[c.b] : null;
+    if (!a || !b) return "";
+    var pa = c.p == null ? null : Math.round(100 * c.p), pb = pa == null ? null : 100 - pa;
+    var aCls = "seat a" + (c.w === "a" ? " win" : c.w === "b" ? " lose" : ""), bCls = "seat b" + (c.w === "b" ? " win" : c.w === "a" ? " lose" : "");
+    var st = c.done ? (c.score || (c.w === "d" ? "1:1" : "")) : t("playing");
+    var sa = seed && seed[c.a] ? seed[c.a] + " " : "", sb = seed && seed[c.b] ? seed[c.b] + " " : "";
+    return '<div class="tcard' + (c.done ? "" : " playing") + '">' +
+      '<div class="' + aCls + '"><b>' + pn(c.a, sa + short(a.name)) + "</b><small>" + sw(a.wb, ";width:8px;height:8px;margin-right:4px") + esc(a.warband) + '</small><span class="pp">' + (pa == null ? "–" : pa + " %") + "</span></div>" +
+      '<div class="board"><span class="tno">' + esc(c.table) + '</span><span class="st">' + esc(st) + "</span></div>" +
+      '<div class="' + bCls + '"><b>' + pn(c.b, sb + short(b.name)) + "</b><small>" + esc(b.warband) + sw(b.wb, ";width:8px;height:8px;margin:0 0 0 4px") + '</small><span class="pp">' + (pb == null ? "–" : pb + " %") + "</span></div>" +
+      '<span class="split"><i class="a" style="flex:' + (pa == null ? 50 : pa) + '"></i><i class="b" style="flex:' + (pb == null ? 50 : pb) + '"></i></span>' +
+      (c.hit === true ? icon(true, "tmark") : c.hit === false ? icon(false, "tmark") : "") + "</div>";
+  }
+  function tableGroup(label, cards, seed) {
+    var real = cards.filter(function (c) { return c.b; }), byes = cards.filter(function (c) { return !c.b; });
+    if (!cards.length) return "";
+    var tables = real.map(function (c) { return c.table; }).filter(function (x) { return x != null; });
+    var d = real.filter(function (c) { return c.done; }).length, k = real.filter(function (c) { return c.hit != null; }).length,
+      h = real.filter(function (c) { return c.hit; }).length;
+    var info = t("group_info", { a: tables.length ? Math.min.apply(null, tables) : "–", b: tables.length ? Math.max.apply(null, tables) : "–", d: d, n: real.length, h: h, k: k }) +
+      (byes.length ? t("bye", { names: byes.map(function (c) { return P[c.a] ? P[c.a].name : ""; }).join(", ") }) : "");
+    return '<div class="ghead"><span>' + esc(label) + "</span><span>" + esc(info) + '</span></div><div class="tables">' +
+      real.sort(function (x, y) { return (x.table || 0) - (y.table || 0); }).map(function (c) { return cardHtml(c, seed); }).join("") + "</div>";
+  }
+  function legendHtml() {
+    return '<div class="controls legend"><span>' + icon(true, "") + esc(t("hit")) + "</span><span>" + icon(false, "") + esc(t("miss")) +
+      '</span><span><i class="sw" style="background:var(--c2);margin-right:0"></i> / <i class="sw" style="background:var(--c3);margin-right:0"></i> ' +
+      esc(t("legend_sides")) + "</span><span>" + esc(t("legend_playing")) + "</span></div>";
+  }
+
+  // ---------- tab: now ----------
+  function renderNow() {
+    var html = clockHtml() + tilesHtml(), r = D.currentRound, cards = D.cards.filter(function (c) { return c.round === r; });
+    if (!isBracket()) {
+      if (cards.length) {
+        var groups = {};
+        cards.forEach(function (c) { var g = P[c.a] ? P[c.a].group : 0; (groups[g] = groups[g] || []).push(c); });
+        var real = cards.filter(function (c) { return c.b; });
+        html += panel(led(esc(t("tables", { r: r })), esc(t("tables_done", { d: real.filter(function (c) { return c.done; }).length, n: real.length }))) +
+          legendHtml() + Object.keys(groups).sort().map(function (g) { return tableGroup(t("group_tables", { g: g }), groups[g]); }).join("") +
+          '<p class="note">' + esc(t("tables_note")) + "</p>", ' style="margin-bottom:18px"');
+      }
+      html += groupsHtml();
+    } else {
+      html += bracketHtml();
+      var seed = seeds(), champSet = {}, title = {};
+      D.champ.forEach(function (id) { champSet[id] = 1; });
+      (D.bracket[r - D.event.groupRounds - 1] || []).forEach(function (id) { title[id] = 1; });
+      var out = cards.filter(function (c) { return champSet[c.a] && !title[c.id]; });
+      var world = cards.filter(function (c) { return !champSet[c.a]; });
+      if (out.length) html += panel(led(esc(t("out_panel")), esc(t("tables_done", { d: out.filter(function (c) { return c.done; }).length, n: out.filter(function (c) { return c.b; }).length }))) +
+        tableGroup(t("champ_sub"), out, seed) + '<p class="note">' + esc(t("out_note")) + "</p>", ' style="margin-bottom:18px"');
+      if (world.length) {
+        var sub = [[], [], []];
+        world.forEach(function (c) { var w = P[c.a] ? P[c.a].gW + 0 : 0; sub[w >= 4 ? 0 : w === 3 ? 1 : 2].push(c); });
+        html += panel(led(esc(t("world_panel")), esc(t("tables_done", { d: world.filter(function (c) { return c.done; }).length, n: world.filter(function (c) { return c.b; }).length }))) +
+          sub.map(function (s, i) { return tableGroup(L.world_sub[i], s); }).join("") + '<p class="note">' + esc(t("world_note")) + "</p>", ' style="margin-bottom:18px"');
+      }
+    }
+    return html;
+  }
+  function groupsHtml() {
+    var cut = D.event.cut, pre = D.phase === "pre" || !D.cards.some(function (c) { return c.done; }), gs = {};
+    D.players.forEach(function (p) { (gs[p.group] = gs[p.group] || []).push(p); });
+    var html = Object.keys(gs).sort().map(function (g) {
+      var rows = gs[g].slice().sort(pre ? function (a, b) { return b.pBracket - a.pBracket; } : function (a, b) { return a.gPlace - b.gPlace; });
+      var avg = rows.reduce(function (s, p) { return s + (p.rating || 1500); }, 0) / rows.length;
+      var need = rows[cut - 1] ? Math.round(rows[cut - 1].expWins) : 4;
+      return '<div class="panel">' + led(esc(t("group", { g: g })), esc(t("group_players", { n: rows.length }))) +
+        '<div class="ginfo">' + esc(t("group_sub", { avg: nf(Math.round(avg)), need: need })) + "</div>" +
+        '<div class="tr head g4r"><span>' + t("col_rank") + "</span><span>" + esc(t("col_player_wb")) + "</span><span>" + t("col_tier") +
+        '</span><span class="num">' + t("col_wdl") + '</span><span class="num">' + esc(t("col_adv")) + "</span></div>" +
+        rows.map(function (p, i) {
+          var cls = "tr g4r" + (i % 2 ? " alt" : "") + (i === cut ? " cut" : "");
+          return '<div class="' + cls + '"' + (i === cut ? ' data-cut="' + esc(t("cut_label", { n: cut })) + '"' : "") + '><span class="dim">' + (i + 1) +
+            '</span><span class="pl"><b>' + pn(p.id) + "</b><small>" + sw(p.wb, ";width:8px;height:8px;margin-right:5px") + esc(p.warband) +
+            '</small></span><span class="tier" style="--tc:' + (TIER[p.tier] || "var(--muted)") + '">' + esc(p.tier || "") +
+            '</span><span class="num">' + rec(p.gW, p.gD, p.gL) + '</span><span class="pct" style="background:color-mix(in srgb, var(--c1) ' +
+            Math.round(p.pBracket * 60) + '%, transparent)">' + pct(p.pBracket) + "</span></div>";
+        }).join("") + "</div>";
+    }).join("");
+    return '<section class="g4" aria-label="groups">' + html + '</section><p class="note" style="margin:0 0 18px">' +
+      esc(t(pre ? "groups_note_pre" : "groups_note", { n: cut })) + "</p>";
+  }
+  function bracketHtml() {
+    var B = D.event.bracketRounds, cur = D.currentRound - D.event.groupRounds, seed = seeds(), byId = {};
+    D.cards.forEach(function (c) { byId[c.id] = c; });
+    var cols = "";
+    for (var k = 0; k < B; k++) {
+      var ids = D.bracket[k] || [], slots = Math.pow(2, B - 1 - k), matches = ids.map(function (id) { return byId[id]; }).filter(Boolean);
+      var paired = matches.length > 0, nextPaired = (D.bracket[k + 1] || []).length > 0;
+      var cards = [];
+      for (var i = 0; i < slots; i++) cards.push(matches[i] ? cardHtml(matches[i], seed) : tbdCard());
+      var pairs = "";
+      for (var j = 0; j < cards.length; j += (cards.length > 1 ? 2 : 1)) {
+        pairs += '<div class="bpair">' + cards.slice(j, j + (cards.length > 1 ? 2 : 1)).map(function (h) { return '<div class="bslot">' + h + "</div>"; }).join("") + "</div>";
+      }
+      var cls = "bcol2" + (k + 1 === cur ? " now" : "") + (k === B - 1 ? " last" : "") + (nextPaired ? " lines" : "") + (k > 0 && paired ? " fed" : "");
+      cols += '<div class="' + cls + '" data-now="' + (k + 1 === cur ? 1 : 0) + '"><div class="bhead">' + esc(L.bracket_cols[L.bracket_cols.length - B + k] || "") + '</div><div class="bbody">' + pairs + "</div></div>";
+    }
+    return panel(led(esc(t("bracket")), esc(t("bracket_players", { n: D.champ.length }))) + '<div class="controls legend">' +
+      L.bracket_legend.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + '</div><div class="bwrap" id="bwrap"><div class="bracket2">' + cols + "</div></div>",
+      ' style="margin-bottom:18px"');
+  }
+  function tbdCard() {
+    return '<div class="tcard tbd"><div class="seat a"><b>' + esc(t("tbd")) + '</b><small>&nbsp;</small><span class="pp">–</span></div>' +
+      '<div class="board"><span class="tno">–</span><span class="st"></span></div><div class="seat b"><b>&nbsp;</b><small>&nbsp;</small><span class="pp">–</span></div></div>';
+  }
+  function centerBracket() {
+    var w = document.getElementById("bwrap");
+    if (!w || bracketCentered) return;
+    var c = w.querySelector('[data-now="1"]');
+    if (!c) return;
+    w.scrollLeft = Math.max(0, c.offsetLeft + c.offsetWidth / 2 - w.clientWidth / 2);
+    bracketCentered = true;
+  }
+
+  // ---------- tab: statistics ----------
+  function accTotals() {
+    var n = 0, h = 0, b = 0;
+    D.accuracy.forEach(function (a) { n += a.n; h += a.hit; b += a.brier * a.n; });
+    return { n: n, h: h, b: n ? b / n : null };
+  }
+  function tile(name, val, sub, color, on, segs) {
+    var s = "";
+    for (var i = 0; i < segs; i++) s += "<i" + (i < on ? ' class="on"' : "") + "></i>";
+    return '<div class="tile" style="--tc:' + color + '"><div class="row"><span class="name">' + esc(name) + '</span><span class="val">' + esc(val) +
+      '</span></div><div class="sub">' + esc(sub) + '</div><div class="segs">' + s + "</div></div>";
+  }
+  function tilesHtml() {
+    var fav = D.players.slice().sort(function (a, b) { return b.pTitle - a.pTitle; })[0], acc = accTotals();
+    var wbs = D.warbands.slice().sort(function (a, b) { return ((b.wr != null ? b.wr : b.exp) - (a.wr != null ? a.wr : a.exp)); }).filter(function (w) { return w.n >= 3; });
+    var cs = D.countries.slice().sort(function (a, b) { return b.wcp - a.wcp; });
+    var gAvg = {};
+    D.players.forEach(function (p) { (gAvg[p.group] = gAvg[p.group] || []).push(p.rating || 1500); });
+    var death = Object.keys(gAvg).map(function (g) { var r = gAvg[g]; return [g, r.reduce(function (s, x) { return s + x; }, 0) / r.length]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
+    var played = roundsPlayed(), r = D.currentRound || 0;
+    var html = '<section class="tiles">' +
+      tile(t("tile_round"), (r || 0) + " / " + D.event.rounds, D.phase === "pre" ? t("round_sub_pre") : (r <= D.event.groupRounds ? t("round_sub_g") : t("round_sub_b")), "var(--c2)", played, D.event.rounds) +
+      tile(t("tile_fav"), pct(fav.pTitle, 1), fav.name + " · " + fav.warband, "var(--c-gold)", Math.round(fav.pTitle * 24), 12) +
+      tile(t("tile_acc"), acc.n ? pct(acc.h / acc.n) : "–", acc.n ? t("acc_sub", { h: acc.h, n: acc.n, b: nf(acc.b, 3) }) : t("acc_none"), "var(--c1)", acc.n ? Math.round(12 * acc.h / acc.n) : 0, 12) +
+      (wbs[0] ? tile(t("tile_wb"), pct(wbs[0].wr != null ? wbs[0].wr : wbs[0].exp), t("wb_sub", { name: wbs[0].name, n: wbs[0].n }), "var(--c4)", Math.round(12 * (wbs[0].wr != null ? wbs[0].wr : wbs[0].exp)), 12) : "") +
+      (cs[0] ? tile(t("tile_country"), nf(cs[0].wcp, 0), t("country_sub", { name: countryName(cs[0].key) }), "var(--c3)", 10, 12) : "") +
+      tile(t("tile_death"), t("grp_short", { g: death[0] }), t("death_sub", { avg: nf(Math.round(death[1])) }), "var(--c5)", 9, 12) + "</section>";
+    return html;
+  }
+  function renderStats() {
+    var acc = accTotals(), played = roundsPlayed(), html = tilesHtml();
+    html += '<div class="grid g-2">' + panel(led(esc(t("odds")), esc(t("odds_top"))) + oddsChart() + '<p class="note">' + esc(t("odds_note")) + "</p>") +
+      panel(led(esc(t("top10")), null) + top10Html() + '<p class="note">' + esc(t("top10_note")) + "</p>", ' data-goto="players"', "goto") + "</div>";
+    html += '<div class="grid g-2">' + panel(led(esc(t("wb_panel")), esc(plural(D.players.length, L.players_n))) + wbShort() + '<p class="note">' + esc(t("wb_note")) + "</p>") +
+      panel(led(esc(t("country_panel")), "top 5") + countryShort() + '<p class="note">' + esc(t("country_note")) + "</p>") + "</div>";
+    html += '<div class="grid g-2">' + panel(led(esc(t("acc_panel")), acc.n ? acc.h + " / " + acc.n : "–") + accHtml(acc)) +
+      panel(led(esc(t("perf_panel")), esc(t("perf_after", { n: played }))) + perfHtml()) + "</div>";
+    return html;
+  }
+  function countryName(code) {
+    try { return new Intl.DisplayNames([L.locale], { type: "region" }).of(code); } catch (e) { return code; }
+  }
+  function oddsChart() {
+    var H = D.titleHistory || [], last = H[H.length - 1] || { odds: {} };
+    var top = Object.keys(last.odds).sort(function (a, b) { return last.odds[b] - last.odds[a]; }).slice(0, 6);
+    var X0 = 44, X1 = 624, Y0 = 230, YT = 30, max = 0.05;
+    H.forEach(function (s) { top.forEach(function (id) { if ((s.odds[id] || 0) > max) max = s.odds[id]; }); });
+    max = Math.ceil(max * 20) / 20;
+    function sx(i) { return X0 + (X1 - X0) * i / D.event.rounds; }
+    function sy(v) { return Y0 - (Y0 - YT) * v / max; }
+    var colors = ["var(--c1)", "var(--c2)", "var(--c4)", "var(--c3)", "var(--c-gold)", "var(--c5)"];
+    var g = "", lastR = H.length ? H[H.length - 1].round : 0;
+    for (var k = 0; k <= 4; k++) { var v = max * k / 4, y = sy(v); g += '<line class="grid-l" x1="44" x2="624" y1="' + y + '" y2="' + y + '"></line><text class="axis" x="36" y="' + (y + 4) + '" text-anchor="end">' + pct(v) + "</text>"; }
+    for (var i = 0; i <= D.event.rounds; i++) g += '<text class="axis" x="' + sx(i) + '" y="252" text-anchor="middle">' + (i === 0 ? "0" : i <= D.event.groupRounds ? t("r_short", { r: i }) : t("rb_short", { k: i - D.event.groupRounds })) + "</text>";
+    var lines = top.map(function (id, k) {
+      var pts = H.map(function (s) { return sx(s.round) + "," + sy(s.odds[id] || 0); }).join(" ");
+      var lv = last.odds[id] || 0;
+      return '<polyline points="' + pts + '" fill="none" style="stroke:' + colors[k] + ';stroke-width:2.5"></polyline><circle cx="' + sx(lastR) + '" cy="' + sy(lv) + '" r="4" style="fill:' + colors[k] + '"></circle>';
+    }).join("");
+    var legend = top.map(function (id, k) { return '<span><i class="sw" style="background:' + colors[k] + ';margin-right:0"></i>' + pn(id) + " " + pct(last.odds[id], 1) + "</span>"; }).join("");
+    return '<svg class="chart" viewBox="0 0 640 270" role="img" aria-label="' + esc(t("odds")) + '"><rect class="future" x="' + sx(lastR) + '" y="16" width="' + (X1 - sx(lastR) + 10) + '" height="214"></rect>' + g + lines + '</svg><div class="legend">' + legend + "</div>";
+  }
+  function top10Html() {
+    var bracket = isBracket();
+    var rows = D.players.slice().sort(function (a, b) { return b.pTitle - a.pTitle || a.expPlace - b.expPlace; }).slice(0, 10);
+    return '<div class="tscroll"><div class="tbl" style="min-width:520px"><div class="tr head tt"><span>#</span><span>' + esc(t("col_player")) + "</span><span>" + esc(t("col_wb")) +
+      '</span><span class="num">' + esc(t("col_title")) + '</span><span class="num">' + esc(t("col_top4")) + '</span><span class="num">' + esc(bracket ? t("col_place") : t("col_bracket")) + "</span></div>" +
+      rows.map(function (p, i) {
+        return '<div class="tr tt' + (i % 2 ? " alt" : "") + '"><span class="dim">' + (i + 1) + '</span><span class="ell">' + pn(p.id) + cc(p) + '</span><span class="ell">' + sw(p.wb) + esc(p.warband) +
+          '</span><span class="num"><b>' + pct(p.pTitle, 1) + '</b></span><span class="num">' + pct(p.pTop4) + '</span><span class="num dim">' + (bracket ? nf(p.expPlace, 1) : pct(p.pBracket)) + "</span></div>";
+      }).join("") + "</div></div>";
+  }
+  function wrOf(x) { return x.wr != null ? x.wr : null; }
+  function wbShort() {
+    var rows = D.warbands.slice().sort(function (a, b) { return ((wrOf(b) != null ? wrOf(b) : b.exp) - (wrOf(a) != null ? wrOf(a) : a.exp)) || b.n - a.n; }).slice(0, 10);
+    return '<div class="tscroll"><div class="tbl" style="min-width:520px"><div class="tr head wt"><span>' + esc(t("col_wb")) + '</span><span class="num">' + esc(t("col_n")) +
+      '</span><span class="num">' + t("col_wdl") + '</span><span class="num">' + esc(t("col_wr")) + '</span><span class="num">' + esc(t("col_exp")) + '</span><span class="num">' + esc(t("col_diff")) + "</span></div>" +
+      rows.map(function (w, i) {
+        var d = w.wr != null ? Math.round(100 * (w.wr - w.exp)) : null;
+        return '<div class="tr wt' + (i % 2 ? " alt" : "") + '"><span class="ell">' + sw(w.key) + esc(w.name) + '</span><span class="num">' + w.n + '</span><span class="num">' + rec(w.W, w.D, w.L) +
+          '</span><span class="num">' + pct(w.wr) + '</span><span class="num dim">' + pct(w.exp) + '</span><span class="num ' + (d > 0 ? "good" : d < 0 ? "bad" : "dim") + '">' + (d == null ? "–" : sign(d)) + "</span></div>";
+      }).join("") + "</div></div>";
+  }
+  function countryShort() {
+    var rows = D.countries.slice().sort(function (a, b) { return b.wcp - a.wcp; }).slice(0, 8);
+    return '<div class="tscroll"><div class="tbl" style="min-width:460px"><div class="tr head ct"><span>' + esc(t("col_country")) + '</span><span class="num">' + esc(t("col_n")) +
+      '</span><span class="num">' + t("col_wdl") + '</span><span class="num">' + esc(t("col_wr")) + '</span><span class="num">' + esc(t("col_wcp")) + "</span></div>" +
+      rows.map(function (c, i) {
+        return '<div class="tr ct' + (i % 2 ? " alt" : "") + '"><span class="ell">' + esc(countryName(c.key)) + '<span class="cc">' + esc(c.key) + '</span></span><span class="num">' + c.n +
+          '</span><span class="num">' + rec(c.W, c.D, c.L) + '</span><span class="num">' + pct(c.wr) + '</span><span class="num"><b>' + nf(c.wcp, 1) + "</b></span></div>";
+      }).join("") + "</div></div>";
+  }
+  function accHtml(acc) {
+    if (!acc.n) return '<p class="empty">' + esc(t("no_results")) + "</p>";
+    var rows = D.accuracy.map(function (a) {
+      var p = a.n ? a.hit / a.n : 0, part = D.cards.some(function (c) { return c.round === a.round && !c.done; });
+      return '<div class="acc"><span>' + esc(a.round <= D.event.groupRounds ? t("acc_round", { r: a.round }) : t("rb_short", { k: a.round - D.event.groupRounds })) +
+        '</span><span class="ab"><i class="' + (part ? "part" : "") + '" style="width:' + Math.round(100 * p) + '%"></i></span><span class="num">' + pct(p) + " · " + a.hit + " / " + a.n + "</span></div>";
+    }).join("");
+    return rows + '<div class="brier"><div><b>' + pct(acc.h / acc.n) + "</b><small>" + esc(t("acc_rate")) + "</small></div><div><b>" + nf(acc.b, 3) + "</b><small>" + esc(t("acc_brier")) +
+      '</small></div></div><p class="note">' + esc(t("acc_note")) + "</p>";
+  }
+  function perfHtml() {
+    var rows = D.players.filter(function (p) { return p.mPlayed; }).sort(function (a, b) { return (b.actW - b.expW) - (a.actW - a.expW); });
+    if (!rows.length) return '<p class="empty">' + esc(t("no_results")) + "</p>";
+    rows = rows.slice(0, 4).concat(rows.length > 8 ? rows.slice(-4) : []);
+    return '<div class="tscroll"><div class="tbl" style="min-width:500px"><div class="tr head pt"><span>' + esc(t("col_player")) + "</span><span>" + esc(t("col_wb")) + '</span><span class="num">' + t("col_wdl") +
+      '</span><span class="num">' + esc(t("col_expw")) + '</span><span class="num">' + esc(t("col_diff")) + "</span></div>" +
+      rows.map(function (p, i) {
+        var d = p.actW - p.expW;
+        return '<div class="tr pt' + (i % 2 ? " alt" : "") + '"><span class="ell">' + pn(p.id) + cc(p) + '</span><span class="ell">' + sw(p.wb) + esc(p.warband) + '</span><span class="num">' + rec(p.W, p.D, p.L) +
+          '</span><span class="num dim">' + nf(p.expW, 1) + '</span><span class="num ' + (d > 0 ? "good" : "bad") + '">' + sign(d, 1) + "</span></div>";
+      }).join("") + '</div></div><p class="note">' + esc(t("perf_note")) + "</p>";
+  }
+
+  // ---------- tab: warbands ----------
+  function renderWarbands() {
+    var rows = D.warbands.slice().sort(function (a, b) { return ((wrOf(b) != null ? wrOf(b) : b.exp) - (wrOf(a) != null ? wrOf(a) : a.exp)) || b.n - a.n; });
+    var html = tilesHtml() + panel(led(esc(t("wb_panel")), esc(t("wb_all", { n: rows.length, p: D.players.length }))) + '<div class="controls"><span>' + esc(t("wb_click")) + "</span></div>" +
+      '<div class="tscroll"><div class="tbl" style="min-width:980px"><div class="tr head wft"><span>' + esc(t("col_wb")) + '</span><span class="num">' + esc(t("col_n")) + '</span><span class="num">' + t("col_wdl") +
+      "</span><span>" + esc(t("col_wr")) + '</span><span class="num">' + esc(t("col_exp")) + '</span><span class="num">' + esc(t("col_diff")) + '</span><span class="num">' + esc(t("col_advn")) + "</span><span>" + esc(t("col_best")) + "</span></div>" +
+      rows.map(function (w, i) {
+        var d = w.wr != null ? Math.round(100 * (w.wr - w.exp)) : null, open = openWb === w.key, best = P[w.best];
+        var row = '<div class="tr wft click' + (i % 2 ? " alt" : "") + (open ? " open" : "") + '" data-wb="' + esc(w.key) + '" style="--tc:' + wbColor(w.key) + '"><span class="ell">' + sw(w.key) + esc(w.name) +
+          '</span><span class="num">' + w.n + '</span><span class="num">' + rec(w.W, w.D, w.L) + '</span><span class="wbar"><span><i style="width:' + Math.round(100 * (w.wr || 0)) + '%"></i></span><b>' + pct(w.wr) +
+          '</b></span><span class="num dim">' + pct(w.exp) + '</span><span class="num ' + (d > 0 ? "good" : d < 0 ? "bad" : "dim") + '">' + (d == null ? "–" : sign(d)) + '</span><span class="num dim">' + nf(w.adv, 1) +
+          '</span><span class="ell">' + (best && w.W + w.D + w.L ? pn(best.id) + " " + rec(best.W, best.D, best.L) : "–") + "</span></div>";
+        if (open) row += '<div class="sub-rows">' + D.players.filter(function (p) { return p.wb === w.key; }).sort(function (a, b) { return b.tp - a.tp || (b.ow || 0) - (a.ow || 0) || b.pBracket - a.pBracket; }).map(function (p) {
+          return '<div class="srow"><b>' + pn(p.id) + cc(p) + "</b><span>" + esc(t("player_group", { g: p.group })) + "</span><span>" + rec(p.W, p.D, p.L) + "</span><span>" + pct(isBracket() ? p.pTitle : p.pBracket, isBracket() ? 1 : 0) + "</span><span>" + (p.rating || "") + "</span></div>";
+        }).join("") + "</div>";
+        return row;
+      }).join("") + '</div></div><p class="note">' + esc(t("wb_note")) + "</p>", ' style="margin-bottom:18px"');
+    html += '<div class="grid g-2">' + panel(led(esc(t("scatter")), esc(t("scatter_min"))) + scatter() + '<p class="note">' + esc(t("scatter_note")) + "</p>") +
+      panel(led(esc(t("matrix")), esc(t("matrix_top"))) + matrix() + '<p class="note">' + esc(t("matrix_note")) + "</p>") + "</div>";
+    return html;
+  }
+  function scatter() {
+    var pts = D.warbands.filter(function (w) { return w.n >= 3 && w.wr != null; });
+    if (!pts.length) return '<p class="empty">' + esc(t("no_results")) + "</p>";
+    var X0 = 56, X1 = 620, Y0 = 310, Y1 = 20, LO = 0.2, HI = 0.8;
+    function sx(v) { return X0 + (X1 - X0) * (Math.max(LO, Math.min(HI, v)) - LO) / (HI - LO); }
+    function sy(v) { return Y0 - (Y0 - Y1) * (Math.max(LO, Math.min(HI, v)) - LO) / (HI - LO); }
+    var g = "";
+    [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8].forEach(function (v) {
+      g += '<line class="grid-l" x1="56" x2="620" y1="' + sy(v) + '" y2="' + sy(v) + '"></line><line class="grid-l" x1="' + sx(v) + '" x2="' + sx(v) + '" y1="20" y2="310"></line>' +
+        '<text class="axis" x="48" y="' + (sy(v) + 4) + '" text-anchor="end">' + pct(v) + '</text><text class="axis" x="' + sx(v) + '" y="328" text-anchor="middle">' + pct(v) + "</text>";
+    });
+    var dots = pts.map(function (w) {
+      var x = sx(w.exp), y = sy(w.wr), r = 5 + w.n * 1.2;
+      return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" style="fill:' + wbColor(w.key) + ';fill-opacity:.75;stroke:' + wbColor(w.key) + '"></circle><text class="axis" x="' + (x + r + 4) + '" y="' + (y + 4) + '" style="fill:var(--ink)">' + esc(w.name.replace(/^The /, "")) + "</text>";
+    }).join("");
+    return '<svg class="chart" viewBox="0 0 640 360" role="img" aria-label="' + esc(t("scatter")) + '">' + g + '<line x1="' + sx(LO) + '" y1="' + sy(LO) + '" x2="' + sx(HI) + '" y2="' + sy(HI) + '" style="stroke:var(--ink-2);stroke-dasharray:5 5"></line>' +
+      '<text class="axis" x="338" y="352" text-anchor="middle">' + esc(t("scatter_x")) + '</text><text class="axis" x="14" y="165" text-anchor="middle" transform="rotate(-90 14 165)">' + esc(t("scatter_y")) + "</text>" + dots + "</svg>";
+  }
+  function matrix() {
+    var res = {};
+    D.cards.forEach(function (c) {
+      if (!c.done || !c.b || !P[c.a] || !P[c.b]) return;
+      var a = P[c.a].wb, b = P[c.b].wb, s = c.w === "a" ? 1 : c.w === "b" ? 0 : 0.5;
+      (res[a + "|" + b] = res[a + "|" + b] || [0, 0]); res[a + "|" + b][0] += s; res[a + "|" + b][1] += 1;
+      (res[b + "|" + a] = res[b + "|" + a] || [0, 0]); res[b + "|" + a][0] += 1 - s; res[b + "|" + a][1] += 1;
+    });
+    var top = D.warbands.slice().sort(function (a, b) { return b.n - a.n; }).slice(0, 6);
+    var head = '<span class="h"></span>' + top.map(function (w) { return '<span class="h" title="' + esc(w.name) + '">' + esc(w.name.replace(/^The /, "").split(" ")[0].replace(/'s$/, "")) + "</span>"; }).join("");
+    var body = top.map(function (r) {
+      return '<span class="rh">' + sw(r.key) + "<span>" + esc(r.name.replace(/^The /, "")) + "</span></span>" + top.map(function (c) {
+        if (r.key === c.key) return '<span class="c self">–</span>';
+        var v = res[r.key + "|" + c.key];
+        if (!v) return '<span class="c" style="background:var(--row-alt)">–</span>';
+        var p = v[0] / v[1], small = v[1] < 3, col = p > 0.5 ? "var(--c1)" : p < 0.5 ? "var(--c5)" : "var(--ink-2)";
+        return '<span class="c" style="background:' + (small ? "var(--row-alt)" : "color-mix(in srgb, " + col + " " + Math.round(Math.abs(p - 0.5) * 70 + 8) + "%, transparent)") + '">' + pct(p) + "<small>" + esc(t("games_n", { n: v[1] })) + "</small></span>";
+      }).join("");
+    }).join("");
+    return '<div class="mx">' + head + body + "</div>";
+  }
+
+  // ---------- tab: countries ----------
+  function renderCountries() {
+    var rows = D.countries.slice().sort(function (a, b) { return b.wcp - a.wcp; });
+    var html = tilesHtml() + panel(led(esc(t("country_panel")), esc(t("countries_all", { n: rows.length, p: D.players.length }))) + '<div class="controls"><span>' + esc(t("country_click")) + "</span></div>" +
+      '<div class="tscroll"><div class="tbl" style="min-width:1040px"><div class="tr head cft"><span>' + esc(t("col_country")) + '</span><span class="num">' + esc(t("col_n")) + '</span><span class="num">' + t("col_wdl") +
+      "</span><span>" + esc(t("col_wr")) + '</span><span class="num">' + esc(t("col_exp")) + '</span><span class="num">' + esc(t("col_diff")) + '</span><span class="num">' + esc(t("col_wcp")) + '</span><span class="num">' + esc(t("col_advn")) + "</span><span>" + esc(t("col_best")) + "</span></div>" +
+      rows.map(function (c, i) {
+        var d = c.wr != null ? Math.round(100 * (c.wr - c.exp)) : null, open = openCountry === c.key, best = P[c.best];
+        var row = '<div class="tr cft click' + (i % 2 ? " alt" : "") + (open ? " open" : "") + '" data-country="' + esc(c.key) + '"><span class="ell">' + esc(countryName(c.key)) + '<span class="cc">' + esc(c.key) +
+          '</span></span><span class="num">' + c.n + '</span><span class="num">' + rec(c.W, c.D, c.L) + '</span><span class="wbar"><span><i style="width:' + Math.round(100 * (c.wr || 0)) + '%"></i></span><b>' + pct(c.wr) +
+          '</b></span><span class="num dim">' + pct(c.exp) + '</span><span class="num ' + (d > 0 ? "good" : d < 0 ? "bad" : "dim") + '">' + (d == null ? "–" : sign(d)) + '</span><span class="num"><b>' + nf(c.wcp, 1) +
+          '</b></span><span class="num dim">' + nf(c.adv, 1) + '</span><span class="ell">' + (best && c.W + c.D + c.L ? pn(best.id) + " " + rec(best.W, best.D, best.L) : "–") + "</span></div>";
+        if (open) row += '<div class="sub-rows">' + D.players.filter(function (p) { return p.country === c.key; }).sort(function (a, b) { return b.tp - a.tp || (b.ow || 0) - (a.ow || 0) || b.expWcp - a.expWcp; }).map(function (p) {
+          return '<div class="srow"><b>' + pn(p.id) + "</b><span>" + sw(p.wb) + esc(p.warband) + "</span><span>" + esc(t("player_group", { g: p.group })) + "</span><span>" + rec(p.W, p.D, p.L) + "</span><span>" + nf(p.expWcp, 1) + " WCP</span></div>";
+        }).join("") + "</div>";
+        return row;
+      }).join("") + '</div></div><p class="note">' + esc(t("country_note")) + " " + esc(t("country_how")) + "</p>", ' style="margin-bottom:18px"');
+    html += '<div class="grid g-2">' + panel(led(esc(t("wcp_panel")), null) + wcpBars(rows.slice(0, 8)) + '<p class="note">' + esc(t("wcp_note")) + "</p>") +
+      panel(led(esc(t("regions")), esc(t("regions_by"))) + regions() + '<p class="note">' + esc(t("regions_note")) + "</p>") + "</div>";
+    return html;
+  }
+  function wcpBars(rows) {
+    var shades = ["var(--c2)", "color-mix(in srgb, var(--c2) 78%, var(--panel))", "color-mix(in srgb, var(--c2) 58%, var(--panel))",
+      "color-mix(in srgb, var(--c2) 40%, var(--panel))", "color-mix(in srgb, var(--c2) 26%, var(--panel))"];
+    var max = rows.length ? rows[0].wcp : 1;
+    return rows.map(function (c) {
+      var ps = D.players.filter(function (p) { return p.country === c.key; }).sort(function (a, b) { return b.expWcp - a.expWcp; }).slice(0, 5);
+      return '<div class="wcp"><span class="ell">' + esc(countryName(c.key)) + '<span class="cc">' + esc(c.key) + '</span></span><span class="stack">' +
+        ps.map(function (p, i) { return '<i title="' + esc(p.name + ": " + nf(p.expWcp, 1)) + '" style="width:' + (100 * p.expWcp / max).toFixed(1) + "%;background:" + shades[i] + '"></i>'; }).join("") +
+        '</span><span class="num"><b>' + nf(c.wcp, 1) + "</b></span></div>";
+    }).join("");
+  }
+  function regions() {
+    var r = {};
+    D.players.forEach(function (p) { var x = r[p.region] = r[p.region] || { n: 0, W: 0, D: 0, L: 0, adv: 0 }; x.n++; x.W += p.W; x.D += p.D; x.L += p.L; x.adv += p.pBracket; });
+    return '<div class="tbl"><div class="tr head rgt"><span>Region</span><span class="num">' + esc(t("col_n")) + '</span><span class="num">' + t("col_wdl") + "</span><span>" + esc(t("col_wr")) + '</span><span class="num">' + esc(t("col_advn")) + "</span></div>" +
+      Object.keys(r).sort(function (a, b) { return r[b].n - r[a].n; }).map(function (k, i) {
+        var x = r[k], n = x.W + x.D + x.L, wr = n ? (x.W + x.D / 2) / n : null;
+        return '<div class="tr rgt' + (i % 2 ? " alt" : "") + '"><span class="ell">' + esc(k) + '</span><span class="num">' + x.n + '</span><span class="num">' + rec(x.W, x.D, x.L) +
+          '</span><span class="pbar"><span><i style="width:' + Math.round(100 * (wr || 0)) + '%"></i></span><b>' + pct(wr) + '</b></span><span class="num dim">' + nf(x.adv, 1) + "</span></div>";
+      }).join("") + "</div>";
+  }
+
+  // ---------- tab: players ----------
+  function playerRows() {
+    var bracket = isBracket();
+    var rows = D.players.slice().sort(function (a, b) { return (b.tp - a.tp) || ((b.ow || 0) - (a.ow || 0)) || (a.expPlace - b.expPlace); });
+    rows.forEach(function (p, i) { p.rank = i + 1; });
+    var q = search.trim().toLowerCase();
+    if (q) rows = rows.filter(function (p) { return (p.name + " " + p.warband + " " + (p.country || "") + " " + countryName(p.country || "") + " " + p.aliases.join(" ")).toLowerCase().indexOf(q) >= 0; });
+    if (groupFilter) rows = rows.filter(function (p) { return p.group === groupFilter; });
+    var key = { rank: function (p) { return p.rank; }, name: function (p) { return p.name.toLowerCase(); }, wb: function (p) { return p.warband; }, group: function (p) { return p.group; },
+      rec: function (p) { return -p.tp; }, ow: function (p) { return -(p.ow || 0); }, chance: function (p) { return -(bracket ? p.pTitle : p.pBracket); }, pm: function (p) { return -(p.actW - p.expW); } }[sortKey];
+    rows.sort(function (a, b) { var x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * sortDir; });
+    return rows;
+  }
+  function renderPlayers() {
+    var bracket = isBracket(), rows = playerRows(), gs = {};
+    D.players.forEach(function (p) { gs[p.group] = 1; });
+    function th(k, label, num) { return '<span class="sort' + (sortKey === k ? " on" : "") + (num ? " num" : "") + '" data-sort="' + k + '">' + esc(label) + (sortKey === k ? (sortDir > 0 ? " ▾" : " ▴") : "") + "</span>"; }
+    var table = panel(led(esc(t("players")), D.players.length) + '<div class="controls"><input class="search" id="search" type="search" aria-label="' + esc(t("search")) + '" placeholder="' + esc(t("search")) + '" value="' + esc(search) + '">' +
+      '<span class="seg">' + ['<a href="#players" data-grp="0" class="' + (groupFilter ? "" : "on") + '">' + esc(t("all")) + "</a>"].concat(Object.keys(gs).sort().map(function (g) { return '<a href="#players" data-grp="' + g + '" class="' + (groupFilter === +g ? "on" : "") + '">' + esc(t("grp_short", { g: g })) + "</a>"; })).join("") + "</span></div>" +
+      '<div class="tscroll"><div class="tbl" style="min-width:680px"><div class="tr head plt">' + th("rank", "#") + th("name", t("col_player")) + th("wb", t("col_wb")) + th("group", t("col_grp")) + th("rec", t("col_wdl"), 1) + th("ow", t("col_ow"), 1) +
+      th("chance", bracket ? t("col_chance_b") : t("col_chance"), 1) + th("pm", t("col_pm"), 1) + "</div>" +
+      rows.map(function (p, i) {
+        var d = p.mPlayed ? p.actW - p.expW : null;
+        return '<div class="tr plt click' + (i % 2 ? " alt" : "") + (selPlayer === p.id ? " sel" : "") + '" data-pid="' + esc(p.id) + '"><span class="dim">' + p.rank + '</span><span class="ell">' + esc(p.name) + cc(p) +
+          '</span><span class="ell">' + sw(p.wb) + esc(p.warband) + "</span><span>" + p.group + '<span class="tier" style="--tc:' + (TIER[p.tier] || "var(--muted)") + ';display:inline-block;margin-left:6px;width:20px">' + esc(p.tier || "") + "</span></span>" +
+          '<span class="num">' + rec(p.W, p.D, p.L) + '</span><span class="num dim">' + (p.ow == null ? "–" : pct(p.ow)) + '</span><span class="num"><b>' + pct(bracket ? p.pTitle : p.pBracket, bracket ? 1 : 0) +
+          '</b></span><span class="num ' + (d > 0 ? "good" : d < 0 ? "bad" : "dim") + '">' + (d == null ? "–" : sign(d, 1)) + "</span></div>";
+      }).join("") + '</div></div><p class="note">' + esc(t("players_note")) + "</p>");
+    return tilesHtml() + '<div class="grid g-ov1">' + table + detailHtml() + "</div>";
+  }
+  function detailHtml() {
+    var p = P[selPlayer];
+    if (!p) return panel(led(esc(t("detail")), null) + '<p class="empty">' + esc(t("detail_pick")) + "</p>");
+    var pr = (D.profiles || {})[p.id] || {}, d = p.mPlayed ? p.actW - p.expW : null;
+    var mt = D.cards.filter(function (c) { return c.a === p.id || c.b === p.id; }).sort(function (a, b) { return a.round - b.round; });
+    var matches = mt.map(function (c, i) {
+      var me = c.a === p.id ? "a" : "b", o = P[me === "a" ? c.b : c.a], chance = c.p == null ? null : (me === "a" ? c.p : 1 - c.p);
+      var res = !c.done ? t("playing") : c.w === "d" ? "R" : (c.w === me ? (lang === "cs" ? "V" : "W") : (lang === "cs" ? "P" : "L"));
+      var scr = c.score ? (me === "a" ? c.score : c.score.split(":").reverse().join(":")) : "";
+      return '<div class="tr mt' + (i % 2 ? " alt" : "") + '"><span class="dim">' + (c.round <= D.event.groupRounds ? t("r_short", { r: c.round }) : t("rb_short", { k: c.round - D.event.groupRounds })) +
+        '</span><span class="ell">' + (o ? pn(o.id) : "–") + '</span><span class="ell">' + (o ? sw(o.wb) + esc(o.warband) : "") + '</span><span class="num ' + (c.w === me ? "good" : c.done && c.w !== "d" ? "bad" : "dim") + '">' + esc(scr || res) +
+        '</span><span class="num dim">' + (chance == null ? "–" : pct(chance)) + "</span><span>" + (c.hit == null ? "" : icon(c.hit, "mark")) + "</span></div>";
+    }).join("");
+    var h2h = (pr.h2h || []).filter(function (h) { return P[h[0]]; }).slice(0, 10).map(function (h, i) {
+      return '<div class="tr ht' + (i % 2 ? " alt" : "") + '"><span class="ell">' + pn(h[0]) + '</span><span class="num">' + rec(h[1], h[2], h[3]) + '</span><span class="ell dim">' + esc(h[5] || "") + (h[4] ? " · " + esc(h[4]) : "") + "</span></div>";
+    }).join("");
+    var bracket = isBracket();
+    return panel(led(esc(t("detail")), esc(t("player_group", { g: p.group }))) +
+      '<div class="pname"><h2>' + esc(p.name) + "</h2>" + cc(p) + '<span class="tier" style="--tc:' + (TIER[p.tier] || "var(--muted)") + ';display:inline-block;width:22px">' + esc(p.tier || "") + "</span></div>" +
+      '<div class="psub"><span>' + sw(p.wb) + esc(p.warband) + "</span>" + (p.aliases.length ? "<span>" + esc(t("aliases", { a: p.aliases.join(", ") })) + "</span>" : "") +
+      "<span>" + esc(p.sources.map(function (s) { return { bcp: "BCP", sg: "Shadeglass", ch: "ChampionsHub" }[s] || s; }).join(" · ")) + "</span>" + (p.team ? "<span>" + esc(p.team) + "</span>" : "") + "</div>" +
+      '<div class="prof"><div><b>' + (p.rating || "–") + "</b><small>" + esc(t("p_rating")) + "</small></div>" +
+      "<div><b>" + (pr.events || 0) + "</b><small>" + esc(t("p_events", { wr: pct(pr.wr) })) + "</small></div>" +
+      "<div><b>" + (pr.eventsW || 0) + "</b><small>" + esc(t("p_eventsw", { wb: p.warband, wr: pct(pr.wrW) })) + "</small></div>" +
+      "<div><b>" + pct(p.pBracket) + "</b><small>" + esc(t("p_adv")) + "</small></div>" +
+      "<div><b>" + pct(p.pTitle, 1) + "</b><small>" + esc(t("p_title")) + "</small></div>" +
+      '<div><b class="' + (d > 0 ? "good" : d < 0 ? "bad" : "") + '">' + (d == null ? "–" : sign(d, 1)) + "</b><small>" + esc(t("p_perf")) + "</small></div></div>" +
+      "<h3>" + esc(t("matches")) + "</h3>" + (matches ? '<div class="tbl" style="margin-bottom:14px"><div class="tr head mt"><span>' + esc(t("col_round")) + "</span><span>" + esc(t("col_opp")) + "</span><span>" + esc(t("col_wb")) +
+        '</span><span class="num">' + esc(t("col_res")) + '</span><span class="num">' + esc(t("col_p")) + "</span><span></span></div>" + matches + "</div>" : '<p class="empty">' + esc(t("no_results")) + "</p>") +
+      "<h3>" + esc(t("h2h")) + "</h3>" + (h2h ? '<div class="tbl"><div class="tr head ht"><span>' + esc(t("col_opp")) + '</span><span class="num">' + t("col_vp") + "</span><span>" + esc(t("col_last")) + "</span></div>" + h2h + "</div>" : '<p class="empty">' + esc(t("none")) + "</p>") +
+      '<p class="note">' + esc(t("detail_note")) + "</p>");
+  }
+
+  // ---------- events ----------
+  document.addEventListener("click", function (ev) {
+    var el = ev.target.closest("[data-wb],[data-country],[data-sort],[data-grp],[data-pid],[data-goto]");
+    if (!el) return;
+    if (el.hasAttribute("data-wb")) { openWb = openWb === el.getAttribute("data-wb") ? null : el.getAttribute("data-wb"); render(); }
+    else if (el.hasAttribute("data-country")) { openCountry = openCountry === el.getAttribute("data-country") ? null : el.getAttribute("data-country"); render(); }
+    else if (el.hasAttribute("data-sort")) { var k = el.getAttribute("data-sort"); sortDir = sortKey === k ? -sortDir : 1; sortKey = k; render(); }
+    else if (el.hasAttribute("data-grp")) { ev.preventDefault(); groupFilter = +el.getAttribute("data-grp"); render(); }
+    else if (el.hasAttribute("data-pid") && !ev.target.closest("a")) { location.hash = "players/" + el.getAttribute("data-pid"); }
+    else if (el.hasAttribute("data-goto") && ev.target.closest(".led")) { location.hash = el.getAttribute("data-goto"); }
+  });
+  document.addEventListener("input", function (ev) { if (ev.target.id === "search") { search = ev.target.value; render(); } });
+  window.addEventListener("hashchange", function () { route(); if (tab === "players" && selPlayer) window.scrollTo(0, 0); });
+  route();
+  load();
+  setInterval(load, REFRESH);
+  setInterval(function () { if (tab === "now") tick(); showUpdated(); }, 1000);
+})();

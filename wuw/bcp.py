@@ -1,0 +1,111 @@
+"""Best Coast Pairings API (unofficial, spec: github.com/honzaskypala/bcp-api) → our event state."""
+import re
+
+from . import common
+
+API = "https://newprod-api.bestcoastpairings.com"
+HEADERS = {"client-id": "web-app"}
+EVENT_2026 = "FMoT8NY2o9qR"
+EVENT_2025 = "IaDn1zzGAq5b"
+
+
+def _get(path, **query):
+    return common.request(API + path, query=query, headers=HEADERS)
+
+
+def fetch_raw(event_id, timer=True):
+    """Raw responses of one update: event, players (with placings) and all pairings, plus the current round's timer."""
+    event = _get(f"/v2/events/{event_id}")
+    if not event:
+        raise common.ServerError(f"event {event_id} not found")
+    # the roster always; placings (metrics, per-round games) only when the event shows them – with hidden placings
+    # (2026) `placings=true` returns no players at all
+    players = _get(f"/v1/events/{event_id}/players") or {}
+    placed = _get(f"/v1/events/{event_id}/players", placings="true") or {}
+    if placed.get("active"):
+        players = placed
+    pairings, next_key = [], None
+    for _ in range(20):
+        d = _get("/v1/pairings", eventId=event_id, pairingType="Pairing", limit=500, nextKey=next_key) or {}
+        pairings += d.get("data") or []
+        next_key = d.get("nextKey")
+        if not next_key or not d.get("data"):
+            break
+    raw = {"event": event, "players": players, "pairings": pairings}
+    rnd = ((event.get("status") or {}).get("currentRound")) or 0
+    if timer and rnd:
+        raw["timer"] = {"round": rnd, "data": _get(f"/v1/events/{event_id}/timer", round=rnd)}
+    return raw
+
+
+def _metric(metrics, name):
+    for m in metrics or []:
+        if m.get("name") == name:
+            return m.get("value")
+    return None
+
+
+def _int(v):
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_group(group_name):
+    """"Southern Europe : Tier A" → ("Southern Europe", "A"); 2025 had only a country ("Poland")."""
+    m = re.match(r"\s*(.*?)\s*:\s*Tier\s*([A-D])\s*$", group_name or "")
+    if m:
+        return m.group(1), m.group(2)
+    return (group_name or "").strip() or None, None
+
+
+def normalize(raw):
+    """Our event state from the raw responses (source-independent shape used by everything after)."""
+    ev = raw["event"]
+    st = ev.get("status") or {}
+    event = {
+        "id": ev.get("id"), "name": ev.get("name"),
+        "start": (ev.get("dates") or {}).get("start"), "end": (ev.get("dates") or {}).get("end"),
+        "started": bool(st.get("started")), "ended": bool(st.get("ended")),
+        "current_round": st.get("currentRound") or 0, "rounds": st.get("numberOfRounds") or 0,
+        "pod_round": st.get("podRound") or ev.get("podRound"),
+        "updated_at": ev.get("updated_at"),
+    }
+    players = []
+    for p in (raw.get("players") or {}).get("active") or []:
+        user = p.get("user") or {}
+        region, tier = parse_group(p.get("groupName"))
+        players.append({
+            "id": p.get("id"), "user_id": p.get("userId"),
+            "name": " ".join(((user.get("firstName") or "") + " " + (user.get("lastName") or "")).split()),
+            "group": _int(p.get("groupID")), "region": region, "tier": tier,
+            "team": (p.get("team") or {}).get("name"), "country_code": p.get("countryCode"),
+            "faction": (p.get("faction") or {}).get("name"), "pod": p.get("podNum"),
+            "dropped": bool(p.get("dropped")), "checked_in": bool(p.get("checkedIn")),
+            "placing": p.get("placing"),
+            "wins": _metric(p.get("metrics"), "Wins"), "tp": _metric(p.get("metrics"), "Tournament Points"),
+            "ow": _metric(p.get("metrics"), "Oppt. Game Win %"), "glory": _metric(p.get("metrics"), "Glory Points"),
+        })
+    pairings = []
+    for x in raw.get("pairings") or []:
+        m = x.get("metaData") or {}
+        r1, r2 = _int(m.get("p1-gameResult")), _int(m.get("p2-gameResult"))
+        pairings.append({
+            "id": x.get("id"), "round": x.get("round"), "table": x.get("table"),
+            "p1": x.get("player1Id"), "p2": x.get("player2Id"),
+            "r1": r1, "r2": r2,                                        # 2 win, 1 draw, 0 loss
+            "g1": _int(m.get("in-p1-numberOfWins")), "g2": _int(m.get("in-p2-numberOfWins")),   # games of the Bo3
+            "gp1": _int(m.get("p1-gamePoints")), "gp2": _int(m.get("p2-gamePoints")),           # glory
+            "done": bool(x.get("isDone")) or (r1 is not None and r2 is not None),
+            "published": bool(x.get("published", True)), "pod": x.get("podNum"),
+        })
+    pairings.sort(key=lambda p: (p["round"] or 0, p["table"] or 0))
+    timer = None
+    t = raw.get("timer")
+    if t and t.get("data"):
+        d = t["data"]
+        timer = {"round": t["round"], "start": d.get("startTime"), "end": d.get("endTime"),
+                 "length": d.get("timerLength"), "paused": bool(d.get("timerPaused")),
+                 "paused_remaining": d.get("pausedTimeRemaining")}
+    return {"event": event, "players": players, "pairings": pairings, "timer": timer}

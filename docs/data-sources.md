@@ -1,0 +1,42 @@
+# Data sources
+
+## BCP API
+
+- Base `https://newprod-api.bestcoastpairings.com`, header `client-id: web-app`. Spec:
+  `honzaskypala/bcp-api` (`bcp-api.yaml`).
+- **Send a User-Agent of our own** (`wu-worlds-2026/1.0`): Python's default `Python-urllib` gets
+  `403 {"error":"forbidden request"}`. Never spoof a browser.
+- At most one request per 2 s (all of BCP, Shadeglass, ChampionsHub together).
+- Endpoints used:
+  - `GET /v2/events/{id}` – name, dates, `status` {started, ended, currentRound, numberOfRounds, podRound},
+    `flags` (2026: `hideLists`, `hidePlacings`, `hidePlayerCount` = true).
+  - `GET /v1/events/{id}/players[?placings=true]` – `active[]`: `id` (event player id = `player1Id`/`player2Id`
+    in pairings), `userId`, `user` {firstName, lastName}, `groupID` (= group 1–4), `groupName`
+    ("Region : Tier X"), `team`, `dropped`, `checkedIn`; with placings also `placing`, `metrics`, `games`,
+    `pod_games`, `podNum`. The `deleted[]` list holds only ids and timestamps.
+  - `GET /v1/pairings?eventId=…&pairingType=Pairing&limit=500&expand[]=player1&expand[]=player2` →
+    `{data, nextKey}`: `round`, `table`, `player1Id`, `player2Id`, `podNum`, `isDone`, `published`, `metaData`
+    (`p1-gameResult`, `p1-gamePoints` = glory, `in-p1-numberOfWins` = games won in the Bo3,
+    `p1-gameN-Points`, …).
+  - `GET /v1/events/{id}/timer?round=N` → `{timerLength, startTime, endTime, timerPaused, pausedTimeRemaining}`
+    or `{}` (no timer). Used by the user's BCP-clock project too.
+  - `GET /v1/eventplacings?userId=…` – a player's event history.
+- 2026 hides factions on BCP; warbands come from the user's image (`input/warbands.csv`, tracked in git; to be made).
+- 2025 event (`IaDn1zzGAq5b`): 65 players, rounds 1–6 Swiss for all (33 pairings incl. bye), rounds 7–10
+  with `podNum` 1 = top 16 (8 pairings) and `podNum` 2 = the rest; `groupName` was the country.
+
+## Tourney-stats database
+
+- `data/tourney.sqlite` of the Tourney-stats project (path in `CLAUDE.local.md`), ~2.8 GB, read only.
+- `extract_db.py` copies its Underworlds events (BCP `Z8rcM0GCLw`, Shadeglass/ChampionsHub `wh_uw`) to
+  `data/tourney-wu.sqlite` (~60 MB); `build_history.py` reads only that copy. Run `extract_db.py` again to refresh.
+- Tables `games`, `events`, `event_details`, `event_extra` (raw JSON per source), `cards`.
+- Underworlds game ids: BCP `Z8rcM0GCLw`, ChampionsHub `wh_uw`, Shadeglass `wh_uw`, New Recruit
+  `warhammer-underworlds`, T³ `167`.
+- 2nd edition = events since **2024-11-16** (Tourney-stats `wu_nemesis.SECOND_EDITION`). Counts on
+  2026-12-01: BCP 731, ChampionsHub 91, Shadeglass 114, T³ 33, New Recruit 2.
+- Per-game data: BCP `event_extra` kind `pairings` (compact: `round, p1, p2, r1, r2` with event player ids;
+  names and factions in `event_details`), Shadeglass `Rounds[].pairs[]` (Winner1–3). ChampionsHub details have
+  only each player's final W/D/L (`submission.people[].finalResult`).
+- Tourney-stats' `sources/*.load()` gives normalised events (see its `sources/__init__.py`); `opp` there has
+  only the opponent's faction, not the opponent.

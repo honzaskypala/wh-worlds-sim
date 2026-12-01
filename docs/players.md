@@ -1,0 +1,27 @@
+# Players – names and aliases
+
+Use real names in the analysis where known. BCP name → real name / aliases seen at other events.
+
+| BCP name | Real name | Aliases elsewhere |
+|---|---|---|
+| Jarosław Kwaśniewski | Jarosław Kwaśniewski | Nocturnis |
+| Tomasz Okólski | Tomasz Okólski | Hasler, Harser |
+| Jaroslaw Dybal | Jarosław Dybal | Aedilis |
+| Kacper Perzyński | Kacper Perzyński | Kacperu, Kacperzu (ChampionsHub, Shadeglass – confirmed), Kacper P |
+| Michal Zawadzki | Michał Zawadzki | Myszkin |
+| volomir ☆☆ | Rafael Garcia Marín | Volomir |
+| Filip Ignasiak | Filip Ignasiak | Ifinity |
+| Marcin Cwen | Marcin Cwen | Cvvenu |
+| Ljubov Kislaya | Ljubov Kislaya | Luba Kysliya, Luba K |
+| Michael Kislyi | Michael Kislyi | Michael K |
+| Guillermo "Wallack" Gomez Ruiz | Guillermo Gómez Ruiz | Wallack |
+| silvestrepl . | unknown | – |
+| KRATOSHARK SH | unknown | – |
+| PincelFalso 123 | unknown | – |
+| Papalikas . | unknown | – |
+| Captmosby . | unknown | – |
+| Hackman . | unknown | – |
+
+The Spanish "Los Cobras" team (silvestrepl, KRATOSHARK SH, PincelFalso, Papalikas, Captmosby, Hackman,
+Álvaro Profe) plays at the Grand Clash in Nottingham. If the real names are not found, keep the nicknames
+(without the trailing " ." BCP shows).

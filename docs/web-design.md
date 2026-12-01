@@ -1,0 +1,68 @@
+# Web design – agreed with the user
+
+Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – approved. A copy of its sources is in
+`design/` (`wh.css` = the shared styles, `*.dc.html` = artboards with sample data; not the production page).
+
+## Tabs
+
+1. **Aktuálně / Now** (first tab) – only: the round clock, the **tables** of the current round, then the **four
+   groups side by side**. Nothing more, so the user is not overwhelmed.
+   - Tables are shown only once BCP has published the first pairing; from then on until the end of the event.
+     Before that the tab has the clock (countdown to the start) and the groups.
+   - **Sat–Sun** the same tab changes: the round clock, then the **bracket** panel (Championship Bracket, left to
+     right: round of 32 → 16 → QF → SF → final), its matches drawn as the same table cards (with seeds), joined by
+     connector lines (each pair of matches → the match of the next round).
+     BCP pairs the bracket randomly within the win path (not a fixed tree): once a round is paired, reorder the
+     previous column so that the two matches feeding each new match are adjacent – the lines never cross. Rounds
+     not paired yet: empty slots without lines. When it does
+     not fit: horizontal scrolling (scrollbar on desktop, swipe on touch screens); the default view shows the
+     current round, centred when parts are hidden on both sides (phone, iPad mini).
+   - Below it two panels: first the players **eliminated from the bracket** (they keep playing for 5th–32nd), then
+     the players who **did not reach the bracket** (World Bracket, sub-headed by group-stage wins 4–5 / 3 / 0–2).
+   - The "Aktuálně" tab is **approved for all days** (2026-12-01).
+2. **Statistiky / Statistics** (**approved** 2026-12-01): tiles (round, title favourite, prediction accuracy, best warband,
+   best country, group of death); title odds over time + predicted top 10 (title / top 4 / bracket chance);
+   warbands at Worlds + countries (WCP); prediction accuracy + performance vs expectation. Panels with a detail tab
+   carry the LED arrow (as on whstats.com).
+3. **Warbandy** (**approved**): table of all warbands (players, W–D–L, win % bar in the warband colour,
+   expected, difference, expected bracket players, best player; click → its players), scatter expected vs actual
+   (dot size = players, diagonal), matchup matrix of the 6 most played warbands (cells < 3 games grey).
+4. **Země** (**approved**): table of all countries (as warbands + WCP; click → players), WCP stacked bars of the top 5
+   players, regions from BCP. Country of a player = from his tournament history (BCP gives only the region).
+   - Warbandy and Země: the "best player" column shows "–" until the warband / country has played at least one game
+     (even with a single player) – user, 2026-12-01. Best player and the players of an opened warband / country are
+     ranked by results at Worlds (TP, then OW %), never by the rating.
+- Round clock: the countdown exactly in the middle (label left, round segments right); stacked on phones.
+5. **Hráči** (**approved**; the whole design approved 2026-12-01): left a table of all players (search, group filter, sortable: overall place, player + country,
+   warband, group + tier, W–D–L, OW %, chance to advance / title, ± vs expectation); right the selected player's
+   detail: pre-event profile (rating, 2nd-ed events and win %, with the Worlds warband, aliases, sources), Worlds
+   matches with the pre-match chance and hit/miss, head-to-head with other Worlds players. Opened also from table cards. No separate "Pavouk" tab: the bracket is on "Aktuálně".
+
+## On every tab
+
+- The six tiles (round, title favourite, prediction accuracy, best warband, best country, group of death) on every
+  tab, at the top (on "Aktuálně" under the round clock); long tile names wrap to two lines (user, 2026-12-01).
+  "Not overwhelming" was meant for the main panels only.
+
+- Header: title (with the update indicator and the button on its right), the subtitle "Barcelona · dates · players ·
+  groups · BCP" on its own line **below the title** (one line was too long), update indicator (spinner while loading), and a "Statistiky WU ↗" / "WU statistics ↗"
+  button to https://whstats.com/underworlds/ (where whstats.com has its Excel button).
+- Footer: not affiliated with Games Workshop, data sources, link to whstats.com/underworlds, and: predictions are a
+  statistical estimate for fun, not a certainty; the site is not for betting on games or tournaments and does not
+  encourage betting.
+
+## Groups (Thu–Fri)
+
+- Four group panels side by side (2 × 2 on iPad / narrower windows, stacked on phones), like the Discord image.
+- Row: rank, player (name + warband with a colour swatch below), tier badge (A gold, B blue, C green, D purple),
+  W–D–L, chance to advance (green background stronger with the chance). Dashed line after 8th ("top 8 → pavouk").
+- Under the LED title of each group: average strength, wins needed to advance, "group of death".
+
+## Tables of the round
+
+- A card per table: the board in the middle (dark LED grid, table number, below it the result or a blinking
+  "hraje se"), the players on both sides (surname, warband, chance: left blue, right orange), the winner's name
+  green, the loser dimmed, a thin split bar of the chances at the bottom, a hit/miss mark in the top-right corner.
+  A table still playing has a glowing border.
+- Cards in a grid side by side (auto-fill, min 290 px), headed per group with table range, played, hits, bye.
+- Inspired by the old Deckers site (gone since ~2022), drawn in our LED style.

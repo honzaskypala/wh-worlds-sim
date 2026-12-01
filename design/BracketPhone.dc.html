@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Worlds 2026 – víkend na telefonu</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./wh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; }
+</style>
+</helmet>
+<div style="width: 100%">
+  <dc-import name="Bracket" light="{{light}}" loading="{{loading}}" hint-size="100%,7000px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"light":{"editor":"boolean","default":false,"section":"Téma"},"loading":{"editor":"boolean","default":false,"section":"Stav"},"$preview":{"width":390,"height":7400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { light: this.props.light ?? false, loading: this.props.loading ?? false };
+  }
+}
+</script>
+</body>
+</html>

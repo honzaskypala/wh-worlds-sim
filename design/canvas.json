@@ -1,0 +1,24 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-12-01T15:20:00Z"},
+  "title": "WU Worlds 2026 – design",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 1440, "h": 3000, "title": "Desktop – Aktuálně čt–pá (pátek, kolo 4)", "expand": "fill", "is_interactive": true},
+    "Bracket.dc.html": {"x": 1520, "y": 0, "w": 1440, "h": 3500, "title": "Desktop – Aktuálně so–ne (neděle, semifinále)", "expand": "fill", "is_interactive": true},
+    "Phone.dc.html": {"x": 3040, "y": 0, "w": 390, "h": 9200, "title": "Telefon – Aktuálně čt–pá", "expand": "fill", "is_interactive": true},
+    "BracketPhone.dc.html": {"x": 3510, "y": 0, "w": 390, "h": 7400, "title": "Telefon – Aktuálně so–ne", "expand": "fill", "is_interactive": true},
+    "Stats.dc.html": {"x": 4440, "y": 0, "w": 1440, "h": 2300, "title": "Desktop – Statistiky (pátek, kolo 4)", "expand": "fill"},
+    "Warbands.dc.html": {"x": 4440, "y": 2420, "w": 1440, "h": 2200, "title": "Desktop – Warbandy (pátek, kolo 4)", "expand": "fill", "is_interactive": true}
+,
+    "Countries.dc.html": {"x": 5960, "y": 0, "w": 1440, "h": 1900, "title": "Desktop – Země (pátek, kolo 4)", "expand": "fill", "is_interactive": true},
+    "Players.dc.html": {"x": 5960, "y": 2020, "w": 1440, "h": 1300, "title": "Desktop – Hráči (pátek, kolo 4)", "expand": "fill", "is_interactive": true}
+  },
+  "order": ["Main.dc.html", "Bracket.dc.html", "Phone.dc.html", "BracketPhone.dc.html", "Stats.dc.html", "Warbands.dc.html", "Countries.dc.html", "Players.dc.html"],
+  "notes": {
+    "title": {"x": 0, "y": -320, "text": "WU Worlds 2026 – návrh vzhledu (styl whstats.com)", "kind": "title1", "maxW": 3900},
+    "sample": {"x": 3980, "y": 0, "w": 380, "text": "Čísla, výsledky a pravděpodobnosti jsou ukázková – posuzuje se jen vzhled. Hráči, warbandy, tiery a regiony jsou skutečné (BCP + obrázek z 29. 11.).\n\nSvětlé téma: přepínač „Téma“ v Tweaks každého artboardu. Na webu se téma i jazyk (CZ/EN) řídí nastavením zařízení, bez přepínačů – jako na whstats.com.", "color": "orange", "size": "m"}
+  },
+  "designSystems": []
+}
