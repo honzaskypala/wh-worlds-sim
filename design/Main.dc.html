@@ -52,6 +52,7 @@ a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
 
     <section class="panel" style="margin-bottom: 18px">
       <div class="led"><span>Stoly · kolo 4</span><b>{{doneCount}} / 44 dohráno</b></div>
+      <div class="controls gtoggle"><span class="gt-lbl">Zobrazit skupiny:</span><span class="seg"><sc-for list="{{gtoggles}}" as="b" hint-placeholder-count="4"><button type="button" class="{{b.cls}}" aria-pressed="{{b.on}}">{{b.label}}</button></sc-for></span></div>
       <div class="controls legend">
         <span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="var(--c1)"></circle><path d="M4.5 8.2 7 10.6 11.6 5.6" fill="none" stroke="#fff" stroke-width="2"></path></svg>predikce vyšla</span>
         <span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="var(--c5)"></circle><path d="M5.2 5.2 10.8 10.8M10.8 5.2 5.2 10.8" fill="none" stroke="#fff" stroke-width="2"></path></svg>nevyšla</span>
@@ -100,7 +101,7 @@ a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
   <footer>Tato stránka není spojena se společností Games Workshop ani jí není podporována. Data: Best Coast Pairings, ChampionsHub, Shadeglass, TableTop Tournaments. Statistiky turnajů: <a href="https://whstats.com/underworlds/">whstats.com/underworlds</a>. Předpovědi jsou statistický odhad pro zábavu, ne jistota. Tento web neslouží k sázení na zápasy ani turnaje a k sázení nenabádá.</footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"light":{"editor":"boolean","default":false,"section":"Téma"},"loading":{"editor":"boolean","default":false,"section":"Stav"},"$preview":{"width":1440,"height":3000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"light":{"editor":"boolean","default":false,"section":"Téma"},"loading":{"editor":"boolean","default":false,"section":"Stav"},"g1":{"editor":"boolean","default":true,"section":"Stoly – zobrazené skupiny"},"g2":{"editor":"boolean","default":true,"section":"Stoly – zobrazené skupiny"},"g3":{"editor":"boolean","default":true,"section":"Stoly – zobrazené skupiny"},"g4":{"editor":"boolean","default":true,"section":"Stoly – zobrazené skupiny"},"$preview":{"width":1440,"height":3000}}'>
 class Component extends DCLogic {
   renderVals() {
     const light = this.props.light ?? false;
@@ -214,8 +215,11 @@ class Component extends DCLogic {
       ['Skupina 3', autoTables(groups4[2].rows, 23), ''],
       ['Skupina 4', autoTables(groups4[3].rows, 34), '']
     ];
+    // the switch "Zobrazit skupiny" hides groups in this panel only (not in the four group tables below)
+    const shown = [1, 2, 3, 4].map((n) => this.props['g' + n] ?? true);
+    const gtoggles = shown.map((on, i) => ({ label: 'Sk. ' + (i + 1), on: on, cls: on ? 'on' : '' }));
     let doneCount = 0;
-    const tableGroups = tg.map((g) => {
+    const tableGroups = tg.filter((g, i) => shown[i]).map((g) => {
       const d = g[1].filter((m) => m.done).length;
       const h = g[1].filter((m) => m.hit).length;
       doneCount += d;
@@ -223,7 +227,7 @@ class Component extends DCLogic {
         info: 'stoly ' + g[1][0].t + '–' + g[1][g[1].length - 1].t + ' · dohráno ' + d + ' z ' + g[1].length + ' · trefeno ' + h + ' z ' + d + g[2] };
     });
 
-    return { themeCls: light ? 'light' : '', loading: loading, notLoading: !loading, roundSegs, groups4, tableGroups, doneCount };
+    return { themeCls: light ? 'light' : '', loading: loading, notLoading: !loading, roundSegs, groups4, tableGroups, doneCount, gtoggles };
   }
 }
 </script>

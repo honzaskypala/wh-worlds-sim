@@ -238,3 +238,12 @@
   .clock .time { font-size: 34px; letter-spacing: 2px; }
   .wh .tabs a { padding: 8px 10px; }
 }
+
+/* ---------- Tables panel (Thu–Fri): switching groups off; one line on phones ---------- */
+.gtoggle { flex-wrap: nowrap; gap: 10px; }
+.gtoggle .gt-lbl { white-space: nowrap; }
+.wh .seg button { font: inherit; font-size: 13px; color: var(--ink-2); background: none; border: 0; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
+.wh .seg button + button { border-left: 1px solid var(--panel-edge); }
+.wh .seg button:hover { color: var(--ink); }
+.wh .seg button.on { color: var(--ink); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+@media (max-width: 480px) { .gtoggle .gt-lbl { display: none; } .wh .seg button { padding: 4px 10px; } }
