@@ -201,6 +201,16 @@
   }
 
   // ---------- tab: now ----------
+  // groups switched off in the Tables panel (Thu–Fri) – only that panel, not the four group tables below;
+  // remembered per browser (a convenience: without storage all groups are on)
+  var HIDE_KEY = "wuw2026.hiddenTableGroups", hiddenGroups = {};
+  try { hiddenGroups = JSON.parse(localStorage.getItem(HIDE_KEY) || "{}") || {}; } catch (e) { hiddenGroups = {}; }
+  function groupToggleHtml(gs) {
+    return '<div class="controls gtoggle"><span class="gt-lbl">' + esc(t("show_groups")) + '</span><span class="seg">' + gs.map(function (g) {
+      var on = !hiddenGroups[g];
+      return '<button type="button" data-tgrp="' + esc(g) + '" aria-pressed="' + on + '" class="' + (on ? "on" : "") + '">' + esc(t("grp_short", { g: g })) + "</button>";
+    }).join("") + "</span></div>";
+  }
   function renderNow() {
     var html = clockHtml() + tilesHtml(), r = D.currentRound, cards = D.cards.filter(function (c) { return c.round === r; });
     if (!isBracket()) {
@@ -209,7 +219,8 @@
         cards.forEach(function (c) { var g = P[c.a] ? P[c.a].group : 0; (groups[g] = groups[g] || []).push(c); });
         var real = cards.filter(function (c) { return c.b; });
         html += panel(led(esc(t("tables", { r: r })), esc(t("tables_done", { d: real.filter(function (c) { return c.done; }).length, n: real.length }))) +
-          legendHtml() + Object.keys(groups).sort().map(function (g) { return tableGroup(t("group_tables", { g: g }), groups[g]); }).join("") +
+          groupToggleHtml(Object.keys(groups).sort()) + legendHtml() +
+          Object.keys(groups).sort().filter(function (g) { return !hiddenGroups[g]; }).map(function (g) { return tableGroup(t("group_tables", { g: g }), groups[g]); }).join("") +
           '<p class="note">' + esc(t("tables_note")) + "</p>", ' style="margin-bottom:18px"');
       }
       html += groupsHtml();
@@ -571,6 +582,14 @@
 
   // ---------- events ----------
   document.addEventListener("click", function (ev) {
+    var tg = ev.target.closest("[data-tgrp]");
+    if (tg) {
+      var g = tg.getAttribute("data-tgrp");
+      if (hiddenGroups[g]) delete hiddenGroups[g]; else hiddenGroups[g] = 1;
+      try { localStorage.setItem(HIDE_KEY, JSON.stringify(hiddenGroups)); } catch (e) { /* storage blocked: only for this visit */ }
+      render();
+      return;
+    }
     var el = ev.target.closest("[data-wb],[data-country],[data-sort],[data-grp],[data-pid],[data-goto]");
     if (!el) return;
     if (el.hasAttribute("data-wb")) { openWb = openWb === el.getAttribute("data-wb") ? null : el.getAttribute("data-wb"); render(); }

@@ -65,4 +65,7 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
   green, the loser dimmed, a thin split bar of the chances at the bottom, a hit/miss mark in the top-right corner.
   A table still playing has a glowing border.
 - Cards in a grid side by side (auto-fill, min 290 px), headed per group with table range, played, hits, bye.
+- Thu–Fri: a switch "Zobrazit skupiny: Sk. 1 … Sk. 4" above the legend turns single groups off in the Tables panel only
+  (not the four group tables below); all on by default, remembered per browser (localStorage); one line on phones
+  (label hidden under 480 px) – user, 2026-12-01.
 - Inspired by the old Deckers site (gone since ~2022), drawn in our LED style.

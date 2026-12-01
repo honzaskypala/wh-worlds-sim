@@ -352,3 +352,12 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
   .clock .what, .clock .time { justify-self: center; text-align: center; }
 }
 .clock .lbl2 .nw { white-space: nowrap; }
+
+/* Tables panel (Thu–Fri): switching groups off; one line on phones */
+.gtoggle { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; margin-bottom: 10px; color: var(--ink-2); font-size: 13px; }
+.gtoggle .gt-lbl { white-space: nowrap; }
+.seg button { font: inherit; font-size: 13px; color: var(--ink-2); background: none; border: 0; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
+.seg button + button { border-left: 1px solid var(--panel-edge); }
+.seg button:hover { color: var(--ink); }
+.seg button.on { color: var(--ink); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+@media (max-width: 480px) { .gtoggle .gt-lbl { display: none; } .seg button { padding: 4px 10px; } }
