@@ -362,3 +362,32 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
 .seg button:hover { color: var(--ink); }
 .seg button.on { color: var(--ink); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 @media (max-width: 480px) { .gtoggle .gt-lbl { display: none; } .seg button { padding: 4px 10px; } }
+
+/* four groups side by side: a panel too narrow for the full title (app.js fitGroupTitles, iPad landscape) shows "Sk. 1" */
+.g4 .led .short { display: none; }
+.g4 .panel.narrow .led .long { display: none; }
+.g4 .panel.narrow .led .short { display: inline; }
+
+/* iPad portrait and narrow windows: the title has its own line, the subtitle shares the next one with the update
+   indicator and the statistics button (on wide screens they sit beside the title, the subtitle below) */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .top h1 { flex-basis: 100%; }
+  .title-row { align-items: center; }
+  .subtitle { order: 1; flex: 0 1 auto; margin-top: 0; }
+  .title-row .live { order: 2; }
+  .title-row .ext { order: 3; }
+}
+
+/* phones (as Tourney-stats): the subtitle right under the title, the update indicator and the statistics button
+   below it; the header scrolls away with the page; the tabs wrap and look like buttons */
+@media (max-width: 640px) {
+  .top { position: relative; padding-bottom: 14px; }
+  .title-row { row-gap: 8px; align-items: center; }
+  .subtitle { order: 1; flex-basis: 100%; margin-top: 0; }
+  .title-row .live { order: 2; margin-left: 0; }
+  .title-row .ext { order: 3; margin-left: auto; }
+  .tabs { flex-wrap: wrap; gap: 10px; overflow: visible; }
+  .tabs a { padding: 8px 14px; min-height: 40px; display: inline-flex; align-items: center;
+    border: 1px solid var(--panel-edge); border-radius: 8px; }
+  .tabs a.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+}

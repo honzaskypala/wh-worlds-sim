@@ -49,6 +49,12 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
   favourite gold, accuracy green, warband purple, country cyan (`--accent`), group of death red – user, 2026-12-01
   (gold above orange looked like the same colour; same rule as Tourney-stats).
 
+- iPad portrait / windows 641–1100 px: the title on its own line, the subtitle on the next one together with the update
+  indicator and the button (user, 2026-12-01).
+- Phones (≤ 640 px, as Tourney-stats): the subtitle under the title, below it the update indicator and the button; the
+  header is not sticky (scrolls away); the tabs wrap and look like buttons (user, 2026-12-01).
+- Four groups side by side: a group panel too narrow for "Skupina 1" + "24 hráčů" (measured, the font decides; iPad
+  landscape) shows "Sk. 1" (user, 2026-12-01).
 - Header: title (with the update indicator and the button on its right), the subtitle "Barcelona · dates · players ·
   groups · BCP" on its own line **below the title** (one line was too long), update indicator (spinner while loading), and a "Statistiky WU ↗" / "WU statistics ↗"
   button to https://whstats.com/underworlds/ (where whstats.com has its Excel button).

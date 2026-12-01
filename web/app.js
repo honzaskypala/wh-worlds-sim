@@ -99,8 +99,17 @@
     var caret = focus === "search" ? document.activeElement.selectionStart : null;
     el.innerHTML = ({ now: renderNow, stats: renderStats, warbands: renderWarbands, countries: renderCountries, players: renderPlayers })[tab]();
     if (focus === "search") { var s = document.getElementById("search"); if (s) { s.focus(); s.setSelectionRange(caret, caret); } }
-    if (tab === "now") { tick(); centerBracket(); }
+    if (tab === "now") { tick(); centerBracket(); fitGroupTitles(); }
   }
+  // a group panel too narrow for "Skupina 1" + "24 hráčů" (iPad landscape; depends on the font) shows "Sk. 1"
+  function fitGroupTitles() {
+    Array.prototype.forEach.call(document.querySelectorAll(".g4 > .panel"), function (p) {
+      p.classList.remove("narrow");
+      var s = p.querySelector(".led > span");
+      if (s && s.scrollWidth > s.clientWidth + 1) p.classList.add("narrow");
+    });
+  }
+  window.addEventListener("resize", function () { if (tab === "now") fitGroupTitles(); });
 
   // ---------- the round clock ----------
   function clockHtml() {
@@ -249,7 +258,8 @@
       var rows = gs[g].slice().sort(pre ? function (a, b) { return b.pBracket - a.pBracket; } : function (a, b) { return a.gPlace - b.gPlace; });
       var avg = rows.reduce(function (s, p) { return s + (p.rating || 1500); }, 0) / rows.length;
       var need = rows[cut - 1] ? Math.round(rows[cut - 1].expWins) : 4;
-      return '<div class="panel">' + led(esc(t("group", { g: g })), esc(t("group_players", { n: rows.length }))) +
+      return '<div class="panel">' + led('<span class="long">' + esc(t("group", { g: g })) + '</span><span class="short">' + esc(t("grp_short", { g: g })) + "</span>",
+        esc(t("group_players", { n: rows.length }))) +
         '<div class="ginfo">' + esc(t("group_sub", { avg: nf(Math.round(avg)), need: need })) + "</div>" +
         '<div class="tr head g4r"><span>' + t("col_rank") + "</span><span>" + esc(t("col_player_wb")) + "</span><span>" + t("col_tier") +
         '</span><span class="num">' + t("col_wdl") + '</span><span class="num">' + esc(t("col_adv")) + "</span></div>" +
