@@ -36,6 +36,16 @@ a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
   </header>
 
   <main>
+    <section class="tiles{{tilesCls}}" aria-label="Souhrn">
+      <sc-for list="{{tiles}}" as="t" hint-placeholder-count="6">
+        <div class="tile" style="--tc: {{t.tc}}">
+          <div class="row"><span class="name">{{t.name}}</span><span class="val">{{t.val}}</span></div>
+          <div class="sub">{{t.sub}}</div>
+          <div class="segs"><sc-for list="{{t.segs}}" as="s" hint-placeholder-count="12"><i class="{{s.c}}"></i></sc-for></div>
+        </div>
+      </sc-for>
+    </section>
+
     <section class="clock" aria-label="Odpočet kola">
       <div class="what">
         <span class="lbl">Kolo 4 · Skupiny</span>
@@ -115,6 +125,16 @@ class Component extends DCLogic {
     const wc = (w) => WB[w] || '#6b6b72';
     const TIER = { A: 'var(--c-gold)', B: 'var(--c2)', C: 'var(--c1)', D: 'var(--c4)' };
 
+    const segs = (on, n) => Array.from({ length: n }, (_, i) => ({ c: i < on ? 'on' : '' }));
+    // the tiles are the same on every tab, at the top (the group of death only while the groups are played)
+    const tiles = [
+      { name: 'Kolo', val: '4 / 11', sub: 'skupiny · pá 09:00–12:00', tc: 'var(--c2)', segs: segs(4, 11) },
+      { name: 'Favorit na titul', val: '11 %', sub: 'Jarosław Kwaśniewski · The Wurmspat', tc: 'var(--c-gold)', segs: segs(2, 12) },
+      { name: 'Přesnost predikce', val: '70 %', sub: '94 ze 134 zápasů · Brier 0,207', tc: 'var(--c1)', segs: segs(8, 12) },
+      { name: 'Nejlepší warbanda', val: '65 %', sub: "Elathain's Soulraid · 14 hráčů", tc: 'var(--c4)', segs: segs(8, 12) },
+      { name: 'Nejlepší země', val: '214', sub: 'Polsko · body WCP (top 5)', tc: 'var(--accent)', segs: segs(10, 12) },
+      { name: 'Skupina smrti', val: 'Sk. 4', sub: 'Ø síla 1 574 · 6 hráčů tieru A', tc: 'var(--c5)', segs: segs(9, 12) }
+    ];
     const roundSegs = [];
     for (let i = 1; i <= 11; i++) {
       if (i === 7) roundSegs.push({ c: 'gap' });
@@ -236,7 +256,7 @@ class Component extends DCLogic {
     // "<" goes back, ">" forward up to the round being played (4)
     const onPrev = () => this.setState({ round: Math.max(1, round - 1) });
     const onNext = () => this.setState({ round: Math.min(4, round + 1) });
-    return { themeCls: light ? 'light' : '', loading: loading, notLoading: !loading, roundSegs, groups4, tableGroups, doneCount, gtoggles, tablesTitle, prevCls, nextCls, onPrev, onNext };
+    return { themeCls: light ? 'light' : '', loading: loading, notLoading: !loading, roundSegs, tiles, tilesCls: '', groups4, tableGroups, doneCount, gtoggles, tablesTitle, prevCls, nextCls, onPrev, onNext };
   }
 }
 </script>

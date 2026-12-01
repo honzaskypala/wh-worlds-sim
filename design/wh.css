@@ -257,3 +257,6 @@
 .rbtn.off:hover { border-color: var(--panel-edge); }
 .rbtn svg { width: 14px; height: 14px; flex: none; }
 .rbtn.wide { width: auto; padding: 0 12px 0 8px; margin-left: auto; white-space: nowrap; }
+
+/* bracket days: five tiles (no group of death) in one row on wide screens */
+@media (min-width: 1201px) { .tiles.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
