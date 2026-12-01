@@ -5,7 +5,7 @@ Use real names in the analysis where known. BCP name → real name / aliases see
 | BCP name | Real name | Aliases elsewhere |
 |---|---|---|
 | Jarosław Kwaśniewski | Jarosław Kwaśniewski | Nocturnis |
-| Tomasz Okólski | Tomasz Okólski | Hasler, Harser |
+| Tomasz Okólski | Tomasz Okólski | Hasler, Harser, Hasher |
 | Jaroslaw Dybal | Jarosław Dybal | Aedilis |
 | Kacper Perzyński | Kacper Perzyński | Kacperu, Kacperzu (ChampionsHub, Shadeglass – confirmed), Kacper P |
 | Michal Zawadzki | Michał Zawadzki | Myszkin |
