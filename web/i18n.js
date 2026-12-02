@@ -8,7 +8,7 @@ window.I18N = {
     updated: "aktualizováno {time}", loading: "načítám aktualizaci…", stale: "data jsou starší než 5 minut ({time})",
     loadError: "Data se nepodařilo načíst. Zkusím to znovu za minutu.",
     ext: "Statistiky WU",
-    footer: "Tato stránka není spojena se společností Games Workshop ani jí není podporována. Data: Best Coast Pairings, ChampionsHub, Shadeglass, TableTop Tournaments. Statistiky turnajů: <a href=\"https://whstats.com/underworlds/\">whstats.com/underworlds</a>. Předpovědi jsou statistický odhad pro zábavu, ne jistota. Tento web neslouží k sázení na zápasy ani turnaje a k sázení nenabádá.",
+    footer: "Toto je neoficiální fanouškovský projekt, který není nijak spojen se společností Games Workshop ani jí není podporován. GW, Games Workshop, Warhammer, Warhammer Underworlds a všechny související loga, názvy, ilustrace, postavy a jejich vzhled jsou ® nebo TM, případně © Games Workshop Limited, různě registrované po celém světě. Všechna práva vyhrazena. Data: Best Coast Pairings, ChampionsHub, Shadeglass, TableTop Tournaments. Statistiky turnajů: <a href=\"https://whstats.com/underworlds/\">whstats.com/underworlds</a>. Předpovědi jsou statistický odhad pro zábavu, ne jistota. Tento web neslouží k sázení na zápasy ani turnaje a k sázení nenabádá.",
     // clock
     round_group: "Kolo {r} · Skupiny", round_bracket: "Pavouk · kolo {k} / {n}", round_final: "Pavouk · finále", round_semi: "Pavouk · semifinále",
     ends_in: "konec za", starts_in: "začátek za", next_in: "další kolo za", paused: "pozastaveno", overtime: "přesčas",
@@ -77,7 +77,7 @@ window.I18N = {
     updated: "updated {time}", loading: "loading update…", stale: "data older than 5 minutes ({time})",
     loadError: "The data could not be loaded. Trying again in a minute.",
     ext: "WU statistics",
-    footer: "This website is not affiliated with or endorsed by Games Workshop. Data: Best Coast Pairings, ChampionsHub, Shadeglass, TableTop Tournaments. Tournament statistics: <a href=\"https://whstats.com/underworlds/\">whstats.com/underworlds</a>. Predictions are a statistical estimate for fun, not a certainty. This site is not intended for betting on games or tournaments and does not encourage betting.",
+    footer: "This is an unofficial fan project, not affiliated with or endorsed by Games Workshop. GW, Games Workshop, Warhammer, Warhammer Underworlds and all associated logos, names, illustrations, characters and the distinctive likenesses thereof are either ® or TM, and/or © Games Workshop Limited, variably registered around the world. All Rights Reserved. Data: Best Coast Pairings, ChampionsHub, Shadeglass, TableTop Tournaments. Tournament statistics: <a href=\"https://whstats.com/underworlds/\">whstats.com/underworlds</a>. Predictions are a statistical estimate for fun, not a certainty. This site is not intended for betting on games or tournaments and does not encourage betting.",
     round_group: "Round {r} · Groups", round_bracket: "Bracket · round {k} / {n}", round_final: "Bracket · final", round_semi: "Bracket · semi-finals",
     ends_in: "ends in", starts_in: "starts in", next_in: "next round in", paused: "paused", overtime: "overtime",
     over: "the event is over", before: "Before the event", day: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],

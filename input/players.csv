@@ -1,4 +1,4 @@
-bcp_name,real_name,warband,aliases
+bcp_name,real_name,warband,aliases,hidden_aliases
 Alberto Tablon,,The Headsmen's Curse,
 Daniel Davies Mendoza,,Elathain's Soulraid,
 Daniel Lopez,,Elathain's Soulraid,
@@ -9,7 +9,7 @@ volomir ☆☆,Rafael García Marín,Zarbag's Gitz,Volomir
 Daniel Kaduk,,The Emberwatch,
 James Ellis,,The Wurmspat,
 Martin Higham,,The Crimson Court,
-Petr Vašíček,,Xandire's Truthseekers,
+Petr Vašíček,,Xandire's Truthseekers,Váša
 Ruben Greeff,,Thorns of the Briar Queen,
 David Lancaster,,The Wurmspat,
 Filip Ignasiak,,The Wurmspat,Ifinity
@@ -25,14 +25,14 @@ Michael Kukhahn,,The Wurmspat,
 Sebastian Lombardi,,The Wurmspat,
 Alexx Scholes,,The Gnarlspirit Pack,
 Florian Cadwe,,Hrothgorn's Mantrappers,
-Jan Komárek,,Elathain's Soulraid,
+Jan Komárek,,Elathain's Soulraid,Komár
 Jonas Faering,,Zarbag's Gitz,
 Miguel Segura,,Skittershank's Clawpack,
-Stefan Varga,,The Wurmspat,
+Stefan Varga,Štefan Varga,The Wurmspat,Pištík
 Gator Dave,,The Starblood Stalkers,
 Guillaume Boisseau,,Thyrielle's Zephyrites,
 Jaroslaw Dybal,Jarosław Dybal,Ironsoul's Condemnors,Aedilis
-KRATOSHARK SH,Kratoshark,The Shadeborn,KRATOSHARK SH;KRATOSHARK
+KRATOSHARK SH,Kratoshark,The Shadeborn,KRATOSHARK SH;KRATOSHARK,Alejandro SH
 Papalikas .,,The Shadeborn,Papalikas
 Connor Lamb,,Zondara's Gravebreakers,
 Daniel Schofield-Shaw,,Elathain's Soulraid,
@@ -66,7 +66,7 @@ Joshua Vickery,,The Wurmspat,
 Michal Zawadzki,Michał Zawadzki,Elathain's Soulraid,Myszkin
 Roberto Vargas,,The Wurmspat,
 tristan stadler,Tristan Stadler,Brethren of the Bolt,
-Erik Slimařík,,Zondara's Gravebreakers,
+Erik Slimařík,,Zondara's Gravebreakers,Rtol;Rtolik
 Jarosław Kwaśniewski,,The Wurmspat,Nocturnis;Jaroslaw Kwasnievski
 Jesse Hardman,,Ironsoul's Condemnors,
 Sam Venneri,,Mollog's Mob,

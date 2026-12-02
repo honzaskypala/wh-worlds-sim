@@ -248,7 +248,7 @@ def build(event_id, state_path=None, out_dir=None):
         players[i] = {
             "id": i, "name": pp.get("name") or p["name"], "country": idn.get("country") or pp.get("country"),
             "group": p["group"], "tier": p["tier"], "region": p["region"], "team": p.get("team"),
-            "warband": pp.get("warband"), "wb": common.warband_key(pp.get("warband")), "aliases": idn.get("aliases") or [],
+            "warband": pp.get("warband"), "wb": common.warband_key(pp.get("warband")), "aliases": idn.get("aliases") or [], "hidden": idn.get("hidden") or [],
             "sources": sorted({k.split(":")[0] for k in idn.get("keys") or []}), "dropped": bool(p.get("dropped")),
             "rating": pp.get("rating"), "skill": pp.get("skill"), "nRes": pp.get("n_results"),
             "W": s["W"], "D": s["D"], "L": s["L"], "tp": s["tp"], "gW": s["gW"], "gD": s["gD"], "gL": s["gL"],

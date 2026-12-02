@@ -5,7 +5,7 @@
     python3 match_players.py [--event FMoT8NY2o9qR]
 
 BCP: the player's BCP account (userId) directly. Shadeglass and ChampionsHub have no shared id, so their accounts are
-matched by name: the BCP name, the real name and the aliases of input/players.csv. Manual corrections:
+matched by name: the BCP name, the real name and the aliases of input/players.csv (column hidden_aliases: only for the page's search, never shown). Manual corrections:
 input/identity_overrides.csv (bcp_name, add_keys, remove_keys, country; keys separated by ";").
 """
 import argparse
@@ -125,7 +125,7 @@ def main():
         unsure = not ov.get("country") and (not top or (len(top) > 1 and top[1][1] * 2 > top[0][1]))
         identity[p["id"]] = {
             "name": real, "bcp_name": p["name"], "user_id": p.get("user_id"), "warband": row.get("warband"),
-            "aliases": aliases, "keys": sorted(keys), "games": sum(n_games[k] for k in keys), "country": country,
+            "aliases": aliases, "hidden": [a for a in (row.get("hidden_aliases") or "").split(";") if a.strip()], "keys": sorted(keys), "games": sum(n_games[k] for k in keys), "country": country,
             "country_unsure": unsure,
             "country_votes": dict(votes.most_common(4)), "group": p["group"], "region": p["region"], "tier": p["tier"],
             "team": p.get("team"),

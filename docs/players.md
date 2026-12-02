@@ -16,7 +16,7 @@ Use real names in the analysis where known. BCP name → real name / aliases see
 | Michael Kislyi | Michael Kislyi | Michael K |
 | Guillermo "Wallack" Gomez Ruiz | Guillermo Gómez Ruiz | Wallack |
 | silvestrepl . | silvestrepl (shown by nickname, the player does not want the real name published) | silvestrepl |
-| KRATOSHARK SH | Kratoshark (shown by nickname, the player does not want the real name published) | KRATOSHARK |
+| KRATOSHARK SH | Kratoshark (shown by nickname, the player does not want the real name published) | KRATOSHARK; hidden alias "Alejandro SH" (search only) |
 | PincelFalso 123 | unknown | – |
 | Papalikas . | unknown | – |
 | Captmosby . | unknown | – |
@@ -25,3 +25,6 @@ Use real names in the analysis where known. BCP name → real name / aliases see
 The Spanish "Los Cobras" team (silvestrepl, KRATOSHARK SH, PincelFalso, Papalikas, Captmosby, Hackman,
 Álvaro Profe) plays at the Grand Clash in Nottingham. If the real names are not found, keep the nicknames
 (without the trailing " ." BCP shows).
+
+Hidden aliases: column `hidden_aliases` of `input/players.csv` (`;` separated). Never shown on the page, but the search
+fields find the player by them. They are part of the public `data.json` (field `hidden`), so they are not secret.

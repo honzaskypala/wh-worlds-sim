@@ -89,7 +89,9 @@
   function render() {
     var groups = {};
     D.players.forEach(function (p) { groups[p.group] = 1; });
-    document.getElementById("subtitle").textContent = t("subtitle", { players: plural(D.players.length, L.players_n), groups: Object.keys(groups).length });
+    var sub = esc(t("subtitle", { players: plural(D.players.length, L.players_n), groups: Object.keys(groups).length }));
+    if (D.event.url) sub = sub.replace(/BCP$/, '<a href="' + esc(D.event.url) + '" target="_blank" rel="noopener">BCP</a>');
+    document.getElementById("subtitle").innerHTML = sub;
     document.getElementById("ext-text").textContent = t("ext");
     document.getElementById("footer").innerHTML = L.footer;
     renderTabs();
@@ -235,15 +237,35 @@
   // a word must match a player's name, alias, warband, country code or country name (diacritics and case ignored)
   var qs = { tables: "", bracket: "", out: "", world: "" }, lowRound = { out: null, world: null }, hayCache = {};
   function norm(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
-  function hay(id) {
+  function hay(id) {   // normalised text of a player: name, warband, aliases | country code | country name
     var p = P[id];
-    if (!p) return "";
-    return hayCache[id] || (hayCache[id] = norm(p.name + " " + p.warband + " " + (p.country || "") + " " + countryName(p.country || "") + " " + (p.aliases || []).join(" ")));
+    if (!p) return null;
+    return hayCache[id] || (hayCache[id] = { h: norm(p.name + " " + p.warband + " " + (p.aliases || []).join(" ") + " " + (p.hidden || []).join(" ")), cc: norm(p.country || ""), cn: norm(countryName(p.country || "")) });
+  }
+  // several countries in the query are alternatives ("poland spain" = players of either); the other words must all match
+  // the same player. A word is a country when it is the code or the beginning (3+ letters) of the name of a country at the event.
+  function parseQuery(q) {
+    var out = { countries: [], words: [], any: false }, present = D.players.map(function (p) { return hay(p.id); });
+    norm(q).split(/\s+/).filter(Boolean).forEach(function (w) {
+      var isCountry = present.some(function (x) { return x.cc && (x.cc === w || (w.length >= 3 && x.cn.indexOf(w) === 0)); });
+      (isCountry ? out.countries : out.words).push(w);
+    });
+    // the words are the parts of one name ("Tomasz Okólski"); when no player has all of them, they are alternatives
+    // ("Okólski Ignasiak" = either of the two). Nicknames (aliases) are part of the searched text.
+    out.any = out.words.length > 1 && !D.players.some(function (p) { return playerMatch(p.id, out); });
+    return out;
+  }
+  function playerMatch(id, pq) {
+    var x = hay(id);
+    if (!x) return false;
+    if (pq.countries.length && !pq.countries.some(function (c) { return x.cc === c || x.cn.indexOf(c) === 0; })) return false;
+    var all = x.h + " " + x.cc + " " + x.cn, has = function (w) { return all.indexOf(w) >= 0; };
+    return !pq.words.length || (pq.any ? pq.words.some(has) : pq.words.every(has));
   }
   function cardMatch(c, q) {
-    var tk = norm(q).split(/\s+/).filter(Boolean);
-    if (!tk.length) return true;
-    return [c.a, c.b].some(function (id) { var h = id ? hay(id) : ""; return h && tk.every(function (x) { return h.indexOf(x) >= 0; }); });
+    var pq = parseQuery(q);
+    if (!pq.countries.length && !pq.words.length) return true;
+    return playerMatch(c.a, pq) || (!!c.b && playerMatch(c.b, pq));
   }
   function searchHtml(key) {
     return '<label class="qlabel"><span class="sr">' + esc(t("search")) + '</span><input class="search" id="q-' + key + '" data-q="' + key + '" type="search" placeholder="' + esc(t("search")) +
@@ -620,7 +642,7 @@
     var rows = D.players.slice().sort(function (a, b) { return (b.tp - a.tp) || ((b.ow || 0) - (a.ow || 0)) || (a.expPlace - b.expPlace); });
     rows.forEach(function (p, i) { p.rank = i + 1; });
     var q = search.trim().toLowerCase();
-    if (q) rows = rows.filter(function (p) { return (p.name + " " + p.warband + " " + (p.country || "") + " " + countryName(p.country || "") + " " + p.aliases.join(" ")).toLowerCase().indexOf(q) >= 0; });
+    if (q) rows = rows.filter(function (p) { return (p.name + " " + p.warband + " " + (p.country || "") + " " + countryName(p.country || "") + " " + p.aliases.join(" ") + " " + (p.hidden || []).join(" ")).toLowerCase().indexOf(q) >= 0; });
     if (groupFilter) rows = rows.filter(function (p) { return p.group === groupFilter; });
     var key = { rank: function (p) { return p.rank; }, name: function (p) { return p.name.toLowerCase(); }, wb: function (p) { return p.warband; }, group: function (p) { return p.group; },
       rec: function (p) { return -p.tp; }, ow: function (p) { return -(p.ow || 0); }, chance: function (p) { return -(bracket ? p.pTitle : p.pBracket); }, pm: function (p) { return -(p.actW - p.expW); } }[sortKey];
