@@ -81,11 +81,11 @@ a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
 
     <section class="panel" style="margin-bottom: 18px">
       <div class="led"><span>Pavouk · Championship Bracket</span><b>32 hráčů</b></div>
+      <div class="controls qrow"><label><span class="sr">Hledat hráče, zemi nebo warbandu</span><input class="search" type="search" placeholder="Hledat hráče, zemi, warbandu…" value="{{q}}" onInput="{{onQ}}"></label><span class="qinfo">{{qInfo}}</span><button type="button" class="rbtn wide"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Stoly ze skupin</button></div>
       <div class="controls legend">
         <span>číslo u jména = nasazení ze skupin</span>
         <span>svítící okraj = hraje se</span>
-        <span>když se pavouk nevejde: posun do stran (na dotykovém displeji prstem); výchozí pohled na aktuální kolo</span>
-        <button type="button" class="rbtn wide"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Stoly ze skupin</button>
+        <span class="nophone">když se pavouk nevejde: posun do stran (na dotykovém displeji prstem); výchozí pohled na aktuální kolo</span>
       </div>
       <div class="bwrap" ref="{{setWrap}}">
         <div class="bracket2">
@@ -97,7 +97,7 @@ a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
                 <div class="bpair">
                 <sc-for list="{{pr.slots}}" as="m" hint-placeholder-count="2">
                 <div class="bslot">
-                  <div class="{{m.cls}}">
+                  <div class="{{m.fcls}}">
                     <div class="{{m.aCls}}" title="{{m.af}}"><b>{{m.a}}</b><small><i class="sw" style="background: {{m.awc}}; width: 8px; height: 8px; margin-right: 4px"></i>{{m.aw}}</small><span class="pp">{{m.paTxt}}</span></div>
                     <div class="board"><span class="tno">{{m.t}}</span><span class="st">{{m.st}}</span></div>
                     <div class="{{m.bCls}}" title="{{m.bf}}"><b>{{m.b}}</b><small>{{m.bw}}<i class="sw" style="background: {{m.bwc}}; width: 8px; height: 8px; margin: 0 0 0 4px"></i></small><span class="pp">{{m.pbTxt}}</span></div>
@@ -119,6 +119,9 @@ a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
     <sc-for list="{{panels}}" as="pn" hint-placeholder-count="2">
     <section class="panel" style="margin-bottom: 18px">
       <div class="led"><span>{{pn.title}}</span><b>{{pn.done}} / {{pn.count}} dohráno</b></div>
+      <div class="controls gtoggle"><label class="qlabel"><span class="sr">Hledat hráče, zemi nebo warbandu</span><input class="search" type="search" placeholder="Hledat hráče, zemi, warbandu…" value="{{pn.q}}" onInput="{{pn.onQ}}"></label><span class="rnav"><button type="button" class="{{pn.prevCls}}" onClick="{{pn.onPrev}}" aria-label="Předchozí kolo" title="Předchozí kolo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button><button type="button" class="{{pn.nextCls}}" onClick="{{pn.onNext}}" aria-label="Další kolo" title="Další kolo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></span></div>
+      <div class="qinfo qline">{{pn.qInfo}}</div>
+      <sc-if value="{{pn.empty}}" hint-placeholder-val="{{ false }}"><p class="note qempty">{{pn.emptyText}}</p></sc-if>
       <sc-for list="{{pn.groups}}" as="g" hint-placeholder-count="3">
         <div class="ghead"><span>{{g.label}}</span><span>{{g.info}}</span></div>
         <div class="tables">
@@ -189,6 +192,27 @@ class Component extends DCLogic {
       "Jarosław Dybal|Ironsoul's Condemnors", 'Marcin Cwen|The Grymwatch', 'Ljubov Kislaya|Thorns of the Briar Queen',
       'Quint van Druten|The Emberwatch', "Daniel Schofield-Shaw|Elathain's Soulraid"].map((s) => s.split('|'));
 
+    // search field: player name, country or warband (diacritics and case ignored; every word must match one player)
+    const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const CC = { PL: 'Polsko', CZ: 'Česko', CA: 'Kanada', AT: 'Rakousko', NL: 'Nizozemsko', ES: 'Španělsko', IT: 'Itálie', MX: 'Mexiko', SE: 'Švédsko', FI: 'Finsko' };
+    const PC = { 'Tomasz Okólski': 'PL', 'Filip Ignasiak': 'PL', 'Jarosław Kwaśniewski': 'PL', 'Jarosław Dybal': 'PL', 'Michał Zawadzki': 'PL',
+      'Jan Komárek': 'CZ', 'Stefan Varga': 'CZ', 'Petr Vašíček': 'CZ', 'Maksym Zdor': 'CA', 'Sam Venneri': 'CA', 'Michael Kislyi': 'AT',
+      'Ljubov Kislaya': 'AT', 'Valentin Hornik': 'NL', 'Rafael Garcia Marín': 'ES', 'Daniel Lopez': 'ES', 'silvestrepl': 'ES',
+      'Papalikas': 'ES', 'KRATOSHARK SH': 'ES', 'Jasmin Kreso': 'IT', 'José Talamantes': 'MX', 'Kettil Wigenstedt': 'SE',
+      'Daniele Margarone': 'SE', 'Heikki Haverinen': 'FI' };
+    const q = this.state.q ?? '';
+    const tokens = norm(q).split(/\s+/).filter(Boolean);
+    const hayOf = (n, w) => norm([n, w, PC[n] || '', CC[PC[n]] || ''].join(' '));
+    const found = (n, w) => { const h = hayOf(n, w); return tokens.every((t) => h.includes(t)); };
+    const cardFound = (m) => !tokens.length || found(m.af, m.aw) || found(m.bf, m.bw);
+    // every lower panel has its own search field (state q0, q1)
+    const mkFilter = (s) => {
+      const tk = norm(s).split(/\s+/).filter(Boolean);
+      const ok = (n, w) => { const h = hayOf(n, w); return tk.every((t) => h.includes(t)); };
+      return { on: tk.length > 0, test: (m) => !tk.length || ok(m.af, m.aw) || ok(m.bf, m.bw) };
+    };
+    const plural = (n) => n + (n === 1 ? ' stůl' : n >= 2 && n <= 4 ? ' stoly' : ' stolů');
+    const onQ = (e) => this.setState({ q: e.target.value });
     const short = (n) => { const p = n.split(' '); return p.length > 1 ? p.slice(1).join(' ') : n; };
     // a table card; seeds are shown before the name in the bracket
     const card = (t, A, B, pa, w, score, seedA, seedB) => {
@@ -223,6 +247,12 @@ class Component extends DCLogic {
     tbd.st = 'ne 14:30'; tbd.cls = 'tcard tbd'; tbd.a = 'vítěz SF 1'; tbd.b = 'vítěz SF 2';
     tbd.paTxt = '–'; tbd.pbTxt = '–'; tbd.awc = 'transparent'; tbd.bwc = 'transparent';
     cols.push({ title: 'Finále', now: '0', cls: 'bcol2', matches: [tbd] });
+    let bFound = 0;
+    cols.forEach((c) => c.matches.forEach((m) => {
+      const ok = !tokens.length || (m.t && (found(m.af, m.aw) || found(m.bf, m.bw)));
+      m.fcls = m.cls + (tokens.length ? (ok ? ' qhit' : ' qdim') : '');
+      if (tokens.length && ok) bFound++;
+    }));
     cols.forEach((c, ci) => {
       if (ci === 0) c.cls += ' first';
       if (ci === cols.length - 1) c.cls += ' last';
@@ -232,20 +262,22 @@ class Component extends DCLogic {
     });
 
     // other tables: bracket placement matches and the World Bracket sub-groups
-    const pairUp = (players, t0, seeded) => {
+    const pairUp = (players, t0, seeded, ro, past) => {
       const out = [];
       for (let i = 0; i + 1 < players.length; i += 2) {
-        const k = i / 2;
-        const pa = Math.max(26, Math.min(74, 50 + ((k * 7) % 9 - 4) * 5));
+        const k = i / 2, kk = k + (ro || 0) * 3;
+        const pa = Math.max(26, Math.min(74, 50 + ((kk * 7) % 9 - 4) * 5));
         const fav = pa >= 50 ? 'a' : 'b';
-        const w = k % 3 === 2 ? '' : (k % 5 === 4 ? (fav === 'a' ? 'b' : 'a') : fav);
+        const w = !past && k % 3 === 2 ? '' : (kk % 5 === 4 ? (fav === 'a' ? 'b' : 'a') : fav);
         const A = seeded ? SEEDS[players[i]] : players[i];
         const B = seeded ? SEEDS[players[i + 1]] : players[i + 1];
         out.push(card(t0 + k, A, B, pa, w, k % 2 ? '2:0' : '2:1', seeded ? players[i] : 0, seeded ? players[i + 1] : 0));
       }
       return out;
     };
-    const placement = pairUp([9, 4, 10, 14, 17, 8, 20, 12, 18, 7, 30, 11, 32, 16, 24, 13, 28, 15, 21, 31, 26, 3, 23, 19, 27, 22, 29, 25], 3, true);
+    const PLACE = [9, 4, 10, 14, 17, 8, 20, 12, 18, 7, 30, 11, 32, 16, 24, 13, 28, 15, 21, 31, 26, 3, 23, 19, 27, 22, 29, 25];
+    const ELIM = { 1: 0, 2: 16, 3: 24, 4: 28 };   // players out of the bracket before each bracket round
+    const placement = (br) => pairUp(PLACE.slice(0, ELIM[br]), 3, true, br, br < 4);
     const W = ['Alberto Tablon|The Headsmen’s Curse', 'silvestrepl|The Emberwatch', 'George Athanail|The Emberwatch',
       "Fran Torres|Elathain's Soulraid", 'Alexx Scholes|The Gnarlspirit Pack', "Rafael Garcia Marín|Zarbag's Gitz",
       'KRATOSHARK SH|The Shadeborn', "Harry Miller|Spiteclaw's Swarm", "PincelFalso|Mollog's Mob", 'Martin Higham|The Crimson Court',
@@ -265,29 +297,45 @@ class Component extends DCLogic {
       "Florian Cadwe|Hrothgorn's Mantrappers", 'Marco Caponi|The Gnarlspirit Pack', "Jasmin Kreso|Kurnoth's Heralds",
       "Bryce Martin|Blackpowder's Buccaneers", 'Tristan Stadler|Brethren of the Bolt', "Athena Kipen|Mollog's Mob",
       'Imogen Lidbetter|The Thricefold Discord'].map((s) => s.split('|'));
-    const w45 = pairUp(W.slice(0, 13), 17, false);
-    const w3 = pairUp(W.slice(13, 33), 23, false);
-    const w02 = pairUp(W.slice(33), 33, false);
-    const group = (label, tables, extra) => {
+    const w45 = (br) => pairUp(W.slice(0, 13), 17, false, br, br < 4);
+    const w3 = (br) => pairUp(W.slice(13, 33), 23, false, br, br < 4);
+    const w02 = (br) => pairUp(W.slice(33), 33, false, br, br < 4);
+    const group = (label, tables, extra, f) => {
       const d = tables.filter((m) => m.done).length;
       const h = tables.filter((m) => m.hit).length;
-      return { label: label, tables: tables, d: d, n: tables.length,
+      return { label: label, tables: tables.filter(f.test), d: d, n: tables.length,
         info: 'stoly ' + tables[0].t + '–' + tables[tables.length - 1].t + ' · dohráno ' + d + ' z ' + tables.length + ' · trefeno ' + h + ' z ' + d + extra };
     };
-    const panel = (title, groups, note) => ({
-      title: title, groups: groups, note: note,
-      done: groups.reduce((s, g) => s + g.d, 0), count: groups.reduce((s, g) => s + g.n, 0)
-    });
+    // a lower panel: its own search (q<i>) and its own round buttons (r<i>, bracket round 1–4 = rounds 7–10, 4 is being played)
+    const panel = (i, title, mkGroups, note, emptyNote) => {
+      const br = Math.max(1, Math.min(4, this.state['r' + i] ?? 4));
+      const qs = this.state['q' + i] ?? '';
+      const f = mkFilter(qs);
+      const groups = mkGroups(br, f).filter((g) => g.n > 0);
+      const shownN = groups.reduce((s, g) => s + g.tables.length, 0), allN = groups.reduce((s, g) => s + g.n, 0);
+      return {
+        title: title + ' · kolo ' + (6 + br), groups: groups.filter((g) => g.tables.length), note: note,
+        empty: groups.length === 0 || (f.on && shownN === 0),
+        emptyText: groups.length === 0 ? emptyNote : 'Nic nenalezeno – zkuste jiné jméno, zemi nebo warbandu.',
+        q: qs, onQ: (e) => this.setState({ ['q' + i]: e.target.value }),
+        qInfo: f.on ? 'nalezeno ' + shownN + (shownN === 1 ? ' stůl' : shownN >= 2 && shownN <= 4 ? ' stoly' : ' stolů') + ' z ' + allN : '',
+        prevCls: 'rbtn' + (br <= 1 ? ' off' : ''), nextCls: 'rbtn' + (br >= 4 ? ' off' : ''),
+        onPrev: () => this.setState({ ['r' + i]: Math.max(1, br - 1) }), onNext: () => this.setState({ ['r' + i]: Math.min(4, br + 1) }),
+        done: groups.reduce((s, g) => s + g.d, 0), count: allN
+      };
+    };
     const panels = [
-      panel('Vyřazení z pavouka · o 5.–32. místo', [group('Championship Bracket · 28 hráčů', placement, '')],
-        'Hráči vyřazení z boje o titul hrají všech 5 kol dál; o jejich pořadí 5.–32. rozhoduje bilance a dodatková kritéria BCP.'),
-      panel('Nepostoupili do pavouka · World Bracket', [
-        group('4–5 výher ze skupin', w45, ' · volno: Papalikas'), group('3 výhry ze skupin', w3, ''), group('0–2 výhry ze skupin', w02, '')],
-        'Podskupiny podle počtu výher ve skupinách (rulespack 5.5.7). V celkovém pořadí jsou všichni za 32 hráči z pavouka.')
+      panel(0, 'Vyřazení z pavouka · o 5.–32. místo', (br, f) => ELIM[br] > 1 ? [group('Championship Bracket · ' + ELIM[br] + ' hráčů', placement(br), '', f)] : [],
+        'Hráči vyřazení z boje o titul hrají všech 5 kol dál; o jejich pořadí 5.–32. rozhoduje bilance a dodatková kritéria BCP.',
+        'V tomto kole ještě nikdo z pavouka nevypadl.'),
+      panel(1, 'Nepostoupili do pavouka · World Bracket', (br, f) => [
+        group('4–5 výher ze skupin', w45(br), ' · volno: Papalikas', f), group('3 výhry ze skupin', w3(br), '', f), group('0–2 výhry ze skupin', w02(br), '', f)],
+        'Podskupiny podle počtu výher ve skupinách (rulespack 5.5.7). V celkovém pořadí jsou všichni za 32 hráči z pavouka.', '')
     ];
 
     return {
-      themeCls: light ? 'light' : '', loading: loading, notLoading: !loading, roundSegs, tiles, tilesCls: ' n5', cols, panels,
+      themeCls: light ? 'light' : '', loading: loading, notLoading: !loading, roundSegs, tiles, tilesCls: ' n5', cols, panels, q, onQ,
+      qInfo: tokens.length ? 'nalezeno ' + bFound + (bFound === 1 ? ' zápas' : ' zápasů') + ' v pavouku' : '',
       setWrap: (el) => { this.wrapEl = el; }
     };
   }

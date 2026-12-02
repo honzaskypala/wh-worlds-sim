@@ -410,3 +410,22 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
 .clock .time.magenta { color: #ff4de6; text-shadow: 0 0 12px rgba(255, 77, 230, .6); animation: clockblink 1s steps(2, start) infinite; }
 @keyframes clockblink { 50% { opacity: .15; } }
 @media (prefers-reduced-motion: reduce) { .clock .time.magenta { animation: none; } }
+
+/* search fields in the Tables, Bracket and lower panels; the match marks of the bracket (specific state classes) */
+.sr { position: absolute; left: -9999px; width: 1px; overflow: hidden; }
+.qrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 10px; color: var(--ink-2); font-size: 13px; }
+.qrow .search { width: 280px; max-width: 100%; }
+.qrow .rbtn.wide { margin-left: auto; }
+.qinfo { color: var(--ink-2); font-size: 13px; }
+.qline { margin: -2px 0 8px; }
+.qempty { padding: 12px 0; }
+.gtoggle .qlabel { flex: 0 1 280px; min-width: 0; }
+.gtoggle .qlabel .search { width: 100%; box-sizing: border-box; }
+.tcard.qhit { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+.tcard.qdim { opacity: .28; }
+@media (max-width: 640px) {
+  .gtoggle { flex-wrap: wrap; }
+  .gtoggle .qlabel, .qrow .qlabel { flex: 1 1 100%; }
+  .qrow .search { width: 100%; box-sizing: border-box; }
+  .legend .nophone { display: none; }
+}

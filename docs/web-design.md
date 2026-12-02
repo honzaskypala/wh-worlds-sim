@@ -95,6 +95,16 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
 - Thu–Fri: a switch "Zobrazit skupiny: Sk. 1 … Sk. 4" above the legend turns single groups off in the Tables panel only
   (not the four group tables below); all on by default, remembered per browser (localStorage); one line on phones
   (label hidden under 480 px) – user, 2026-12-01.
+- Search fields (user, 2026-12-02; design approved): a field "Search player, country, warband…" in the Tables panel
+  (first in the row, the group switch and `<` `>` to its right; stacked on phones), in the Bracket panel (row with the
+  "Stoly ze skupin" button; legend below, its scroll hint hidden on phones) and in both lower panels of the bracket
+  days. A word must match the name, alias, warband, country code or country name of one of the two players
+  (diacritics, case ignored). Tables and lower panels hide the other tables ("found 3 tables of 22" below the field,
+  "nothing found" note); the Bracket only highlights hits (`qhit`) and dims the rest (`qdim`) so the tree stays
+  intact. Every field is independent and kept in memory only; the focus survives the minute refresh.
+- Lower panels of the bracket days have `<` `>` as well (own state each): "Out of the bracket" exists from the 2nd
+  bracket round (round 8; not shown in the 1st), `<` goes back to it, "World Bracket" from the 1st bracket round;
+  `>` stops at the round being played. The round number is in the panel title.
 - Inspired by the old Deckers site (gone since ~2022), drawn in our LED style.
 
 ## Analytics

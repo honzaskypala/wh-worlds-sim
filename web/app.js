@@ -49,7 +49,7 @@
       if (!r.ok) throw new Error(r.status);
       return r.json();
     }).then(function (d) {
-      D = d; P = {};
+      D = d; P = {}; hayCache = {};
       d.players.forEach(function (p) { P[p.id] = p; });
       lastOk = Date.now();
       document.getElementById("loading").hidden = true;
@@ -96,9 +96,12 @@
     TABS.forEach(function (k) { document.getElementById("tab-" + k).hidden = k !== tab; });
     var el = document.getElementById("tab-" + tab);
     var focus = document.activeElement && document.activeElement.id;
-    var caret = focus === "search" ? document.activeElement.selectionStart : null;
+    var inField = focus === "search" || (focus && focus.indexOf("q-") === 0), caret = inField ? document.activeElement.selectionStart : null;
+    var bw = document.getElementById("bwrap"), bscroll = bw ? bw.scrollLeft : null;
     el.innerHTML = ({ now: renderNow, stats: renderStats, warbands: renderWarbands, countries: renderCountries, players: renderPlayers })[tab]();
-    if (focus === "search") { var s = document.getElementById("search"); if (s) { s.focus(); s.setSelectionRange(caret, caret); } }
+    if (inField) { var s = document.getElementById(focus); if (s) { s.focus(); s.setSelectionRange(caret, caret); } }
+    bw = document.getElementById("bwrap");
+    if (bw && bscroll != null && bracketCentered) bw.scrollLeft = bscroll;
     if (tab === "now") { tick(); centerBracket(); fitGroupTitles(); }
   }
   // a group panel too narrow for "Skupina 1" + "24 hráčů" (iPad landscape; depends on the font) shows "Sk. 1"
@@ -192,21 +195,21 @@
     champ.forEach(function (id, i) { s[id] = i + 1; });
     return s;
   }
-  function cardHtml(c, seed) {
+  function cardHtml(c, seed, mark) {
     var a = P[c.a], b = c.b ? P[c.b] : null;
     if (!a || !b) return "";
     var pa = c.p == null ? null : Math.round(100 * c.p), pb = pa == null ? null : 100 - pa;
     var aCls = "seat a" + (c.w === "a" ? " win" : c.w === "b" ? " lose" : ""), bCls = "seat b" + (c.w === "b" ? " win" : c.w === "a" ? " lose" : "");
     var st = c.done ? (c.score || (c.w === "d" ? "1:1" : "")) : t("playing");
     var sa = seed && seed[c.a] ? seed[c.a] + " " : "", sb = seed && seed[c.b] ? seed[c.b] + " " : "";
-    return '<div class="tcard' + (c.done ? "" : " playing") + '">' +
+    return '<div class="tcard' + (c.done ? "" : " playing") + (mark || "") + '">' +
       '<div class="' + aCls + '"><b>' + pn(c.a, sa + short(a.name)) + "</b><small>" + sw(a.wb, ";width:8px;height:8px;margin-right:4px") + esc(a.warband) + '</small><span class="pp">' + (pa == null ? "–" : pa + " %") + "</span></div>" +
       '<div class="board"><span class="tno">' + esc(c.table) + '</span><span class="st">' + esc(st) + "</span></div>" +
       '<div class="' + bCls + '"><b>' + pn(c.b, sb + short(b.name)) + "</b><small>" + esc(b.warband) + sw(b.wb, ";width:8px;height:8px;margin:0 0 0 4px") + '</small><span class="pp">' + (pb == null ? "–" : pb + " %") + "</span></div>" +
       '<span class="split"><i class="a" style="flex:' + (pa == null ? 50 : pa) + '"></i><i class="b" style="flex:' + (pb == null ? 50 : pb) + '"></i></span>' +
       (c.hit === true ? icon(true, "tmark") : c.hit === false ? icon(false, "tmark") : "") + "</div>";
   }
-  function tableGroup(label, cards, seed) {
+  function tableGroup(label, cards, seed, q) {
     var real = cards.filter(function (c) { return c.b; }), byes = cards.filter(function (c) { return !c.b; });
     if (!cards.length) return "";
     var tables = real.map(function (c) { return c.table; }).filter(function (x) { return x != null; });
@@ -214,8 +217,10 @@
       h = real.filter(function (c) { return c.hit; }).length;
     var info = t("group_info", { a: tables.length ? Math.min.apply(null, tables) : "–", b: tables.length ? Math.max.apply(null, tables) : "–", d: d, n: real.length, h: h, k: k }) +
       (byes.length ? t("bye", { names: byes.map(function (c) { return P[c.a] ? P[c.a].name : ""; }).join(", ") }) : "");
+    var shown = real.filter(function (c) { return cardMatch(c, q || ""); });   // the search hides the other tables
+    if (!shown.length) return "";
     return '<div class="ghead"><span>' + esc(label) + "</span><span>" + esc(info) + '</span></div><div class="tables">' +
-      real.sort(function (x, y) { return (x.table || 0) - (y.table || 0); }).map(function (c) { return cardHtml(c, seed); }).join("") + "</div>";
+      shown.sort(function (x, y) { return (x.table || 0) - (y.table || 0); }).map(function (c) { return cardHtml(c, seed); }).join("") + "</div>";
   }
   function legendHtml() {
     return '<div class="controls legend"><span>' + icon(true, "") + esc(t("hit")) + "</span><span>" + icon(false, "") + esc(t("miss")) +
@@ -226,10 +231,34 @@
   // ---------- tab: now ----------
   // groups switched off in the Tables panel (Thu–Fri) – only that panel, not the four group tables below;
   // remembered per browser (a convenience: without storage all groups are on)
+  // search fields (memory only): the Tables panel, the Bracket panel, the two lower panels of the bracket days;
+  // a word must match a player's name, alias, warband, country code or country name (diacritics and case ignored)
+  var qs = { tables: "", bracket: "", out: "", world: "" }, lowRound = { out: null, world: null }, hayCache = {};
+  function norm(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function hay(id) {
+    var p = P[id];
+    if (!p) return "";
+    return hayCache[id] || (hayCache[id] = norm(p.name + " " + p.warband + " " + (p.country || "") + " " + countryName(p.country || "") + " " + (p.aliases || []).join(" ")));
+  }
+  function cardMatch(c, q) {
+    var tk = norm(q).split(/\s+/).filter(Boolean);
+    if (!tk.length) return true;
+    return [c.a, c.b].some(function (id) { var h = id ? hay(id) : ""; return h && tk.every(function (x) { return h.indexOf(x) >= 0; }); });
+  }
+  function searchHtml(key) {
+    return '<label class="qlabel"><span class="sr">' + esc(t("search")) + '</span><input class="search" id="q-' + key + '" data-q="' + key + '" type="search" placeholder="' + esc(t("search")) +
+      '" value="' + esc(qs[key]) + '"></label>';
+  }
+  function foundHtml(key, cards) {   // "found 3 tables of 22" under the field, nothing without a query
+    if (!norm(qs[key]).trim()) return "";
+    var real = cards.filter(function (c) { return c.b; }), n = real.filter(function (c) { return cardMatch(c, qs[key]); }).length;
+    return '<div class="qinfo qline">' + esc(t("found", { n: plural(n, L.tables_n), m: real.length })) + "</div>" +
+      (n ? "" : '<p class="note qempty">' + esc(t("nothing_found")) + "</p>");
+  }
   var HIDE_KEY = "wuw2026.hiddenTableGroups", hiddenGroups = {};
   try { hiddenGroups = JSON.parse(localStorage.getItem(HIDE_KEY) || "{}") || {}; } catch (e) { hiddenGroups = {}; }
   function groupToggleHtml(gs, sr) {
-    return '<div class="controls gtoggle"><span class="gt-lbl">' + esc(t("show_groups")) + '</span><span class="seg">' + gs.map(function (g) {
+    return '<div class="controls gtoggle">' + searchHtml("tables") + '<span class="gt-lbl">' + esc(t("show_groups")) + '</span><span class="seg">' + gs.map(function (g) {
       var on = !hiddenGroups[g];
       return '<button type="button" data-tgrp="' + esc(g) + '" aria-pressed="' + on + '" class="' + (on ? "on" : "") + '">' + esc(t("grp_short", { g: g })) + "</button>";
     }).join("") + "</span>" + roundNavHtml(sr) + "</div>";
@@ -246,6 +275,10 @@
     var G = D.event.groupRounds, cur = Math.max(1, D.currentRound || 1), n = shownRound() + d;
     if (isBracket()) viewRound = n > G ? null : Math.max(1, n);
     else { n = Math.min(cur, Math.max(1, n)); viewRound = n === cur ? null : n; }
+  }
+  function lowNavBtn(key, d, off) {
+    return '<button type="button" class="rbtn" data-lnav="' + key + ':' + d + '" aria-label="' + esc(t(d < 0 ? "round_prev" : "round_next")) + '" title="' + esc(t(d < 0 ? "round_prev" : "round_next")) + '"' + (off ? " disabled" : "") +
+      '><svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + CHEV[String(d)] + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
   }
   var CHEV = { "-1": "M10 3 5 8l5 5", "1": "M6 3l5 5-5 5" };
   function roundNavHtml(sr) {
@@ -264,8 +297,9 @@
         cards.forEach(function (c) { var g = P[c.a] ? P[c.a].group : 0; (groups[g] = groups[g] || []).push(c); });
         var real = cards.filter(function (c) { return c.b; });
         html += panel(led(esc(t("tables", { r: r })), esc(t("tables_done", { d: real.filter(function (c) { return c.done; }).length, n: real.length }))) +
-          groupToggleHtml(Object.keys(groups).sort(), sr) + legendHtml() +
-          Object.keys(groups).sort().filter(function (g) { return !hiddenGroups[g]; }).map(function (g) { return tableGroup(t("group_tables", { g: g }), groups[g]); }).join("") +
+          groupToggleHtml(Object.keys(groups).sort(), sr) +
+          foundHtml("tables", Object.keys(groups).filter(function (g) { return !hiddenGroups[g]; }).reduce(function (a, g) { return a.concat(groups[g]); }, [])) + legendHtml() +
+          Object.keys(groups).sort().filter(function (g) { return !hiddenGroups[g]; }).map(function (g) { return tableGroup(t("group_tables", { g: g }), groups[g], null, qs.tables); }).join("") +
           '<p class="note">' + esc(t("tables_note")) + "</p>", ' style="margin-bottom:18px"');
       }
       html += groupsHtml();
@@ -274,16 +308,27 @@
       var seed = seeds(), champSet = {}, title = {};
       D.champ.forEach(function (id) { champSet[id] = 1; });
       (D.bracket[r - D.event.groupRounds - 1] || []).forEach(function (id) { title[id] = 1; });
-      var out = cards.filter(function (c) { return champSet[c.a] && !title[c.id]; });
-      var world = cards.filter(function (c) { return !champSet[c.a]; });
-      if (out.length) html += panel(led(esc(t("out_panel")), esc(t("tables_done", { d: out.filter(function (c) { return c.done; }).length, n: out.filter(function (c) { return c.b; }).length }))) +
-        tableGroup(t("champ_sub"), out, seed) + '<p class="note">' + esc(t("out_note")) + "</p>", ' style="margin-bottom:18px"');
-      if (world.length) {
-        var sub = [[], [], []];
-        world.forEach(function (c) { var w = P[c.a] ? P[c.a].gW + 0 : 0; sub[w >= 4 ? 0 : w === 3 ? 1 : 2].push(c); });
-        html += panel(led(esc(t("world_panel")), esc(t("tables_done", { d: world.filter(function (c) { return c.done; }).length, n: world.filter(function (c) { return c.b; }).length }))) +
-          sub.map(function (s, i) { return tableGroup(L.world_sub[i], s); }).join("") + '<p class="note">' + esc(t("world_note")) + "</p>", ' style="margin-bottom:18px"');
+      var G = D.event.groupRounds, cur = D.currentRound;
+      // the lower panels browse the rounds of the bracket days; the "out of the bracket" panel exists from the 2nd of them
+      function lowPanel(key, title, note, first, build) {
+        var lr = lowRound[key] == null ? cur : Math.min(cur, Math.max(first, lowRound[key])), lc = D.cards.filter(function (c) { return c.round === lr; });
+        var p = build(lc, lr);
+        return panel(led(esc(t(title) + t("round_suffix", { r: lr })), esc(t("tables_done", { d: p.cards.filter(function (c) { return c.done; }).length, n: p.cards.filter(function (c) { return c.b; }).length }))) +
+          '<div class="controls gtoggle">' + searchHtml(key) + '<span class="rnav">' + lowNavBtn(key, -1, lr <= first) + lowNavBtn(key, 1, lr >= cur) + "</span></div>" +
+          foundHtml(key, p.cards) + (p.cards.length ? p.html : '<p class="note qempty">' + esc(t(key + "_empty")) + "</p>") +
+          '<p class="note">' + esc(t(note)) + "</p>", ' style="margin-bottom:18px"');
       }
+      if (cur > G + 1) html += lowPanel("out", "out_panel", "out_note", G + 2, function (lc, lr) {
+        var ids = {};
+        (D.bracket[lr - G - 1] || []).forEach(function (id) { ids[id] = 1; });
+        var out = lc.filter(function (c) { return champSet[c.a] && !ids[c.id]; });
+        return { cards: out, html: tableGroup(t("champ_sub"), out, seed, qs.out) };
+      });
+      html += lowPanel("world", "world_panel", "world_note", G + 1, function (lc) {
+        var world = lc.filter(function (c) { return !champSet[c.a]; }), sub = [[], [], []];
+        world.forEach(function (c) { var w = P[c.a] ? P[c.a].gW + 0 : 0; sub[w >= 4 ? 0 : w === 3 ? 1 : 2].push(c); });
+        return { cards: world, html: sub.map(function (s, i) { return tableGroup(L.world_sub[i], s, null, qs.world); }).join("") };
+      });
     }
     return html;
   }
@@ -314,12 +359,12 @@
   function bracketHtml() {
     var B = D.event.bracketRounds, cur = D.currentRound - D.event.groupRounds, seed = seeds(), byId = {};
     D.cards.forEach(function (c) { byId[c.id] = c; });
-    var cols = "";
+    var cols = "", bq = !!norm(qs.bracket).trim();
     for (var k = 0; k < B; k++) {
       var ids = D.bracket[k] || [], slots = Math.pow(2, B - 1 - k), matches = ids.map(function (id) { return byId[id]; }).filter(Boolean);
       var paired = matches.length > 0, nextPaired = (D.bracket[k + 1] || []).length > 0;
       var cards = [];
-      for (var i = 0; i < slots; i++) cards.push(matches[i] ? cardHtml(matches[i], seed) : tbdCard());
+      for (var i = 0; i < slots; i++) cards.push(matches[i] ? cardHtml(matches[i], seed, bq ? (cardMatch(matches[i], qs.bracket) ? " qhit" : " qdim") : "") : tbdCard(bq));
       var pairs = "";
       for (var j = 0; j < cards.length; j += (cards.length > 1 ? 2 : 1)) {
         pairs += '<div class="bpair">' + cards.slice(j, j + (cards.length > 1 ? 2 : 1)).map(function (h) { return '<div class="bslot">' + h + "</div>"; }).join("") + "</div>";
@@ -327,14 +372,16 @@
       var cls = "bcol2" + (k + 1 === cur ? " now" : "") + (k === B - 1 ? " last" : "") + (nextPaired ? " lines" : "") + (k > 0 && paired ? " fed" : "");
       cols += '<div class="' + cls + '" data-now="' + (k + 1 === cur ? 1 : 0) + '"><div class="bhead">' + esc(L.bracket_cols[L.bracket_cols.length - B + k] || "") + '</div><div class="bbody">' + pairs + "</div></div>";
     }
-    return panel(led(esc(t("bracket")), esc(t("bracket_players", { n: D.champ.length }))) + '<div class="controls legend">' +
-      L.bracket_legend.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") +
+    var bn = bq ? D.cards.filter(function (c) { return byId[c.id] && D.bracket.some(function (ids) { return ids.indexOf(c.id) >= 0; }) && c.b && cardMatch(c, qs.bracket); }).length : 0;
+    return panel(led(esc(t("bracket")), esc(t("bracket_players", { n: D.champ.length }))) + '<div class="controls qrow">' + searchHtml("bracket") +
+      (bq ? '<span class="qinfo">' + esc(t("found", { n: plural(bn, L.tables_n), m: D.cards.filter(function (c) { return c.b && D.bracket.some(function (ids) { return ids.indexOf(c.id) >= 0; }); }).length })) + "</span>" : "") +
       '<button type="button" class="rbtn wide" data-rnav="groups"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + CHEV["-1"] +
-      '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(t("to_group_tables")) + "</button></div>" + '<div class="bwrap" id="bwrap"><div class="bracket2">' + cols + "</div></div>",
+      '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(t("to_group_tables")) + "</button></div>" +
+      '<div class="controls legend">' + L.bracket_legend.map(function (s, i) { return "<span" + (i === 2 ? ' class="nophone"' : "") + ">" + esc(s) + "</span>"; }).join("") + "</div>" + '<div class="bwrap" id="bwrap"><div class="bracket2">' + cols + "</div></div>",
       ' style="margin-bottom:18px"');
   }
-  function tbdCard() {
-    return '<div class="tcard tbd"><div class="seat a"><b>' + esc(t("tbd")) + '</b><small>&nbsp;</small><span class="pp">–</span></div>' +
+  function tbdCard(dim) {
+    return '<div class="tcard tbd' + (dim ? " qdim" : "") + '"><div class="seat a"><b>' + esc(t("tbd")) + '</b><small>&nbsp;</small><span class="pp">–</span></div>' +
       '<div class="board"><span class="tno">–</span><span class="st"></span></div><div class="seat b"><b>&nbsp;</b><small>&nbsp;</small><span class="pp">–</span></div></div>';
   }
   function centerBracket() {
@@ -642,6 +689,17 @@
       }
       return;
     }
+    var ln = ev.target.closest("[data-lnav]");
+    if (ln) {
+      if (!ln.disabled) {
+        var pr = ln.getAttribute("data-lnav").split(":"), key = pr[0], G = D.event.groupRounds, cur = D.currentRound;
+        var n = (lowRound[key] == null ? cur : lowRound[key]) + (+pr[1]);
+        n = Math.max(key === "out" ? G + 2 : G + 1, Math.min(cur, n));
+        lowRound[key] = n === cur ? null : n;
+        render();
+      }
+      return;
+    }
     var tg = ev.target.closest("[data-tgrp]");
     if (tg) {
       var g = tg.getAttribute("data-tgrp");
@@ -659,7 +717,10 @@
     else if (el.hasAttribute("data-pid") && !ev.target.closest("a")) { location.hash = "players/" + el.getAttribute("data-pid"); }
     else if (el.hasAttribute("data-goto") && ev.target.closest(".led")) { location.hash = el.getAttribute("data-goto"); }
   });
-  document.addEventListener("input", function (ev) { if (ev.target.id === "search") { search = ev.target.value; render(); } });
+  document.addEventListener("input", function (ev) {
+    if (ev.target.id === "search") { search = ev.target.value; render(); }
+    else if (ev.target.getAttribute && ev.target.getAttribute("data-q")) { qs[ev.target.getAttribute("data-q")] = ev.target.value; render(); }
+  });
   window.addEventListener("hashchange", function () { route(); if (tab === "players" && selPlayer) window.scrollTo(0, 0); });
   route();
   load();

@@ -62,7 +62,8 @@ a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
 
     <section class="panel" style="margin-bottom: 18px">
       <div class="led"><span>{{tablesTitle}}</span><b>{{doneCount}} / 44 dohráno</b></div>
-      <div class="controls gtoggle"><span class="gt-lbl">Zobrazit skupiny:</span><span class="seg"><sc-for list="{{gtoggles}}" as="b" hint-placeholder-count="4"><button type="button" class="{{b.cls}}" aria-pressed="{{b.on}}">{{b.label}}</button></sc-for></span><span class="rnav"><button type="button" class="{{prevCls}}" onClick="{{onPrev}}" aria-label="Předchozí kolo" title="Předchozí kolo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button><button type="button" class="{{nextCls}}" onClick="{{onNext}}" aria-label="Další kolo" title="Další kolo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></span></div>
+      <div class="controls gtoggle"><label class="qlabel"><span class="sr">Hledat hráče, zemi nebo warbandu</span><input class="search" type="search" placeholder="Hledat hráče, zemi, warbandu…" value="{{q}}" onInput="{{onQ}}"></label><span class="gt-lbl">Zobrazit skupiny:</span><span class="seg"><sc-for list="{{gtoggles}}" as="b" hint-placeholder-count="4"><button type="button" class="{{b.cls}}" aria-pressed="{{b.on}}">{{b.label}}</button></sc-for></span><span class="rnav"><button type="button" class="{{prevCls}}" onClick="{{onPrev}}" aria-label="Předchozí kolo" title="Předchozí kolo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button><button type="button" class="{{nextCls}}" onClick="{{onNext}}" aria-label="Další kolo" title="Další kolo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></span></div>
+      <div class="qinfo qline">{{qInfo}}</div>
       <div class="controls legend">
         <span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="var(--c1)"></circle><path d="M4.5 8.2 7 10.6 11.6 5.6" fill="none" stroke="#fff" stroke-width="2"></path></svg>predikce vyšla</span>
         <span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="var(--c5)"></circle><path d="M5.2 5.2 10.8 10.8M10.8 5.2 5.2 10.8" fill="none" stroke="#fff" stroke-width="2"></path></svg>nevyšla</span>
@@ -84,6 +85,7 @@ a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
           </sc-for>
         </div>
       </sc-for>
+      <sc-if value="{{qEmpty}}" hint-placeholder-val="{{ false }}"><p class="note qempty">Nic nenalezeno – zkuste jiné jméno, zemi nebo warbandu.</p></sc-if>
       <p class="note">Procenta = pravděpodobnost výhry v zápase na 3 hry. Celé jméno při najetí myší.</p>
     </section>
 
@@ -197,6 +199,21 @@ class Component extends DCLogic {
     // browsing the rounds with < > : an earlier round (1–3) has every table played; the newest one (4) is being played
     const round = Math.max(1, Math.min(4, Math.round((this.state && this.state.round) ?? this.props.round ?? 4)));
     const past = round < 4;
+    // search field: player name, country or warband (diacritics and case ignored; every word must match one player)
+    const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const CC = { PL: 'Polsko', CZ: 'Česko', CA: 'Kanada', AT: 'Rakousko', NL: 'Nizozemsko', ES: 'Španělsko', IT: 'Itálie', MX: 'Mexiko', SE: 'Švédsko', FI: 'Finsko' };
+    const PC = { 'Tomasz Okólski': 'PL', 'Filip Ignasiak': 'PL', 'Jarosław Kwaśniewski': 'PL', 'Jarosław Dybal': 'PL', 'Michał Zawadzki': 'PL',
+      'Jan Komárek': 'CZ', 'Stefan Varga': 'CZ', 'Petr Vašíček': 'CZ', 'Maksym Zdor': 'CA', 'Sam Venneri': 'CA', 'Michael Kislyi': 'AT',
+      'Ljubov Kislaya': 'AT', 'Valentin Hornik': 'NL', 'Rafael Garcia Marín': 'ES', 'Daniel Lopez': 'ES', 'silvestrepl': 'ES',
+      'Papalikas': 'ES', 'KRATOSHARK SH': 'ES', 'Jasmin Kreso': 'IT', 'José Talamantes': 'MX', 'Kettil Wigenstedt': 'SE',
+      'Daniele Margarone': 'SE', 'Heikki Haverinen': 'FI' };
+    const q = this.state.q ?? '';
+    const tokens = norm(q).split(/\s+/).filter(Boolean);
+    const hayOf = (n, w) => norm([n, w, PC[n] || '', CC[PC[n]] || ''].join(' '));
+    const found = (n, w) => { const h = hayOf(n, w); return tokens.every((t) => h.includes(t)); };
+    const cardFound = (m) => !tokens.length || found(m.af, m.aw) || found(m.bf, m.bw);
+    const plural = (n) => n + (n === 1 ? ' stůl' : n >= 2 && n <= 4 ? ' stoly' : ' stolů');
+    const onQ = (e) => this.setState({ q: e.target.value });
     const short = (n) => { const p = n.split(' '); return p.length > 1 ? p.slice(1).join(' ') : n; };
     const card = (t, a, aw, pa, b, bw, w, score) => {
       if (past && !w) { w = pa >= 50 ? 'a' : 'b'; score = '2:1'; }
@@ -243,20 +260,26 @@ class Component extends DCLogic {
     const shown = [1, 2, 3, 4].map((n) => this.props['g' + n] ?? true);
     const gtoggles = shown.map((on, i) => ({ label: 'Sk. ' + (i + 1), on: on, cls: on ? 'on' : '' }));
     let doneCount = 0;
+    let nFound = 0, nAll = 0;
     const tableGroups = tg.filter((g, i) => shown[i]).map((g) => {
       const d = g[1].filter((m) => m.done).length;
       const h = g[1].filter((m) => m.hit).length;
       doneCount += d;
-      return { label: g[0], tables: g[1],
+      nAll += g[1].length;
+      const vis = g[1].filter(cardFound);   // the search hides the other tables (and groups left empty)
+      nFound += vis.length;
+      return { label: g[0], tables: vis,
         info: 'stoly ' + g[1][0].t + '–' + g[1][g[1].length - 1].t + ' · dohráno ' + d + ' z ' + g[1].length + ' · trefeno ' + h + ' z ' + d + g[2] };
-    });
+    }).filter((g) => g.tables.length);
+    const qInfo = tokens.length ? 'nalezeno ' + plural(nFound) + ' z ' + nAll : '';
+    const qEmpty = tokens.length > 0 && nFound === 0;
 
     const tablesTitle = 'Stoly · kolo ' + round;
     const prevCls = 'rbtn' + (round <= 1 ? ' off' : ''), nextCls = 'rbtn' + (round >= 4 ? ' off' : '');
     // "<" goes back, ">" forward up to the round being played (4)
     const onPrev = () => this.setState({ round: Math.max(1, round - 1) });
     const onNext = () => this.setState({ round: Math.min(4, round + 1) });
-    return { themeCls: light ? 'light' : '', loading: loading, notLoading: !loading, roundSegs, tiles, tilesCls: '', groups4, tableGroups, doneCount, gtoggles, tablesTitle, prevCls, nextCls, onPrev, onNext };
+    return { themeCls: light ? 'light' : '', loading: loading, notLoading: !loading, roundSegs, tiles, tilesCls: '', groups4, tableGroups, doneCount, gtoggles, q, onQ, qInfo, qEmpty, tablesTitle, prevCls, nextCls, onPrev, onNext };
   }
 }
 </script>

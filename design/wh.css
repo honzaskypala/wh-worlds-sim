@@ -260,3 +260,28 @@
 
 /* bracket days: five tiles (no group of death) in one row on wide screens */
 @media (min-width: 1201px) { .tiles.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* search field in the Tables and Bracket panels */
+.qrow { gap: 8px 14px; }
+.qrow .search { width: 280px; max-width: 100%; }
+.sr { position: absolute; left: -9999px; width: 1px; overflow: hidden; }
+.qinfo { color: var(--ink-2); font-size: 13px; }
+.qhint { color: var(--ink-3, var(--ink-2)); font-size: 12px; }
+.qempty { padding: 12px 0; }
+.tcard.qhit { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+.tcard.qdim { opacity: .28; }
+@media (max-width: 640px) { .qrow label { flex: 1 1 100%; } .qrow .search { width: 100%; box-sizing: border-box; } }
+
+/* desktop: the search field first, the group switch and the < > buttons to its right; phones: stacked */
+.gtoggle .qlabel { flex: 0 1 280px; min-width: 0; }
+.gtoggle .qlabel .search { width: 100%; }
+.qline { margin: -2px 0 8px; min-height: 0; }
+.qline:empty { display: none; }
+.qrow .rbtn.wide { margin-left: auto; }
+@media (max-width: 640px) {
+  .gtoggle { flex-wrap: wrap; }
+  .gtoggle .qlabel { flex: 1 1 100%; }
+}
+
+/* the scroll hint of the bracket is for desktops only */
+@media (max-width: 640px) { .legend .nophone { display: none; } }
