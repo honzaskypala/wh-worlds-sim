@@ -8,6 +8,8 @@ paired within the same bracket record (win path), randomly – as at Worlds 2025
 2 = loser of the final, 3/4 = semi-final losers (3rd = lost to the champion), the rest by total TP over the event.
 Real results and published pairings from BCP are always used; only what has not happened yet is simulated.
 """
+import multiprocessing
+import os
 import random
 from collections import defaultdict
 
@@ -242,10 +244,8 @@ class Sim:
                 "bracket_wins": bracket_wins}
 
     # ---- many runs -------------------------------------------------------------------------------------------------
-    def simulate(self, results, pending, n=5000, seed=1, champ_ids=None):
-        """results: {round: [(a, b or None, tp_a, tp_b)]}, pending: {round: [(a, b)]}, champ_ids: the real
-        Championship Bracket once BCP has it."""
-        self.champ_ids = set(champ_ids or ())
+    def _accumulate(self, results, pending, n, seed):
+        """n runs with their own random stream; returns the summed counters per player."""
         rng = random.Random(seed)
         acc = {i: defaultdict(float) for i in self.ids}
         for _ in range(n):
@@ -263,6 +263,26 @@ class Sim:
                 a["title"] += pl == 1
                 a["wcp"] += wcp(pl)
                 a["gp_sum"] += o["group_place"][i]
+        return {i: dict(a) for i, a in acc.items()}
+
+    def simulate(self, results, pending, n=5000, seed=1, champ_ids=None, workers=None):
+        """results: {round: [(a, b or None, tp_a, tp_b)]}, pending: {round: [(a, b)]}, champ_ids: the real
+        Championship Bracket once BCP has it. The runs are split over worker processes (default: all cores)."""
+        self.champ_ids = set(champ_ids or ())
+        workers = max(1, min(workers or os.cpu_count() or 1, n))
+        sizes = [n // workers + (k < n % workers) for k in range(workers)]
+        if workers == 1:
+            parts = [self._accumulate(results, pending, n, seed)]
+        else:
+            global _JOB
+            _JOB = (self, results, pending)  # inherited by the forked workers, nothing is pickled
+            with multiprocessing.get_context("fork").Pool(workers) as pool:
+                parts = pool.starmap(_worker, [(sz, seed * 1000 + k) for k, sz in enumerate(sizes)])
+        acc = {i: defaultdict(float) for i in self.ids}
+        for part in parts:
+            for i, counters in part.items():
+                for key, v in counters.items():
+                    acc[i][key] += v
         out = {}
         for i, a in acc.items():
             out[i] = {"p_bracket": a["bracket"] / n, "exp_group_wins": a["group_wins"] / n,
@@ -270,3 +290,11 @@ class Sim:
                       "p_top10": a["top10"] / n, "exp_place": a["place_sum"] / n, "exp_group_place": a["gp_sum"] / n,
                       "exp_wcp": a["wcp"] / n}
         return out
+
+
+_JOB = None
+
+
+def _worker(n, seed):
+    sim, results, pending = _JOB
+    return sim._accumulate(results, pending, n, seed)

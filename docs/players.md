@@ -9,14 +9,14 @@ Use real names in the analysis where known. BCP name → real name / aliases see
 | Jaroslaw Dybal | Jarosław Dybal | Aedilis |
 | Kacper Perzyński | Kacper Perzyński | Kacperu, Kacperzu (ChampionsHub, Shadeglass – confirmed), Kacper P |
 | Michal Zawadzki | Michał Zawadzki | Myszkin |
-| volomir ☆☆ | Rafael Garcia Marín | Volomir |
+| volomir ☆☆ | Rafael García Marín | Volomir |
 | Filip Ignasiak | Filip Ignasiak | Ifinity |
 | Marcin Cwen | Marcin Cwen | Cvvenu |
 | Ljubov Kislaya | Ljubov Kislaya | Luba Kysliya, Luba K |
 | Michael Kislyi | Michael Kislyi | Michael K |
 | Guillermo "Wallack" Gomez Ruiz | Guillermo Gómez Ruiz | Wallack |
 | silvestrepl . | unknown | – |
-| KRATOSHARK SH | unknown | – |
+| KRATOSHARK SH | Alejandro Schez Hdez (as given by the user) | KRATOSHARK |
 | PincelFalso 123 | unknown | – |
 | Papalikas . | unknown | – |
 | Captmosby . | unknown | – |
