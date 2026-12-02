@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One update cycle (run every minute by launchd): BCP → prediction → site data → upload of changed files.
 
-    python3 update.py [--no-upload] [--sims 4000] [--force-predict]
+    python3 update.py [--no-upload] [--sims 20000] [--force-predict]
 
 - the prediction is recomputed only when the event changed (players, pairings, results), else at most every 30 min
 - a new player not in input/players.csv is linked (match_players.py) and reported as a warning (no warband)
@@ -85,7 +85,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--event", default=bcp.EVENT_2026)
     ap.add_argument("--no-upload", action="store_true")
-    ap.add_argument("--sims", type=int, default=4000)
+    ap.add_argument("--sims", type=int, default=20000)
     ap.add_argument("--force-predict", action="store_true")
     args = ap.parse_args()
     os.chdir(common.ROOT)
