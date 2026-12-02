@@ -33,8 +33,12 @@ def fetch_raw(event_id, timer=True):
             break
     raw = {"event": event, "players": players, "pairings": pairings}
     rnd = ((event.get("status") or {}).get("currentRound")) or 0
-    if timer and rnd:
-        raw["timer"] = {"round": rnd, "data": _get(f"/v1/events/{event_id}/timer", round=rnd)}
+    if timer:
+        # the timer of the current round and of the one after it (the TO may set it before the round is paired); before
+        # the start the one of round 1. BCP answers {} for a round without a timer.
+        rounds = (event.get("status") or {}).get("numberOfRounds") or 999
+        raw["timers"] = [{"round": r, "data": _get(f"/v1/events/{event_id}/timer", round=r)}
+                         for r in sorted({max(1, rnd), rnd + 1}) if r <= rounds]
     return raw
 
 
@@ -101,11 +105,13 @@ def normalize(raw):
             "published": bool(x.get("published", True)), "pod": x.get("podNum"),
         })
     pairings.sort(key=lambda p: (p["round"] or 0, p["table"] or 0))
-    timer = None
-    t = raw.get("timer")
-    if t and t.get("data"):
-        d = t["data"]
-        timer = {"round": t["round"], "start": d.get("startTime"), "end": d.get("endTime"),
-                 "length": d.get("timerLength"), "paused": bool(d.get("timerPaused")),
-                 "paused_remaining": d.get("pausedTimeRemaining")}
-    return {"event": event, "players": players, "pairings": pairings, "timer": timer}
+    timers = {}
+    for t in raw.get("timers") or []:
+        d = t.get("data") or {}
+        if d.get("endTime"):
+            timers[t["round"]] = {"round": t["round"], "start": d.get("startTime"), "end": d.get("endTime"),
+                                  "length": d.get("timerLength"), "paused": bool(d.get("timerPaused")),
+                                  "paused_remaining": d.get("pausedTimeRemaining")}
+    cur = event["current_round"]
+    return {"event": event, "players": players, "pairings": pairings, "timers": timers,
+            "timer": timers.get(max(1, cur))}

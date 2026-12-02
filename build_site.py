@@ -319,7 +319,7 @@ def build(event_id, state_path=None, out_dir=None):
         "event": {"name": ev["name"], "rounds": ev["rounds"], "groupRounds": GROUP_ROUNDS, "bracketRounds": bracket_rounds,
                   "cut": pred.get("cut_per_group"), "started": ev["started"], "ended": ev["ended"], "bcpRound": ev["current_round"],
                   "url": f"https://www.bestcoastpairings.com/event/{ev['id']}"},
-        "timer": state.get("timer"), "schedule": {str(k): v for k, v in SCHEDULE.items()},
+        "timer": state.get("timer"), "timers": state.get("timers") or {}, "schedule": {str(k): v for k, v in SCHEDULE.items()},
         "players": list(players.values()), "cards": cards, "bracket": bracket_columns(state, champ, bracket_rounds),
         "champ": sorted(champ), "accuracy": accuracy, "titleHistory": hist, "warbands": warbands, "countries": countries,
         "profiles": prof, "sims": pred.get("sims"), "predicted": pred.get("generated"),

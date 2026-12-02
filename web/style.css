@@ -401,3 +401,12 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
 .rbtn:disabled { opacity: .35; cursor: default; }
 .rbtn svg { width: 14px; height: 14px; flex: none; }
 .rbtn.wide { width: auto; padding: 0 12px 0 8px; margin-left: auto; white-space: nowrap; }
+
+/* round clock colours (like the BCP-clock display): green = BCP timer before the start, yellow = last 10 minutes,
+   red = overtime, blinking magenta = paused by the TO; default = the LED cyan */
+.clock .time.green { color: #3dff8a; text-shadow: 0 0 12px rgba(61, 255, 138, .6); }
+.clock .time.yellow { color: #ffd23f; text-shadow: 0 0 12px rgba(255, 210, 63, .6); }
+.clock .time.red { color: #ff4d4d; text-shadow: 0 0 12px rgba(255, 77, 77, .6); }
+.clock .time.magenta { color: #ff4de6; text-shadow: 0 0 12px rgba(255, 77, 230, .6); animation: clockblink 1s steps(2, start) infinite; }
+@keyframes clockblink { 50% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .clock .time.magenta { animation: none; } }

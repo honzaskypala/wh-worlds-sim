@@ -11,7 +11,7 @@ window.I18N = {
     footer: "Tato stránka není spojena se společností Games Workshop ani jí není podporována. Data: Best Coast Pairings, ChampionsHub, Shadeglass, TableTop Tournaments. Statistiky turnajů: <a href=\"https://whstats.com/underworlds/\">whstats.com/underworlds</a>. Předpovědi jsou statistický odhad pro zábavu, ne jistota. Tento web neslouží k sázení na zápasy ani turnaje a k sázení nenabádá.",
     // clock
     round_group: "Kolo {r} · Skupiny", round_bracket: "Pavouk · kolo {k} / {n}", round_final: "Pavouk · finále", round_semi: "Pavouk · semifinále",
-    ends_in: "konec za", starts_in: "začátek za", next_in: "další kolo za", paused: "pozastaveno", overtime: "čas vypršel",
+    ends_in: "konec za", starts_in: "začátek za", next_in: "další kolo za", paused: "pozastaveno", overtime: "přesčas",
     over: "turnaj skončil", before: "Před turnajem", day: ["ne", "po", "út", "st", "čt", "pá", "so"],
     clock_src_bcp: "odpočet z BCP", clock_src_pack: "podle rulespacku", next_round: "další kolo {time}",
     groups_label: "Skupiny 1–6", bracket_label: "Pavouk 1–5",
@@ -77,7 +77,7 @@ window.I18N = {
     ext: "WU statistics",
     footer: "This website is not affiliated with or endorsed by Games Workshop. Data: Best Coast Pairings, ChampionsHub, Shadeglass, TableTop Tournaments. Tournament statistics: <a href=\"https://whstats.com/underworlds/\">whstats.com/underworlds</a>. Predictions are a statistical estimate for fun, not a certainty. This site is not intended for betting on games or tournaments and does not encourage betting.",
     round_group: "Round {r} · Groups", round_bracket: "Bracket · round {k} / {n}", round_final: "Bracket · final", round_semi: "Bracket · semi-finals",
-    ends_in: "ends in", starts_in: "starts in", next_in: "next round in", paused: "paused", overtime: "time is up",
+    ends_in: "ends in", starts_in: "starts in", next_in: "next round in", paused: "paused", overtime: "overtime",
     over: "the event is over", before: "Before the event", day: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     clock_src_bcp: "BCP round timer", clock_src_pack: "by the player pack", next_round: "next round {time}",
     groups_label: "Groups 1–6", bracket_label: "Bracket 1–5",

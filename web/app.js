@@ -140,29 +140,43 @@
     var d = new Date(iso);
     return L.day[d.getDay()] + " " + d.toLocaleTimeString(L.locale, { hour: "2-digit", minute: "2-digit" });
   }
+  // BCP timer of round rr (only when the TO has set one), else null
+  function bcpTimer(rr) {
+    var x = D.timers && D.timers[rr] || (D.timer && D.timer.round === rr ? D.timer : null);
+    return x && x.end ? x : null;
+  }
   function tick() {
     var el = document.getElementById("clock-time");
     if (!el || !D) return;
     var now = Date.now(), r = Math.max(1, D.currentRound || 1), sc = D.schedule, src = "clock_src_pack";
     var start = sc[r] && Date.parse(sc[r][0]), end = sc[r] && Date.parse(sc[r][1]);
-    var tm = D.timer && D.timer.round === r ? D.timer : null;
-    var small, ms, label = roundLabel(r), paused = false;
-    if (tm && tm.end) { src = "clock_src_bcp"; start = Date.parse(tm.start) || start; end = Date.parse(tm.end); paused = tm.paused; }
+    var tm = bcpTimer(r);
+    var small, ms, label = roundLabel(r), paused = false, mode = "", plus = false, OT = 15 * 60000;
+    if (tm) { src = "clock_src_bcp"; start = Date.parse(tm.start) || start; end = Date.parse(tm.end); paused = tm.paused; }
     var roundDone = D.cards.length && D.cards.filter(function (c) { return c.round === r; }).every(function (c) { return c.done; });
+    var nextStart = sc[r + 1] && Date.parse(sc[r + 1][0]), nextBcp = false;   // the next round: its BCP timer wins over the pack
+    var tn = bcpTimer(r + 1);
+    if (tn && Date.parse(tn.start)) { nextStart = Date.parse(tn.start); nextBcp = true; }
     if (D.phase === "done" || (r >= D.event.rounds && roundDone)) { small = ""; ms = null; label = t("over"); }
-    else if (paused) { small = t("paused"); ms = (tm.paused_remaining || 0) * 1000; }
-    else if (now < start && !roundDone) { small = t("starts_in"); ms = start - now; }
-    else if (now < end && !roundDone) { small = t("ends_in"); ms = end - now; }
-    else if (sc[r + 1]) { r = r + 1; label = roundLabel(r); small = t("next_in"); ms = Date.parse(sc[r][0]) - now; src = "clock_src_pack";
+    else if (paused) { small = t("paused"); ms = (tm.paused_remaining || 0) * 1000; mode = "magenta"; }
+    else if (now < start && !roundDone) { small = t("starts_in"); ms = start - now; mode = tm ? "green" : ""; }
+    else if (now < end && !roundDone) { small = t("ends_in"); ms = end - now; mode = ms <= 10 * 60000 ? "yellow" : ""; }
+    else if (!roundDone && now - end < OT) { small = t("overtime"); ms = now - end; plus = true; mode = "red"; }
+    else if (nextStart) { r = r + 1; label = roundLabel(r); small = t("next_in"); ms = nextStart - now; src = nextBcp ? "clock_src_bcp" : "clock_src_pack"; mode = nextBcp ? "green" : "";
+      start = nextBcp ? nextStart : sc[r] && Date.parse(sc[r][0]); end = nextBcp ? Date.parse(tn.end) : sc[r] && Date.parse(sc[r][1]);
       if (ms < 0) { small = t("overtime"); ms = 0; } }
-    else { small = t("overtime"); ms = 0; }
-    var pre = D.phase === "pre" && now < Date.parse(sc[1][0]);
-    if (pre) { label = t("before"); small = t("starts_in"); ms = Date.parse(sc[1][0]) - now; }
-    el.innerHTML = (small ? "<small>" + esc(small) + "</small>" : "") + (ms != null ? fmtDur(ms) : "");
+    else { small = t("overtime"); ms = 0; mode = "red"; }
+    var t1 = bcpTimer(1), start1 = t1 && Date.parse(t1.start) || Date.parse(sc[1][0]);
+    var pre = D.phase === "pre" && now < start1;
+    if (pre) { label = t("before"); small = t("starts_in"); ms = start1 - now; r = 1; src = t1 ? "clock_src_bcp" : "clock_src_pack"; mode = t1 ? "green" : "";
+      start = start1; end = t1 ? Date.parse(t1.end) : Date.parse(sc[1][1]); nextStart = null; }
+    el.innerHTML = (small ? "<small>" + esc(small) + "</small>" : "") + (ms != null ? (plus ? "+" : "") + fmtDur(ms) : "");
+    el.className = "time" + (mode ? " " + mode : "");
     document.getElementById("clock-lbl").textContent = label;
     // each part stays on one line; only the " · " separators may wrap; before round 1 no "next round"
-    var parts = [sc[r] ? clockTime(sc[r][0]) + "–" + new Date(sc[r][1]).toLocaleTimeString(L.locale, { hour: "2-digit", minute: "2-digit" }) : "",
-      t(src), !pre && sc[r + 1] ? t("next_round", { time: clockTime(sc[r + 1][0]) }) : ""].filter(Boolean);
+    var hint = bcpTimer(r + 1), hintIso = hint && hint.start ? hint.start : sc[r + 1] && sc[r + 1][0];
+    var parts = [start && end ? clockTime(new Date(start).toISOString()) + "–" + new Date(end).toLocaleTimeString(L.locale, { hour: "2-digit", minute: "2-digit" }) : "",
+      t(src), !pre && hintIso ? t("next_round", { time: clockTime(hintIso) }) : ""].filter(Boolean);
     document.getElementById("clock-lbl2").innerHTML = parts.map(function (x) { return '<span class="nw">' + esc(x) + "</span>"; }).join(" · ");
     var played = roundsPlayed();
     Array.prototype.forEach.call(document.querySelectorAll(".rsegs i[data-r]"), function (i) {

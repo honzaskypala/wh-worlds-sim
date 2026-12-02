@@ -32,6 +32,14 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
    - Warbandy and Země: the "best player" column shows "–" until the warband / country has played at least one game
      (even with a single player) – user, 2026-12-01. Best player and the players of an opened warband / country are
      ranked by results at Worlds (TP, then OW %), never by the rating.
+- Round clock source (user, 2026-12-02): the BCP timer wins whenever BCP has one – of the current round, of the next
+  round (counting down to its start once the current one is over) and of round 1 before the start; the rulespack
+  schedule is only the fallback. `wuw/bcp.py` fetches the timers of the current and the next round (BCP answers `{}`
+  for a round without a timer; the BCP-clock project reads only the current round), `data.json` has `timers`.
+- Round clock colours (user, 2026-12-02, after the BCP-clock display): default cyan; **green** = countdown to a start
+  from a BCP timer (rulespack only: cyan); **yellow** = last 10 minutes of a round (BCP or rulespack); **red** =
+  "přesčas" / "overtime" counting up (+mm:ss) for 15 minutes after the end, only then the countdown to the next
+  round (a round whose tables are all finished moves on at once); **blinking magenta** = paused by the TO (BCP).
 - Round clock: the countdown exactly in the middle (label left, round segments right); stacked on phones.
 5. **Hráči** (**approved**; the whole design approved 2026-12-01): left a table of all players (search, group filter, sortable: overall place, player + country,
    warband, group + tier, W–D–L, OW %, chance to advance / title, ± vs expectation); right the selected player's
