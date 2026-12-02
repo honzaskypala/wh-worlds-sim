@@ -88,3 +88,8 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
   (not the four group tables below); all on by default, remembered per browser (localStorage); one line on phones
   (label hidden under 480 px) – user, 2026-12-01.
 - Inspired by the old Deckers site (gone since ~2022), drawn in our LED style.
+
+## Analytics
+
+Google Analytics 4 (the same measurement ID as Tourney-stats, `GA_ID` in `build_site.py`) is added to `index.html` only
+in the uploaded build (default output folder), not in test builds with `--out` (user, 2026-12-02). No custom events.

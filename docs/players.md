@@ -15,8 +15,8 @@ Use real names in the analysis where known. BCP name → real name / aliases see
 | Ljubov Kislaya | Ljubov Kislaya | Luba Kysliya, Luba K |
 | Michael Kislyi | Michael Kislyi | Michael K |
 | Guillermo "Wallack" Gomez Ruiz | Guillermo Gómez Ruiz | Wallack |
-| silvestrepl . | unknown | – |
-| KRATOSHARK SH | Alejandro Schez Hdez (as given by the user) | KRATOSHARK |
+| silvestrepl . | silvestrepl (shown by nickname, the player does not want the real name published) | silvestrepl |
+| KRATOSHARK SH | Kratoshark (shown by nickname, the player does not want the real name published) | KRATOSHARK |
 | PincelFalso 123 | unknown | – |
 | Papalikas . | unknown | – |
 | Captmosby . | unknown | – |

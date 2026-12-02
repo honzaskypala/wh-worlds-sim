@@ -223,6 +223,13 @@ def aggregate(groups, cards, players, pred, key):
     return out
 
 
+# GA4 measurement ID of whstats.com (the same as in Tourney-stats' dashboards.json); a public ID, not a secret
+GA_ID = "G-Y4WE5VWB8J"
+GA_TAG = ('<script async src="https://www.googletagmanager.com/gtag/js?id=%s"></script>\n'
+          "<script>window.dataLayer = window.dataLayer || []; function gtag() { dataLayer.push(arguments); }\n"
+          "gtag('js', new Date()); gtag('config', '%s');</script>\n" % (GA_ID, GA_ID))
+
+
 def build(event_id, state_path=None, out_dir=None):
     live = os.path.join(common.DATA, "live", event_id)
     outp = os.path.join(common.DATA, "out", event_id)
@@ -330,6 +337,8 @@ def build(event_id, state_path=None, out_dir=None):
         page = fh.read()
     for name, v in ver.items():
         page = page.replace(f'"{name}"', f'"{name}?v={v}"')
+    if out_dir is None:   # Google Analytics only in the uploaded page, not in test builds (--out)
+        page = page.replace("</head>", GA_TAG + "</head>", 1)
     with open(os.path.join(out, "index.html.tmp"), "w", encoding="utf-8") as fh:
         fh.write(page)
     os.replace(os.path.join(out, "index.html.tmp"), os.path.join(out, "index.html"))
