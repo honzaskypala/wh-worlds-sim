@@ -472,6 +472,12 @@
     return '<div class="tile" style="--tc:' + color + '"><div class="row"><span class="name">' + esc(name) + '</span><span class="val">' + esc(val) +
       '</span></div><div class="sub">' + esc(sub) + '</div><div class="segs">' + s + "</div></div>";
   }
+  // under the round number: finished / all tables of the current round
+  function roundSub(r) {
+    var real = D.cards.filter(function (c) { return c.round === r && c.b; });
+    if (D.phase === "pre" || !real.length) return t("round_sub_pre");
+    return t("round_sub_played", { d: real.filter(function (c) { return c.done; }).length, n: real.length });
+  }
   function tilesHtml() {
     var fav = D.players.slice().sort(function (a, b) { return b.pTitle - a.pTitle; })[0], acc = accTotals();
     var wbs = D.warbands.slice().sort(function (a, b) { return ((b.wr != null ? b.wr : b.exp) - (a.wr != null ? a.wr : a.exp)); }).filter(function (w) { return w.n >= 3; });
@@ -483,7 +489,7 @@
     // the group of death means nothing once the bracket is shown: its tile goes, five tiles in a row
     var showDeath = !isBracket();
     var html = '<section class="tiles' + (showDeath ? "" : " n5") + '">' +
-      tile(t("tile_round"), (r || 0) + " / " + D.event.rounds, D.phase === "pre" ? t("round_sub_pre") : (r <= D.event.groupRounds ? t("round_sub_g") : t("round_sub_b")), "var(--c2)", played, D.event.rounds) +
+      tile(t("tile_round"), (r || 0) + " / " + D.event.rounds, roundSub(r), "var(--c2)", played, D.event.rounds) +
       tile(t("tile_fav"), pct(fav.pTitle, 1), fav.name + " · " + fav.warband, "var(--c-gold)", Math.round(fav.pTitle * 24), 12) +
       tile(t("tile_acc"), acc.n ? pct(acc.h / acc.n) : "–", acc.n ? t("acc_sub", { h: acc.h, n: acc.n, b: nf(acc.b, 3) }) : t("acc_none"), "var(--c1)", acc.n ? Math.round(12 * acc.h / acc.n) : 0, 12) +
       (wbs[0] ? tile(t("tile_wb"), pct(wbs[0].wr != null ? wbs[0].wr : wbs[0].exp), t("wb_sub", { name: wbs[0].name, n: wbs[0].n }), "var(--c4)", Math.round(12 * (wbs[0].wr != null ? wbs[0].wr : wbs[0].exp)), 12) : "") +
