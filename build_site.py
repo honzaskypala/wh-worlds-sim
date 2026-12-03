@@ -90,7 +90,8 @@ def table_card(x, players, frozen):
         hit = (winner == "a") == (p >= 0.5)
     return {"id": x["id"], "round": x["round"], "table": x["table"], "a": x["p1"],
             "b": x["p2"] if x["p2"] in players else None, "p": p, "done": done, "w": winner,
-            "score": f"{x['g1']}:{x['g2']}" if done and x.get("g1") is not None else None, "hit": hit, "pod": x.get("pod")}
+            "score": f"{x['g1']}:{x['g2']}" if done and x.get("g1") is not None else None, "glory": f"{x['gp1']}:{x['gp2']}" if done and x.get("gp1") is not None and x.get("gp2") is not None else None,
+            "hit": hit, "pod": x.get("pod")}
 
 
 def bracket_columns(state, champ, rounds):
@@ -258,10 +259,11 @@ def build(event_id, state_path=None, out_dir=None):
             "expWins": r1(pp.get("exp_group_wins", 0), 2), "expWcp": r1(pp.get("exp_wcp", 0), 2),
             "fieldWr": r1(pp.get("exp_wr_field", 0.5)), "placing": p.get("placing"),
         }
-    # group places: by group TP, OW %, prediction
+    # group places: by group TP, then games played (during a round a player who has not played yet has not lost anything,
+    # and OW % of a single loss is meaningless: a loser must not jump above players still to play), OW %, prediction
     for g in {p["group"] for p in players.values()}:
         mem = sorted((p for p in players.values() if p["group"] == g),
-                     key=lambda p: (-p["gtp"], -(p["ow"] or 0), -p["pBracket"]))
+                     key=lambda p: (-p["gtp"], p["W"] + p["D"] + p["L"], -(p["ow"] or 0), -p["pBracket"]))
         for k, p in enumerate(mem):
             p["gPlace"] = k + 1
     cards = [table_card(x, players, frozen) for x in state["pairings"] if x["p1"] in players]

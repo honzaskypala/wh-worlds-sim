@@ -96,6 +96,11 @@ Update this list when a step is finished.
 - The bracket is paired randomly within the win path after round 1 (Worlds 2025), not as a fixed tree.
 - Ratings of insular scenes (Spain on BCP, Poland on Shadeglass/ChampionsHub) are not comparable without the
   country term κ learnt from cross-country games.
+- The organisers can change the roster on the event day: BCP changed the group/tier format (groupName "Region : Tier A" →
+  plain region + numeric `tier` 1–4 = A–D) and added a **spare player** (no group, no tier, no warband) so that no group has
+  an odd count and nobody gets a bye; the spare then shows up in the pairings of round 1. Always re-read the roster, never
+  assume the format of `groupName`/`tier`, and a player without a group takes the group of his first opponent
+  (`wuw/bcp.py`). Expect late check-ins/drops too (`ops/roster_watch.py` reports roster, check-in, group sizes, pairings).
 - Nothing at run time reads outside this folder: `wuw/countries.py` is a copy of Tourney-stats' module,
   `extract_db.py` copies the Underworlds part of its database to `data/tourney-wu.sqlite`, `secrets/` is a copy.
 

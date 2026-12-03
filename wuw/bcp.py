@@ -57,7 +57,8 @@ def _int(v):
 
 
 def parse_group(group_name):
-    """"Southern Europe : Tier A" → ("Southern Europe", "A"); 2025 had only a country ("Poland")."""
+    """"Southern Europe : Tier A" → ("Southern Europe", "A"); 2025 had only a country ("Poland"). Worlds 2026 uses a plain
+    region plus a numeric `tier` field (see normalize), which wins."""
     m = re.match(r"\s*(.*?)\s*:\s*Tier\s*([A-D])\s*$", group_name or "")
     if m:
         return m.group(1), m.group(2)
@@ -80,6 +81,8 @@ def normalize(raw):
     for p in (raw.get("players") or {}).get("active") or []:
         user = p.get("user") or {}
         region, tier = parse_group(p.get("groupName"))
+        if p.get("tier") in (1, 2, 3, 4):   # since the 2026 Worlds BCP has a numeric `tier` (1 = A … 4 = D) and a plain region name
+            tier = "ABCD"[p["tier"] - 1]
         players.append({
             "id": p.get("id"), "user_id": p.get("userId"),
             "name": " ".join(((user.get("firstName") or "") + " " + (user.get("lastName") or "")).split()),
@@ -105,6 +108,15 @@ def normalize(raw):
             "published": bool(x.get("published", True)), "pod": x.get("podNum"),
         })
     pairings.sort(key=lambda p: (p["round"] or 0, p["table"] or 0))
+    # A player BCP left without a group (the organisers' spare, added to even out a group) takes the group of the
+    # first opponent he is paired with; the group BCP gives him later always wins.
+    by_id = {p["id"]: p for p in players}
+    for x in pairings:
+        for a, b in ((x["p1"], x["p2"]), (x["p2"], x["p1"])):
+            pa, pb = by_id.get(a), by_id.get(b)
+            if pa and pb and pa["group"] is None and pb["group"] is not None:
+                pa["group"] = pb["group"]
+                pa["region"] = pa["region"] or pb["region"]
     timers = {}
     for t in raw.get("timers") or []:
         d = t.get("data") or {}

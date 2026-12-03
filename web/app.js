@@ -10,6 +10,7 @@
     "jaws of itzl": "var(--c3)", "shadeborn": "#8e7cc3", "mollog's mob": "var(--c-gold)", "emberwatch": "var(--c5)",
     "ironsoul's condemnors": "#3ec1c9", "kurnoth's heralds": "#7bb661", "spiteclaw's swarm": "#b5651d",
     "zarbag's gitz": "#9bbf2a", "skittershank's clawpack": "#c48b9f", "gnarlspirit pack": "#6fa8dc", "grymwatch": "#d4a373" };
+  var TIER_NO = { A: 1, B: 2, C: 3, D: 4 };   // BCP shows the tiers as numbers (A = 1 … D = 4)
   var TIER = { A: "var(--c-gold)", B: "var(--c2)", C: "var(--c1)", D: "var(--c4)" };
   var REFRESH = 60000;
   var D = null, P = {}, tab = "now", openWb = null, openCountry = null, selPlayer = null;
@@ -204,9 +205,9 @@
     var aCls = "seat a" + (c.w === "a" ? " win" : c.w === "b" ? " lose" : ""), bCls = "seat b" + (c.w === "b" ? " win" : c.w === "a" ? " lose" : "");
     var st = c.done ? (c.score || (c.w === "d" ? "1:1" : "")) : t("playing");
     var sa = seed && seed[c.a] ? seed[c.a] + " " : "", sb = seed && seed[c.b] ? seed[c.b] + " " : "";
-    return '<div class="tcard' + (c.done ? "" : " playing") + (mark || "") + '">' +
+    return '<div class="tcard' + (c.done ? " done" : " playing") + (mark || "") + '">' +
       '<div class="' + aCls + '"><b>' + pn(c.a, sa + short(a.name)) + "</b><small>" + sw(a.wb, ";width:8px;height:8px;margin-right:4px") + esc(a.warband) + '</small><span class="pp">' + (pa == null ? "–" : pa + " %") + "</span></div>" +
-      '<div class="board"><span class="tno">' + esc(c.table) + '</span><span class="st">' + esc(st) + "</span></div>" +
+      '<div class="board"><span class="tno">' + esc(c.table) + '</span><span class="st">' + esc(st) + '</span><span class="gl" title="glory">' + (c.done && c.glory ? esc(c.glory) : "") + "</span></div>" +
       '<div class="' + bCls + '"><b>' + pn(c.b, sb + short(b.name)) + "</b><small>" + esc(b.warband) + sw(b.wb, ";width:8px;height:8px;margin:0 0 0 4px") + '</small><span class="pp">' + (pb == null ? "–" : pb + " %") + "</span></div>" +
       '<span class="split"><i class="a" style="flex:' + (pa == null ? 50 : pa) + '"></i><i class="b" style="flex:' + (pb == null ? 50 : pb) + '"></i></span>' +
       (c.hit === true ? icon(true, "tmark") : c.hit === false ? icon(false, "tmark") : "") + "</div>";
@@ -370,7 +371,7 @@
           var cls = "tr g4r" + (i % 2 ? " alt" : "") + (i === cut ? " cut" : "");
           return '<div class="' + cls + '"' + (i === cut ? ' data-cut="' + esc(t("cut_label", { n: cut })) + '"' : "") + '><span class="dim">' + (i + 1) +
             '</span><span class="pl"><b>' + pn(p.id) + "</b><small>" + sw(p.wb, ";width:8px;height:8px;margin-right:5px") + esc(p.warband) +
-            '</small></span><span class="tier" style="--tc:' + (TIER[p.tier] || "var(--muted)") + '">' + esc(p.tier || "") +
+            '</small></span><span class="tier" style="--tc:' + (TIER[p.tier] || "var(--muted)") + '">' + esc(TIER_NO[p.tier] || "") +
             '</span><span class="num">' + rec(p.gW, p.gD, p.gL) + '</span><span class="pct" style="background:color-mix(in srgb, var(--c1) ' +
             Math.round(p.pBracket * 60) + '%, transparent)">' + pct(p.pBracket) + "</span></div>";
         }).join("") + "</div>";
@@ -660,7 +661,7 @@
       rows.map(function (p, i) {
         var d = p.mPlayed ? p.actW - p.expW : null;
         return '<div class="tr plt click' + (i % 2 ? " alt" : "") + (selPlayer === p.id ? " sel" : "") + '" data-pid="' + esc(p.id) + '"><span class="dim">' + p.rank + '</span><span class="ell">' + esc(p.name) + cc(p) +
-          '</span><span class="ell">' + sw(p.wb) + esc(p.warband) + "</span><span>" + p.group + '<span class="tier" style="--tc:' + (TIER[p.tier] || "var(--muted)") + ';display:inline-block;margin-left:6px;width:20px">' + esc(p.tier || "") + "</span></span>" +
+          '</span><span class="ell">' + sw(p.wb) + esc(p.warband) + "</span><span>" + p.group + '<span class="tier" style="--tc:' + (TIER[p.tier] || "var(--muted)") + ';display:inline-block;margin-left:6px;width:20px">' + esc(TIER_NO[p.tier] || "") + "</span></span>" +
           '<span class="num">' + rec(p.W, p.D, p.L) + '</span><span class="num dim">' + (p.ow == null ? "–" : pct(p.ow)) + '</span><span class="num"><b>' + pct(bracket ? p.pTitle : p.pBracket, bracket ? 1 : 0) +
           '</b></span><span class="num ' + (d > 0 ? "good" : d < 0 ? "bad" : "dim") + '">' + (d == null ? "–" : sign(d, 1)) + "</span></div>";
       }).join("") + '</div></div><p class="note">' + esc(t("players_note")) + "</p>");
@@ -684,7 +685,7 @@
     }).join("");
     var bracket = isBracket();
     return panel(led(esc(t("detail")), esc(t("player_group", { g: p.group }))) +
-      '<div class="pname"><h2>' + esc(p.name) + "</h2>" + cc(p) + '<span class="tier" style="--tc:' + (TIER[p.tier] || "var(--muted)") + ';display:inline-block;width:22px">' + esc(p.tier || "") + "</span></div>" +
+      '<div class="pname"><h2>' + esc(p.name) + "</h2>" + cc(p) + '<span class="tier" style="--tc:' + (TIER[p.tier] || "var(--muted)") + ';display:inline-block;width:22px">' + esc(TIER_NO[p.tier] || "") + "</span></div>" +
       '<div class="psub"><span>' + sw(p.wb) + esc(p.warband) + "</span>" + (p.aliases.length ? "<span>" + esc(t("aliases", { a: p.aliases.join(", ") })) + "</span>" : "") +
       "<span>" + esc(p.sources.map(function (s) { return { bcp: "BCP", sg: "Shadeglass", ch: "ChampionsHub" }[s] || s; }).join(" · ")) + "</span>" + (p.team ? "<span>" + esc(p.team) + "</span>" : "") + "</div>" +
       '<div class="prof"><div><b>' + (p.rating || "–") + "</b><small>" + esc(t("p_rating")) + "</small></div>" +

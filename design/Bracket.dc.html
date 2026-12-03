@@ -99,7 +99,7 @@ a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
                 <div class="bslot">
                   <div class="{{m.fcls}}">
                     <div class="{{m.aCls}}" title="{{m.af}}"><b>{{m.a}}</b><small><i class="sw" style="background: {{m.awc}}; width: 8px; height: 8px; margin-right: 4px"></i>{{m.aw}}</small><span class="pp">{{m.paTxt}}</span></div>
-                    <div class="board"><span class="tno">{{m.t}}</span><span class="st">{{m.st}}</span></div>
+                    <div class="board"><span class="tno">{{m.t}}</span><span class="st">{{m.st}}</span><span class="gl" title="glory">{{m.gl}}</span></div>
                     <div class="{{m.bCls}}" title="{{m.bf}}"><b>{{m.b}}</b><small>{{m.bw}}<i class="sw" style="background: {{m.bwc}}; width: 8px; height: 8px; margin: 0 0 0 4px"></i></small><span class="pp">{{m.pbTxt}}</span></div>
                     <span class="split"><i class="a" style="flex: {{m.pa}}"></i><i class="b" style="flex: {{m.pb}}"></i></span>
                     <sc-if value="{{m.hit}}" hint-placeholder-val="{{ false }}"><svg class="tmark" viewBox="0 0 16 16" role="img" aria-label="predikce vyšla"><circle cx="8" cy="8" r="7" fill="var(--c1)"></circle><path d="M4.5 8.2 7 10.6 11.6 5.6" fill="none" stroke="#fff" stroke-width="2"></path></svg></sc-if>
@@ -128,7 +128,7 @@ a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
           <sc-for list="{{g.tables}}" as="m" hint-placeholder-count="8">
             <div class="{{m.cls}}">
               <div class="{{m.aCls}}" title="{{m.af}}"><b>{{m.a}}</b><small><i class="sw" style="background: {{m.awc}}; width: 8px; height: 8px; margin-right: 4px"></i>{{m.aw}}</small><span class="pp">{{m.paTxt}}</span></div>
-              <div class="board"><span class="tno">{{m.t}}</span><span class="st">{{m.st}}</span></div>
+              <div class="board"><span class="tno">{{m.t}}</span><span class="st">{{m.st}}</span><span class="gl" title="glory">{{m.gl}}</span></div>
               <div class="{{m.bCls}}" title="{{m.bf}}"><b>{{m.b}}</b><small>{{m.bw}}<i class="sw" style="background: {{m.bwc}}; width: 8px; height: 8px; margin: 0 0 0 4px"></i></small><span class="pp">{{m.pbTxt}}</span></div>
               <span class="split"><i class="a" style="flex: {{m.pa}}"></i><i class="b" style="flex: {{m.pb}}"></i></span>
               <sc-if value="{{m.hit}}" hint-placeholder-val="{{ false }}"><svg class="tmark" viewBox="0 0 16 16" role="img" aria-label="predikce vyšla"><circle cx="8" cy="8" r="7" fill="var(--c1)"></circle><path d="M4.5 8.2 7 10.6 11.6 5.6" fill="none" stroke="#fff" stroke-width="2"></path></svg></sc-if>
@@ -215,6 +215,8 @@ class Component extends DCLogic {
     const onQ = (e) => this.setState({ q: e.target.value });
     const short = (n) => { const p = n.split(' '); return p.length > 1 ? p.slice(1).join(' ') : n; };
     // a table card; seeds are shown before the name in the bracket
+    // sample glory points of a finished table (winner 30–41, loser 8–21), shown left:right like the game score
+    const gloryOf = (t, w) => { const n = typeof t === 'number' ? t : 7, win = 30 + (n * 5) % 12, lose = 8 + (n * 3) % 14; return w === 'a' ? win + ':' + lose : lose + ':' + win; };
     const card = (t, A, B, pa, w, score, seedA, seedB) => {
       const done = !!w;
       const hit = done && ((w === 'a') === (pa >= 50));
@@ -222,7 +224,7 @@ class Component extends DCLogic {
       return {
         t: t, a: nm(A, seedA), af: A[0], aw: A[1], awc: wc(A[1]), b: nm(B, seedB), bf: B[0], bw: B[1], bwc: wc(B[1]),
         pa: pa, pb: 100 - pa, paTxt: pa + ' %', pbTxt: (100 - pa) + ' %',
-        st: done ? score : 'hraje se', cls: 'tcard' + (done ? '' : ' playing'), done: done,
+        st: done ? score : 'hraje se', gl: done ? gloryOf(t, w) : '', cls: 'tcard' + (done ? ' done' : ' playing'), done: done,
         aCls: 'seat a' + (w === 'a' ? ' win' : (w === 'b' ? ' lose' : '')),
         bCls: 'seat b' + (w === 'b' ? ' win' : (w === 'a' ? ' lose' : '')),
         hit: hit, miss: done && !hit

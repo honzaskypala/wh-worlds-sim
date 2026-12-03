@@ -76,7 +76,7 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
 ## Groups (Thu–Fri)
 
 - Four group panels side by side (2 × 2 on iPad / narrower windows, stacked on phones), like the Discord image.
-- Row: rank, player (name + warband with a colour swatch below), tier badge (A gold, B blue, C green, D purple),
+- Row: rank, player (name + warband with a colour swatch below), tier badge (shown as BCP numbers: 1 = A gold, 2 = B blue, 3 = C green, 4 = D purple),
   W–D–L, chance to advance (green background stronger with the chance). Dashed line after 8th ("top 8 → pavouk").
 - Under the LED title of each group: average strength, wins needed to advance, "group of death".
 

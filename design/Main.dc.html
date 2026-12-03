@@ -76,7 +76,7 @@ a { color: #3ee6f2; } a:hover { color: #9ff4fa; }
           <sc-for list="{{g.tables}}" as="m" hint-placeholder-count="11">
             <div class="{{m.cls}}">
               <div class="{{m.aCls}}" title="{{m.af}}"><b>{{m.a}}</b><small><i class="sw" style="background: {{m.awc}}; width: 8px; height: 8px; margin-right: 4px"></i>{{m.aw}}</small><span class="pp">{{m.pa}} %</span></div>
-              <div class="board"><span class="tno">{{m.t}}</span><span class="st">{{m.st}}</span></div>
+              <div class="board"><span class="tno">{{m.t}}</span><span class="st">{{m.st}}</span><span class="gl" title="glory">{{m.gl}}</span></div>
               <div class="{{m.bCls}}" title="{{m.bf}}"><b>{{m.b}}</b><small>{{m.bw}}<i class="sw" style="background: {{m.bwc}}; width: 8px; height: 8px; margin: 0 0 0 4px"></i></small><span class="pp">{{m.pb}} %</span></div>
               <span class="split"><i class="a" style="flex: {{m.pa}}"></i><i class="b" style="flex: {{m.pb}}"></i></span>
               <sc-if value="{{m.hit}}" hint-placeholder-val="{{ false }}"><svg class="tmark" viewBox="0 0 16 16" role="img" aria-label="predikce vyšla"><circle cx="8" cy="8" r="7" fill="var(--c1)"></circle><path d="M4.5 8.2 7 10.6 11.6 5.6" fill="none" stroke="#fff" stroke-width="2"></path></svg></sc-if>
@@ -215,13 +215,15 @@ class Component extends DCLogic {
     const plural = (n) => n + (n === 1 ? ' stůl' : n >= 2 && n <= 4 ? ' stoly' : ' stolů');
     const onQ = (e) => this.setState({ q: e.target.value });
     const short = (n) => { const p = n.split(' '); return p.length > 1 ? p.slice(1).join(' ') : n; };
+    // sample glory points of a finished table (winner 30–41, loser 8–21), shown left:right like the game score
+    const gloryOf = (t, w) => { const win = 30 + (t * 5) % 12, lose = 8 + (t * 3) % 14; return w === 'a' ? win + ':' + lose : lose + ':' + win; };
     const card = (t, a, aw, pa, b, bw, w, score) => {
       if (past && !w) { w = pa >= 50 ? 'a' : 'b'; score = '2:1'; }
       const done = !!w;
       const hit = done && ((w === 'a') === (pa >= 50));
       return {
         t: t, a: short(a), af: a, aw: aw, awc: wc(aw), pa: pa, b: short(b), bf: b, bw: bw, bwc: wc(bw), pb: 100 - pa,
-        st: done ? score : 'hraje se', cls: 'tcard' + (done ? '' : ' playing'), done: done,
+        st: done ? score : 'hraje se', gl: done ? gloryOf(t, w) : '', cls: 'tcard' + (done ? ' done' : ' playing'), done: done,
         aCls: 'seat a' + (w === 'a' ? ' win' : (w === 'b' ? ' lose' : '')),
         bCls: 'seat b' + (w === 'b' ? ' win' : (w === 'a' ? ' lose' : '')),
         hit: hit, miss: done && !hit

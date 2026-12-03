@@ -33,7 +33,7 @@ The live round timer is on BCP: `GET /v1/events/{id}/timer?round=N` (see `data-s
   confirmed by the bracket: top **8** of each group (32 / number of groups).
 - Players can be **moved to another group**, even just before the start – always take the group from BCP.
 - R1 is tier-seeded inside the group: A vs D, B vs C (tiers from Warhammer Global Rankings; BCP
-  `groupName` = "Region : Tier X"). Later rounds: same record, then random within the win path.
+  `groupName` = "Region : Tier X"; since the final 2026 setup a plain region + numeric `tier` 1–4 = A–D, `groupID` = group, checked 2026-12-03). Later rounds: same record, then random within the win path.
   BCP avoids same-country pairings and rematches where possible.
 - Ties at the cutoff: Opponent Win %, then Victory Points (glory), then head-to-head, then random.
 - Draws are possible in the Group Stage.

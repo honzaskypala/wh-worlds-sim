@@ -12,7 +12,7 @@
     `flags` (2026: `hideLists`, `hidePlacings`, `hidePlayerCount` = true).
   - `GET /v1/events/{id}/players[?placings=true]` – `active[]`: `id` (event player id = `player1Id`/`player2Id`
     in pairings), `userId`, `user` {firstName, lastName}, `groupID` (= group 1–4), `groupName`
-    ("Region : Tier X"), `team`, `dropped`, `checkedIn`; with placings also `placing`, `metrics`, `games`,
+    ("Region : Tier X" in 2025; 2026 final: plain region plus numeric `tier` 1–4 = A–D, `extendedGroupName` "Group 02: Northern Europe"), `team`, `dropped`, `checkedIn`; with placings also `placing`, `metrics`, `games`,
     `pod_games`, `podNum`. The `deleted[]` list holds only ids and timestamps.
   - `GET /v1/pairings?eventId=…&pairingType=Pairing&limit=500&expand[]=player1&expand[]=player2` →
     `{data, nextKey}`: `round`, `table`, `player1Id`, `player2Id`, `podNum`, `isDone`, `published`, `metaData`
