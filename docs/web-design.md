@@ -40,7 +40,8 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
   from a BCP timer (rulespack only: cyan); **yellow** = last 10 minutes of a round (BCP or rulespack); **red** =
   "přesčas" / "overtime" counting up (+mm:ss) after the end for at least 15 minutes, longer while some table of the
   round is unfinished (user, 2026-12-03), only then the countdown to the next round; until the end the clock counts
-  down to the end even if all tables are finished; **blinking magenta** = paused by the TO (BCP).
+  down to the end even if all tables are finished. Once the next round is paired, the clock moves to it at once, even
+  within those 15 minutes (user, 2026-12-03); **blinking magenta** = paused by the TO (BCP).
 - Round clock: the countdown exactly in the middle (label left, round segments right); stacked on phones.
 5. **Hráči** (**approved**; the whole design approved 2026-12-01): left a table of all players (search, group filter, sortable: overall place, player + country,
    warband, group + tier, W–D–L, OW %, chance to advance / title, ± vs expectation); right the selected player's
