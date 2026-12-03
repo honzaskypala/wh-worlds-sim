@@ -36,6 +36,8 @@ The live round timer is on BCP: `GET /v1/events/{id}/timer?round=N` (see `data-s
   `groupName` = "Region : Tier X"; since the final 2026 setup a plain region + numeric `tier` 1–4 = A–D, `groupID` = group, checked 2026-12-03). Later rounds: same record, then random within the win path.
   BCP avoids same-country pairings and rematches where possible.
 - Ties at the cutoff: Opponent Win %, then Victory Points (glory), then head-to-head, then random.
+- BCP event settings (checked 2026-12-03): TP → Oppt. Game Win % (each opponent at least 33 %) → Glory Points → random.
+  The page orders groups the same way (plus games played during a round; the prediction instead of random).
 - Draws are possible in the Group Stage.
 
 ## Championship Bracket (32)

@@ -19,6 +19,7 @@ from wuw.eventname import short_name
 from wuw.sim import wcp
 
 WEB = os.path.join(common.ROOT, "web")
+OW_FLOOR = 0.33   # BCP counts an opponent's win % at least this high
 GROUP_ROUNDS = 6
 # rulespack schedule, local time in Barcelona (CET, UTC+1): round → (start, end)
 SCHEDULE = {
@@ -38,11 +39,16 @@ def r1(x, d=3):
 def standings(state):
     """Per player: W/D/L, TP, opponents, results by round (group stage and whole event)."""
     pid = {p["id"] for p in state["players"]}
-    st = {i: {"W": 0, "D": 0, "L": 0, "tp": 0, "gW": 0, "gD": 0, "gL": 0, "gtp": 0, "opp": [], "bye": 0} for i in pid}
+    st = {i: {"W": 0, "D": 0, "L": 0, "tp": 0, "gW": 0, "gD": 0, "gL": 0, "gtp": 0, "opp": [], "bye": 0, "glory": 0, "gglory": 0} for i in pid}
     for x in state["pairings"]:
         if not x["done"] or x["r1"] is None or x["p1"] not in pid:
             continue
         g = x["round"] <= GROUP_ROUNDS
+        for side, gp in ((x["p1"], x.get("gp1")), (x["p2"], x.get("gp2"))):     # glory points, the second tiebreaker
+            if side in pid and gp:
+                st[side]["glory"] += gp
+                if g:
+                    st[side]["gglory"] += gp
         if x["p2"] not in pid:                                 # bye = win
             for k in ("W", "gW") if g else ("W",):
                 st[x["p1"]][k] += 1
@@ -65,7 +71,7 @@ def standings(state):
         for o in s["opp"]:
             so = st[o]
             n = so["W"] + so["D"] + so["L"] - so["bye"]
-            vals.append((so["W"] - so["bye"] + so["D"] / 2) / n if n > 0 else 0)
+            vals.append(max(OW_FLOOR, (so["W"] - so["bye"] + so["D"] / 2) / n if n > 0 else 0))   # BCP: min. 33 %
         s["ow"] = sum(vals) / len(vals) if vals else None
     return st
 
@@ -269,17 +275,17 @@ def build(event_id, state_path=None, out_dir=None):
             "sources": sorted({k.split(":")[0] for k in idn.get("keys") or []}), "dropped": bool(p.get("dropped")),
             "rating": pp.get("rating"), "skill": pp.get("skill"), "nRes": pp.get("n_results"),
             "W": s["W"], "D": s["D"], "L": s["L"], "tp": s["tp"], "gW": s["gW"], "gD": s["gD"], "gL": s["gL"],
-            "gtp": s["gtp"], "ow": r1(s["ow"]),
+            "gtp": s["gtp"], "ow": r1(s["ow"]), "glory": s["glory"], "gglory": s["gglory"],
             "pBracket": r1(pp.get("p_bracket", 0)), "pTitle": r1(pp.get("p_title", 0), 4), "pFinal": r1(pp.get("p_final", 0)),
             "pTop4": r1(pp.get("p_top4", 0)), "pTop10": r1(pp.get("p_top10", 0)), "expPlace": r1(pp.get("exp_place", 0), 1),
             "expWins": r1(pp.get("exp_group_wins", 0), 2), "expWcp": r1(pp.get("exp_wcp", 0), 2),
             "fieldWr": r1(pp.get("exp_wr_field", 0.5)), "placing": p.get("placing"),
         }
-    # group places: by group TP, then games played (during a round a player who has not played yet has not lost anything,
+    # group places: BCP's tiebreakers (TP, opponents' win %, glory; the prediction instead of BCP's random), with games played (during a round a player who has not played yet has not lost anything,
     # and OW % of a single loss is meaningless: a loser must not jump above players still to play), OW %, prediction
     for g in {p["group"] for p in players.values()}:
         mem = sorted((p for p in players.values() if p["group"] == g),
-                     key=lambda p: (-p["gtp"], p["W"] + p["D"] + p["L"], -(p["ow"] or 0), -p["pBracket"]))
+                     key=lambda p: (-p["gtp"], p["W"] + p["D"] + p["L"], -(p["ow"] or 0), -p["gglory"], -p["pBracket"]))
         for k, p in enumerate(mem):
             p["gPlace"] = k + 1
     cards = [table_card(x, players, frozen) for x in state["pairings"] if x["p1"] in players]

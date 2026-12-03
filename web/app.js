@@ -231,7 +231,7 @@
 
   // ---------- table cards ----------
   function seeds() {
-    var champ = D.champ.slice().sort(function (a, b) { var x = P[a], y = P[b]; return (y.gtp - x.gtp) || ((y.ow || 0) - (x.ow || 0)); });
+    var champ = D.champ.slice().sort(function (a, b) { var x = P[a], y = P[b]; return (y.gtp - x.gtp) || ((y.ow || 0) - (x.ow || 0)) || (y.gglory - x.gglory); });
     var s = {};
     champ.forEach(function (id, i) { s[id] = i + 1; });
     return s;
@@ -700,7 +700,7 @@
   // ---------- tab: players ----------
   function playerRows() {
     var bracket = isBracket();
-    var rows = D.players.slice().sort(function (a, b) { return (b.tp - a.tp) || ((b.ow || 0) - (a.ow || 0)) || (a.expPlace - b.expPlace); });
+    var rows = D.players.slice().sort(function (a, b) { return (b.tp - a.tp) || ((b.ow || 0) - (a.ow || 0)) || (b.glory - a.glory) || (a.expPlace - b.expPlace); });
     rows.forEach(function (p, i) { p.rank = i + 1; });
     var q = search.trim().toLowerCase();
     if (q) rows = rows.filter(function (p) { return (p.name + " " + p.warband + " " + (p.country || "") + " " + countryName(p.country || "") + " " + p.aliases.join(" ") + " " + (p.hidden || []).join(" ")).toLowerCase().indexOf(q) >= 0; });
