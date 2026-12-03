@@ -242,6 +242,15 @@
     champ.forEach(function (id, i) { s[id] = i + 1; });
     return s;
   }
+  // tables the visitor marked by clicking them (by pairing id, remembered in this browser)
+  var MARK_KEY = "wuw2026.markedTables", marked = {};
+  try { marked = JSON.parse(localStorage.getItem(MARK_KEY) || "{}") || {}; } catch (e) { marked = {}; }
+  function toggleMark(card) {
+    var id = card.getAttribute("data-card");
+    if (marked[id]) delete marked[id]; else marked[id] = 1;
+    card.classList.toggle("marked", !!marked[id]);
+    try { localStorage.setItem(MARK_KEY, JSON.stringify(marked)); } catch (e) { /* storage blocked: only for this visit */ }
+  }
   function cardHtml(c, seed, mark) {
     var a = P[c.a], b = c.b ? P[c.b] : null;
     if (!a || !b) return "";
@@ -249,7 +258,7 @@
     var aCls = "seat a" + (c.w === "a" ? " win" : c.w === "b" ? " lose" : ""), bCls = "seat b" + (c.w === "b" ? " win" : c.w === "a" ? " lose" : "");
     var st = c.done ? (c.score || (c.w === "d" ? "1:1" : "")) : t("playing");
     var sa = seed && seed[c.a] ? seed[c.a] + " " : "", sb = seed && seed[c.b] ? seed[c.b] + " " : "";
-    return '<div class="tcard' + (c.done ? " done" : " playing") + (mark || "") + '">' +
+    return '<div class="tcard' + (c.done ? " done" : " playing") + (marked[c.id] ? " marked" : "") + (mark || "") + '" data-card="' + esc(c.id) + '">' +
       '<div class="' + aCls + '"><b>' + pn(c.a, sa + short(a.name)) + "</b><small>" + sw(a.wb, ";width:8px;height:8px;margin-right:4px") + '<span class="wbn">' + esc(a.warband) + "</span></small>" + '<span class="pp">' + (pa == null ? "–" : pa + " %") + "</span></div>" +
       '<div class="board"><span class="tno">' + esc(c.table) + '</span><span class="st">' + esc(st) + '</span><span class="gl" title="glory">' + (c.done && c.glory ? esc(c.glory) : "") + "</span></div>" +
       '<div class="' + bCls + '"><b>' + pn(c.b, sb + short(b.name)) + "</b><small>" + '<span class="wbn">' + esc(b.warband) + "</span>" + sw(b.wb, ";width:8px;height:8px;margin:0 0 0 4px") + "</small>" + '<span class="pp">' + (pb == null ? "–" : pb + " %") + "</span></div>" +
@@ -797,6 +806,8 @@
       render();
       return;
     }
+    var card = ev.target.closest("[data-card]");
+    if (card && !ev.target.closest("a")) { toggleMark(card); return; }
     var el = ev.target.closest("[data-wb],[data-country],[data-sort],[data-grp],[data-pid],[data-goto]");
     if (!el) return;
     if (el.hasAttribute("data-wb")) { openWb = openWb === el.getAttribute("data-wb") ? null : el.getAttribute("data-wb"); render(); }

@@ -470,3 +470,8 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
 
 /* more air between the countdown and the round indicators (they get narrower, the countdown stays centred) */
 @media (min-width: 901px) { .clock .rounds { margin-left: clamp(16px, 3.5vw, 56px); } }
+
+/* tables marked by the visitor; after .qhit so that the mark wins */
+.tcard[data-card] { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.tcard.marked { border-color: var(--c-gold); box-shadow: 0 0 0 2px var(--c-gold);
+  background: color-mix(in srgb, var(--c-gold) 16%, var(--panel)); }

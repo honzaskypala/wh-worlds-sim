@@ -110,6 +110,10 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
   bracket round (round 8; not shown in the 1st), `<` goes back to it, "World Bracket" from the 1st bracket round;
   `>` stops at the round being played. The round number is in the panel title.
 - Inspired by the old Deckers site (gone since ~2022), drawn in our LED style.
+- Marking tables (user, 2026-12-03): a click / tap anywhere on a table card except a player name marks it (gold frame
+  and tint), a second one unmarks it; any number of tables, bracket cards included. The mark belongs to the pairing
+  (not to the table number or the players, so a new round starts unmarked) and is remembered per browser
+  (localStorage).
 
 ## Analytics
 
