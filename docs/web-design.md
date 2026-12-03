@@ -120,3 +120,8 @@ in the uploaded build (default output folder), not in test builds with `--out` (
 When the big round clock scrolls under the sticky header (Now tab only), a small box beside the tabs shows the round number, the same
 time (same colours) and finished / all tables of the round. It never makes the
 header taller and is left out when it does not fit (phones, narrow windows such as iPad mini portrait).
+
+## Chance to qualify from the group
+
+100 % / 0 % are shown only when the place is mathematically certain (`clinch` in data.json: group TP only, ties count
+against the player; after the bracket is drawn, the real field). Otherwise 99–100 % is shown as 99 % and below 0.5 % as "<1 %".

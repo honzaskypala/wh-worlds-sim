@@ -25,6 +25,12 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function nf(x, d) { return Number(x).toLocaleString(L.locale, { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
   function pct(x, d) { return x == null ? "–" : nf(100 * x, d || 0) + (lang === "cs" ? " %" : "%"); }
+  // chance to qualify from the group: 100 % / 0 % only when certain (p.clinch), otherwise capped at 99 % and "<1 %"
+  function advPct(p) {
+    if (p.clinch) return pct(p.clinch === "in" ? 1 : 0);
+    if (p.pBracket < 0.005) return "&lt;" + pct(0.01);
+    return pct(Math.min(p.pBracket, 0.99));
+  }
   function plural(n, forms) { return (n === 1 ? forms[0] : (n >= 2 && n <= 4 && lang === "cs" ? forms[1] : forms[2])).replace("{n}", nf(n)); }
   function wbColor(k) { return WB_COLOR[k] || "#6b6b72"; }
   function sw(k, extra) { return '<i class="sw" style="background:' + wbColor(k) + (extra || "") + '"></i>'; }
@@ -405,7 +411,7 @@
             '</span><span class="pl"><b>' + pn(p.id) + "</b><small>" + sw(p.wb, ";width:8px;height:8px;margin-right:5px") + esc(p.warband) +
             '</small></span><span class="tier" style="--tc:' + (TIER[p.tier] || "var(--muted)") + '">' + esc(TIER_NO[p.tier] || "") +
             '</span><span class="num">' + rec(p.gW, p.gD, p.gL) + '</span><span class="pct" style="background:color-mix(in srgb, var(--c1) ' +
-            Math.round(p.pBracket * 60) + '%, transparent)">' + pct(p.pBracket) + "</span></div>";
+            Math.round(p.pBracket * 60) + '%, transparent)">' + advPct(p) + "</span></div>";
         }).join("") + "</div>";
     }).join("");
     return '<section class="g4" aria-label="groups">' + html + '</section><p class="note" style="margin:0 0 18px">' +
@@ -519,7 +525,7 @@
       '</span><span class="num">' + esc(t("col_title")) + '</span><span class="num">' + esc(t("col_top4")) + '</span><span class="num">' + esc(bracket ? t("col_place") : t("col_bracket")) + "</span></div>" +
       rows.map(function (p, i) {
         return '<div class="tr tt' + (i % 2 ? " alt" : "") + '"><span class="dim">' + (i + 1) + '</span><span class="ell">' + pn(p.id) + cc(p) + '</span><span class="ell">' + sw(p.wb) + esc(p.warband) +
-          '</span><span class="num"><b>' + pct(p.pTitle, 1) + '</b></span><span class="num">' + pct(p.pTop4) + '</span><span class="num dim">' + (bracket ? nf(p.expPlace, 1) : pct(p.pBracket)) + "</span></div>";
+          '</span><span class="num"><b>' + pct(p.pTitle, 1) + '</b></span><span class="num">' + pct(p.pTop4) + '</span><span class="num dim">' + (bracket ? nf(p.expPlace, 1) : advPct(p)) + "</span></div>";
       }).join("") + "</div></div>";
   }
   function wrOf(x) { return x.wr != null ? x.wr : null; }
@@ -578,7 +584,7 @@
           '</b></span><span class="num dim">' + pct(w.exp) + '</span><span class="num ' + (d > 0 ? "good" : d < 0 ? "bad" : "dim") + '">' + (d == null ? "–" : sign(d)) + '</span><span class="num dim">' + nf(w.adv, 1) +
           '</span><span class="ell">' + (best && w.W + w.D + w.L ? pn(best.id) + " " + rec(best.W, best.D, best.L) : "–") + "</span></div>";
         if (open) row += '<div class="sub-rows">' + D.players.filter(function (p) { return p.wb === w.key; }).sort(function (a, b) { return b.tp - a.tp || (b.ow || 0) - (a.ow || 0) || b.pBracket - a.pBracket; }).map(function (p) {
-          return '<div class="srow"><b>' + pn(p.id) + cc(p) + "</b><span>" + esc(t("player_group", { g: p.group })) + "</span><span>" + rec(p.W, p.D, p.L) + "</span><span>" + pct(isBracket() ? p.pTitle : p.pBracket, isBracket() ? 1 : 0) + "</span><span>" + (p.rating || "") + "</span></div>";
+          return '<div class="srow"><b>' + pn(p.id) + cc(p) + "</b><span>" + esc(t("player_group", { g: p.group })) + "</span><span>" + rec(p.W, p.D, p.L) + "</span><span>" + (isBracket() ? pct(p.pTitle, 1) : advPct(p)) + "</span><span>" + (p.rating || "") + "</span></div>";
         }).join("") + "</div>";
         return row;
       }).join("") + '</div></div><p class="note">' + esc(t("wb_note")) + "</p>", ' style="margin-bottom:18px"');
@@ -716,7 +722,7 @@
         var d = p.mPlayed ? p.actW - p.expW : null;
         return '<div class="tr plt click' + (i % 2 ? " alt" : "") + (selPlayer === p.id ? " sel" : "") + '" data-pid="' + esc(p.id) + '"><span class="dim">' + p.rank + '</span><span class="ell">' + esc(p.name) + cc(p) +
           '</span><span class="ell">' + sw(p.wb) + esc(p.warband) + "</span><span>" + p.group + '<span class="tier" style="--tc:' + (TIER[p.tier] || "var(--muted)") + ';display:inline-block;margin-left:6px;width:20px">' + esc(TIER_NO[p.tier] || "") + "</span></span>" +
-          '<span class="num">' + rec(p.W, p.D, p.L) + '</span><span class="num dim">' + (p.ow == null ? "–" : pct(p.ow)) + '</span><span class="num"><b>' + pct(bracket ? p.pTitle : p.pBracket, bracket ? 1 : 0) +
+          '<span class="num">' + rec(p.W, p.D, p.L) + '</span><span class="num dim">' + (p.ow == null ? "–" : pct(p.ow)) + '</span><span class="num"><b>' + (bracket ? pct(p.pTitle, 1) : advPct(p)) +
           '</b></span><span class="num ' + (d > 0 ? "good" : d < 0 ? "bad" : "dim") + '">' + (d == null ? "–" : sign(d, 1)) + "</span></div>";
       }).join("") + '</div></div><p class="note">' + esc(t("players_note")) + "</p>");
     return tilesHtml() + '<div class="grid g-ov1">' + table + detailHtml() + "</div>";
@@ -745,7 +751,7 @@
       '<div class="prof"><div><b>' + (p.rating || "–") + "</b><small>" + esc(t("p_rating")) + "</small></div>" +
       "<div><b>" + (pr.events || 0) + "</b><small>" + esc(t("p_events", { wr: pct(pr.wr) })) + "</small></div>" +
       "<div><b>" + (pr.eventsW || 0) + "</b><small>" + esc(t("p_eventsw", { wb: p.warband, wr: pct(pr.wrW) })) + "</small></div>" +
-      "<div><b>" + pct(p.pBracket) + "</b><small>" + esc(t("p_adv")) + "</small></div>" +
+      "<div><b>" + advPct(p) + "</b><small>" + esc(t("p_adv")) + "</small></div>" +
       "<div><b>" + pct(p.pTitle, 1) + "</b><small>" + esc(t("p_title")) + "</small></div>" +
       '<div><b class="' + (d > 0 ? "good" : d < 0 ? "bad" : "") + '">' + (d == null ? "–" : sign(d, 1)) + "</b><small>" + esc(t("p_perf")) + "</small></div></div>" +
       "<h3>" + esc(t("matches")) + "</h3>" + (matches ? '<div class="tbl" style="margin-bottom:14px"><div class="tr head mt"><span>' + esc(t("col_round")) + "</span><span>" + esc(t("col_opp")) + "</span><span>" + esc(t("col_wb")) +

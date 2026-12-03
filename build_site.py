@@ -70,6 +70,22 @@ def standings(state):
     return st
 
 
+def clinch(p, everybody, cut, champ):
+    """"in" / "out" when the place in the Championship Bracket is certain, else None. Before the bracket only sufficient
+    conditions on tournament points are used (ties count against the player), so it errs towards "not yet certain"."""
+    if champ:
+        return "in" if p["id"] in champ else "out"
+    if p["dropped"]:
+        return "out"
+    others = [q for q in everybody if q["group"] == p["group"] and q["id"] != p["id"] and not q["dropped"]]
+    best = lambda q: q["gtp"] + 3 * max(0, GROUP_ROUNDS - q["gW"] - q["gD"] - q["gL"])
+    if sum(best(q) >= p["gtp"] for q in others) < cut:
+        return "in"
+    if sum(q["gtp"] > best(p) for q in others) >= cut:
+        return "out"
+    return None
+
+
 def current_round(state):
     rounds = sorted({x["round"] for x in state["pairings"] if x["round"]})
     if not rounds:
@@ -269,6 +285,9 @@ def build(event_id, state_path=None, out_dir=None):
     cards = [table_card(x, players, frozen) for x in state["pairings"] if x["p1"] in players]
     cur = current_round(state)
     champ = {c[s] for c in cards if c["round"] > GROUP_ROUNDS and c["pod"] == 1 for s in ("a", "b") if c[s]}
+    # mathematically certain qualification / elimination (the page shows 100 % / 0 % only then)
+    for p in players.values():
+        p["clinch"] = clinch(p, players.values(), pred.get("cut_per_group") or 8, champ)
     bracket_rounds = max(1, (state["event"]["rounds"] or 11) - GROUP_ROUNDS)
     # performance vs expectation: actual wins − sum of the frozen chances of the played matches
     for p in players.values():
