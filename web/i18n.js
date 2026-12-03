@@ -37,7 +37,7 @@ window.I18N = {
     // stats
     tile_round: "Kolo", tile_fav: "Favorit na titul", tile_acc: "Přesnost predikce", tile_wb: "Nejlepší warbanda", tile_country: "Nejlepší země",
     tile_death: "Skupina smrti", acc_sub: "{h} z {n} zápasů · Brier {b}", acc_none: "zatím žádné výsledky", wb_sub: "{name} · {n} hráčů",
-    country_sub: "{name} · body WCP (top 5)", death_sub: "Ø rating {avg}", round_sub_played: "Odehráno {d} / {n}", round_sub_pre: "před startem",
+    country_sub: "{name} · body WCP (top 5)", death_sub: "Ø rating {avg}", round_sub_g: "Fáze: skupiny", round_sub_b: "Fáze: pavouk", round_sub_pre: "před startem",
     odds: "Šance na titul v čase", odds_top: "top 6", odds_note: "Šedá plocha = kola, která se ještě nehrála. S = skupiny, P = pavouk.",
     top10: "Předpověď · top 10", top10_note: "Šance ze simulace zbytku turnaje. Pavouk = šance na Championship Bracket.",
     col_player: "Hráč", col_wb: "Warbanda", col_title: "Titul", col_top4: "Top 4", col_bracket: "Pavouk", col_place: "Ø místo",
@@ -102,7 +102,7 @@ window.I18N = {
     world_sub: ["4–5 group-stage wins", "3 group-stage wins", "0–2 group-stage wins"], champ_sub: "Championship Bracket",
     tile_round: "Round", tile_fav: "Title favourite", tile_acc: "Prediction accuracy", tile_wb: "Best warband", tile_country: "Best country",
     tile_death: "Group of death", acc_sub: "{h} of {n} matches · Brier {b}", acc_none: "no results yet", wb_sub: "{name} · {n} players",
-    country_sub: "{name} · WCP (top 5)", death_sub: "avg rating {avg}", round_sub_played: "Played {d} / {n}", round_sub_pre: "before the start",
+    country_sub: "{name} · WCP (top 5)", death_sub: "avg rating {avg}", round_sub_g: "Phase: groups", round_sub_b: "Phase: bracket", round_sub_pre: "before the start",
     odds: "Title odds over time", odds_top: "top 6", odds_note: "Grey area = rounds not played yet. G = groups, B = bracket.",
     top10: "Prediction · top 10", top10_note: "Chances from simulating the rest of the event. Bracket = chance to make the Championship Bracket.",
     col_player: "Player", col_wb: "Warband", col_title: "Title", col_top4: "Top 4", col_bracket: "Bracket", col_place: "Avg place",
