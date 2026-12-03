@@ -56,6 +56,14 @@ def _int(v):
         return None
 
 
+def _first_int(*vals):
+    for v in vals:
+        n = _int(v)
+        if n is not None:
+            return n
+    return None
+
+
 def parse_group(group_name):
     """"Southern Europe : Tier A" → ("Southern Europe", "A"); 2025 had only a country ("Poland"). Worlds 2026 uses a plain
     region plus a numeric `tier` field (see normalize), which wins."""
@@ -102,7 +110,8 @@ def normalize(raw):
             "id": x.get("id"), "round": x.get("round"), "table": x.get("table"),
             "p1": x.get("player1Id"), "p2": x.get("player2Id"),
             "r1": r1, "r2": r2,                                        # 2 win, 1 draw, 0 loss
-            "g1": _int(m.get("in-p1-numberOfWins")), "g2": _int(m.get("in-p2-numberOfWins")),   # games of the Bo3
+            "g1": _first_int(m.get("in-p1-numberOfWins"), m.get("p2-numberOfLosses")),             # games of the Bo3; BCP leaves
+            "g2": _first_int(m.get("in-p2-numberOfWins"), m.get("p1-numberOfLosses")),             # a 0 empty, so the other's losses count
             "gp1": _int(m.get("p1-gamePoints")), "gp2": _int(m.get("p2-gamePoints")),           # glory
             "done": bool(x.get("isDone")) or (r1 is not None and r2 is not None),
             "published": bool(x.get("published", True)), "pod": x.get("podNum"),

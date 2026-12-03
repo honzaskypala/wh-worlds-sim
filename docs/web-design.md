@@ -38,8 +38,9 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
   for a round without a timer; the BCP-clock project reads only the current round), `data.json` has `timers`.
 - Round clock colours (user, 2026-12-02, after the BCP-clock display): default cyan; **green** = countdown to a start
   from a BCP timer (rulespack only: cyan); **yellow** = last 10 minutes of a round (BCP or rulespack); **red** =
-  "přesčas" / "overtime" counting up (+mm:ss) for 15 minutes after the end, only then the countdown to the next
-  round (a round whose tables are all finished moves on at once); **blinking magenta** = paused by the TO (BCP).
+  "přesčas" / "overtime" counting up (+mm:ss) after the end for at least 15 minutes, longer while some table of the
+  round is unfinished (user, 2026-12-03), only then the countdown to the next round; until the end the clock counts
+  down to the end even if all tables are finished; **blinking magenta** = paused by the TO (BCP).
 - Round clock: the countdown exactly in the middle (label left, round segments right); stacked on phones.
 5. **Hráči** (**approved**; the whole design approved 2026-12-01): left a table of all players (search, group filter, sortable: overall place, player + country,
    warband, group + tier, W–D–L, OW %, chance to advance / title, ± vs expectation); right the selected player's
@@ -113,3 +114,9 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
 
 Google Analytics 4 (the same measurement ID as Tourney-stats, `GA_ID` in `build_site.py`) is added to `index.html` only
 in the uploaded build (default output folder), not in test builds with `--out` (user, 2026-12-02). No custom events.
+
+## Compact clock in the header
+
+When the big round clock scrolls under the sticky header (Now tab only), a small box beside the tabs shows the round number, the same
+time (same colours) and finished / all tables of the round. It never makes the
+header taller and is left out when it does not fit (phones, narrow windows such as iPad mini portrait).

@@ -28,7 +28,13 @@
   function plural(n, forms) { return (n === 1 ? forms[0] : (n >= 2 && n <= 4 && lang === "cs" ? forms[1] : forms[2])).replace("{n}", nf(n)); }
   function wbColor(k) { return WB_COLOR[k] || "#6b6b72"; }
   function sw(k, extra) { return '<i class="sw" style="background:' + wbColor(k) + (extra || "") + '"></i>'; }
-  function short(name) { var p = String(name).split(" "); return p.length > 1 ? p.slice(1).join(" ") : name; }
+  // surname for the card; a "surname" that is only digits or only two capitals ("PincelFalso 123", "Alejandro SH") is part
+  // of a nickname, so the first part is shown instead; a one-letter surname keeps the whole name
+  function short(name) {
+    var p = String(name).split(" "), last = p.slice(1).join(" ");
+    if (p.length > 1 && /^[A-Za-z]\.?$/.test(last)) return name;   // a one-letter surname ("Isaac C") is shown with the first name
+    return p.length > 1 && !/^(\d+|[A-Z]{2})$/.test(last) ? last : p[0];
+  }
   function pn(id, label) { var p = P[id]; return p ? '<a class="pn" href="#players/' + esc(id) + '" title="' + esc(p.name) + '">' + esc(label || p.name) + "</a>" : ""; }
   function cc(p) { return p.country ? '<span class="cc">' + esc(p.country) + "</span>" : ""; }
   function rec(w, d, l) { return w + "–" + d + "–" + l; }
@@ -106,6 +112,7 @@
     bw = document.getElementById("bwrap");
     if (bw && bscroll != null && bracketCentered) bw.scrollLeft = bscroll;
     if (tab === "now") { tick(); centerBracket(); fitGroupTitles(); }
+    else updateMini();
   }
   // a group panel too narrow for "Skupina 1" + "24 hráčů" (iPad landscape; depends on the font) shows "Sk. 1"
   function fitGroupTitles() {
@@ -166,8 +173,9 @@
     if (D.phase === "done" || (r >= D.event.rounds && roundDone)) { small = ""; ms = null; label = t("over"); }
     else if (paused) { small = t("paused"); ms = (tm.paused_remaining || 0) * 1000; mode = "magenta"; }
     else if (now < start && !roundDone) { small = t("starts_in"); ms = start - now; mode = tm ? "green" : ""; }
-    else if (now < end && !roundDone) { small = t("ends_in"); ms = end - now; mode = ms <= 10 * 60000 ? "yellow" : ""; }
-    else if (!roundDone && now - end < OT) { small = t("overtime"); ms = now - end; plus = true; mode = "red"; }
+    else if (now < end) { small = t("ends_in"); ms = end - now; mode = ms <= 10 * 60000 ? "yellow" : ""; }
+    // overtime: at least 15 minutes after the end of the round, longer while some table is still playing
+    else if (now - end < OT || !roundDone) { small = t("overtime"); ms = now - end; plus = true; mode = "red"; }
     else if (nextStart) { r = r + 1; label = roundLabel(r); small = t("next_in"); ms = nextStart - now; src = nextBcp ? "clock_src_bcp" : "clock_src_pack"; mode = nextBcp ? "green" : "";
       start = nextBcp ? nextStart : sc[r] && Date.parse(sc[r][0]); end = nextBcp ? Date.parse(tn.end) : sc[r] && Date.parse(sc[r][1]);
       if (ms < 0) { small = t("overtime"); ms = 0; } }
@@ -184,12 +192,36 @@
     var parts = [start && end ? clockTime(new Date(start).toISOString()) + "–" + new Date(end).toLocaleTimeString(L.locale, { hour: "2-digit", minute: "2-digit" }) : "",
       t(src), !pre && hintIso ? t("next_round", { time: clockTime(hintIso) }) : ""].filter(Boolean);
     document.getElementById("clock-lbl2").innerHTML = parts.map(function (x) { return '<span class="nw">' + esc(x) + "</span>"; }).join(" · ");
-    var played = roundsPlayed();
+    // the current round pulses only while it has an unfinished table; once all are in, it is lit like the played ones
+    var played = roundsPlayed(), cur = D.cards.filter(function (c) { return c.round === D.currentRound; });
+    var allIn = cur.length > 0 && cur.every(function (c) { return c.done; });
     Array.prototype.forEach.call(document.querySelectorAll(".rsegs i[data-r]"), function (i) {
       var k = +i.getAttribute("data-r");
+      if (k === D.currentRound && allIn) { i.className = "done"; return; }
       i.className = k <= played && k !== D.currentRound ? "done" : (k === D.currentRound && D.phase !== "pre" && D.phase !== "done" ? "now" : (k <= played ? "done" : ""));
     });
+    updateMini();
   }
+
+  // the round, the clock and the finished / all tables move into the sticky header once the big clock has scrolled under it – only when
+  // there is room for them beside the tabs (never on phones, where the header scrolls away); the header never grows
+  function updateMini() {
+    var mini = document.getElementById("mini"), clock = document.querySelector("#tab-now .clock"), time = document.getElementById("clock-time");
+    var show = !!(D && tab === "now" && clock && time && window.matchMedia("(min-width: 700px)").matches &&
+      clock.getBoundingClientRect().bottom <= document.querySelector(".top").getBoundingClientRect().bottom);
+    mini.hidden = !show;
+    if (!show) return;
+    var r = Math.max(1, D.currentRound || 1), real = D.cards.filter(function (c) { return c.round === r && c.b; });
+    var done = real.filter(function (c) { return c.done; }).length;
+    var html = '<span class="n">' + esc(t("mini_round", { r: r })) + "</span>" +
+      '<span class="t ' + time.className.replace("time", "").trim() + '">' + time.innerHTML + "</span>" +
+      (real.length ? '<span class="n">' + done + " / " + real.length + "</span>" : "");
+    if (mini.innerHTML !== html) mini.innerHTML = html;
+    var last = document.querySelector("#tabs a:last-child");
+    if (last && mini.getBoundingClientRect().left < last.getBoundingClientRect().right + 16) mini.hidden = true;
+  }
+  window.addEventListener("scroll", updateMini, { passive: true });
+  window.addEventListener("resize", updateMini);
 
   // ---------- table cards ----------
   function seeds() {
@@ -206,9 +238,9 @@
     var st = c.done ? (c.score || (c.w === "d" ? "1:1" : "")) : t("playing");
     var sa = seed && seed[c.a] ? seed[c.a] + " " : "", sb = seed && seed[c.b] ? seed[c.b] + " " : "";
     return '<div class="tcard' + (c.done ? " done" : " playing") + (mark || "") + '">' +
-      '<div class="' + aCls + '"><b>' + pn(c.a, sa + short(a.name)) + "</b><small>" + sw(a.wb, ";width:8px;height:8px;margin-right:4px") + esc(a.warband) + '</small><span class="pp">' + (pa == null ? "–" : pa + " %") + "</span></div>" +
+      '<div class="' + aCls + '"><b>' + pn(c.a, sa + short(a.name)) + "</b><small>" + sw(a.wb, ";width:8px;height:8px;margin-right:4px") + '<span class="wbn">' + esc(a.warband) + "</span></small>" + '<span class="pp">' + (pa == null ? "–" : pa + " %") + "</span></div>" +
       '<div class="board"><span class="tno">' + esc(c.table) + '</span><span class="st">' + esc(st) + '</span><span class="gl" title="glory">' + (c.done && c.glory ? esc(c.glory) : "") + "</span></div>" +
-      '<div class="' + bCls + '"><b>' + pn(c.b, sb + short(b.name)) + "</b><small>" + esc(b.warband) + sw(b.wb, ";width:8px;height:8px;margin:0 0 0 4px") + '</small><span class="pp">' + (pb == null ? "–" : pb + " %") + "</span></div>" +
+      '<div class="' + bCls + '"><b>' + pn(c.b, sb + short(b.name)) + "</b><small>" + '<span class="wbn">' + esc(b.warband) + "</span>" + sw(b.wb, ";width:8px;height:8px;margin:0 0 0 4px") + "</small>" + '<span class="pp">' + (pb == null ? "–" : pb + " %") + "</span></div>" +
       '<span class="split"><i class="a" style="flex:' + (pa == null ? 50 : pa) + '"></i><i class="b" style="flex:' + (pb == null ? 50 : pb) + '"></i></span>' +
       (c.hit === true ? icon(true, "tmark") : c.hit === false ? icon(false, "tmark") : "") + "</div>";
   }
@@ -565,9 +597,31 @@
       g += '<line class="grid-l" x1="56" x2="620" y1="' + sy(v) + '" y2="' + sy(v) + '"></line><line class="grid-l" x1="' + sx(v) + '" x2="' + sx(v) + '" y1="20" y2="310"></line>' +
         '<text class="axis" x="48" y="' + (sy(v) + 4) + '" text-anchor="end">' + pct(v) + '</text><text class="axis" x="' + sx(v) + '" y="328" text-anchor="middle">' + pct(v) + "</text>";
     });
-    var dots = pts.map(function (w) {
-      var x = sx(w.exp), y = sy(w.wr), r = 5 + w.n * 1.2;
-      return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" style="fill:' + wbColor(w.key) + ';fill-opacity:.75;stroke:' + wbColor(w.key) + '"></circle><text class="axis" x="' + (x + r + 4) + '" y="' + (y + 4) + '" style="fill:var(--ink)">' + esc(w.name.replace(/^The /, "")) + "</text>";
+    // labels must not cover each other (or other dots): try right, left, then above / below; the rightmost dot picks first,
+    // so of two dots on top of each other one is labelled to the right and the other to the left
+    var items = pts.map(function (w) {
+      return { w: w, x: sx(w.exp), y: sy(w.wr), r: 5 + w.n * 1.2, name: w.name.replace(/^The /, "") };
+    }).sort(function (a, b) { return b.x - a.x; });
+    var boxes = items.map(function (p) { return { l: p.x - p.r, r: p.x + p.r, t: p.y - p.r, b: p.y + p.r, own: p }; });
+    items.forEach(function (p) {
+      var tw = p.name.length * 6.3, best = null;
+      [["start", 0], ["end", 0], ["start", -14], ["start", 14], ["end", -14], ["end", 14], ["start", -28], ["start", 28], ["end", -28], ["end", 28]].some(function (c) {
+        var x = c[0] === "start" ? p.x + p.r + 4 : p.x - p.r - 4, l = c[0] === "start" ? x : x - tw;
+        var box = { l: l, r: l + tw, t: p.y + c[1] - 7, b: p.y + c[1] + 7 };
+        var bad = boxes.reduce(function (sum, o) {
+          if (o.own === p) return sum;
+          return sum + Math.max(0, Math.min(box.r, o.r) - Math.max(box.l, o.l)) * Math.max(0, Math.min(box.b, o.b) - Math.max(box.t, o.t));
+        }, 0) + (box.l < 0 || box.r > 640 ? 1e6 : 0);
+        if (!best || bad < best.bad) best = { bad: bad, box: box, x: x, y: p.y + c[1] + 4, anchor: c[0] };
+        return !bad;
+      });
+      p.label = best;
+      boxes.push(best.box);
+    });
+    var dots = items.map(function (p) {
+      return '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + p.r + '" style="fill:' + wbColor(p.w.key) + ';fill-opacity:.75;stroke:' + wbColor(p.w.key) + '"></circle>';
+    }).join("") + items.map(function (p) {   // all labels above all dots
+      return '<text class="axis" x="' + p.label.x + '" y="' + p.label.y + '" text-anchor="' + p.label.anchor + '" style="fill:var(--ink)">' + esc(p.name) + "</text>";
     }).join("");
     return '<svg class="chart" viewBox="0 0 640 360" role="img" aria-label="' + esc(t("scatter")) + '">' + g + '<line x1="' + sx(LO) + '" y1="' + sy(LO) + '" x2="' + sx(HI) + '" y2="' + sy(HI) + '" style="stroke:var(--ink-2);stroke-dasharray:5 5"></line>' +
       '<text class="axis" x="338" y="352" text-anchor="middle">' + esc(t("scatter_x")) + '</text><text class="axis" x="14" y="165" text-anchor="middle" transform="rotate(-90 14 165)">' + esc(t("scatter_y")) + "</text>" + dots + "</svg>";
