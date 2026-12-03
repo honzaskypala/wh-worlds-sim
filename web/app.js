@@ -124,11 +124,17 @@
   function fitGroupTitles() {
     Array.prototype.forEach.call(document.querySelectorAll(".g4 > .panel"), function (p) {
       p.classList.remove("narrow");
-      var s = p.querySelector(".led > span");
-      if (s && s.scrollWidth > s.clientWidth + 1) p.classList.add("narrow");
+      var s = p.querySelector(".led > span"), long = s && s.querySelector(".long");
+      if (!long) return;
+      // fractional widths: scrollWidth is rounded, and Safari draws "…" already for an overflow below one pixel
+      var text = document.createRange();
+      text.selectNodeContents(long);
+      if (text.getBoundingClientRect().width > s.getBoundingClientRect().width - 0.5) p.classList.add("narrow");
     });
   }
-  window.addEventListener("resize", function () { if (tab === "now") fitGroupTitles(); });
+  function refit() { if (tab === "now") fitGroupTitles(); }
+  window.addEventListener("resize", refit);
+  document.addEventListener("visibilitychange", refit);   // a page rendered while hidden had nothing to measure
 
   // ---------- the round clock ----------
   function clockHtml() {

@@ -23,7 +23,7 @@ window.I18N = {
     tables_note: "Procenta = pravděpodobnost výhry v zápase na 3 hry (předpověď zmrazená při zveřejnění párování). Celé jméno při najetí myší.",
     group_tables: "Skupina {g}", group_info: "stoly {a}–{b} · dohráno {d} z {n} · trefeno {h} z {k}", bye: " · volno: {names}",
     group: "Skupina {g}", group_players: "{n} hráčů", group_sub: "Ø rating {avg} · na postup asi {need}",
-    col_rank: "#", col_player_wb: "Hráč · warband", col_tier: "T", col_wdl: "V–R–P", col_adv: "Postup",
+    col_rank: "#", col_player_wb: "Hráč · warbanda", col_tier: "T", col_wdl: "V–R–P", col_adv: "Postup",
     cut_label: "top {n} → pavouk",
     groups_note: "Seřazeno podle bilance, OW % a šance na postup. Postup = podíl simulací, ve kterých hráč skončí v top {n} skupiny. T = tier nasazení.",
     groups_note_pre: "Před turnajem seřazeno podle šance na postup (top {n} skupiny → Championship Bracket). T = tier nasazení.",
