@@ -88,6 +88,8 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
   "hraje se"), the players on both sides (surname, warband, chance: left blue, right orange), the winner's name
   green, the loser dimmed, a thin split bar of the chances at the bottom, a hit/miss mark in the top-right corner.
   A table still playing has a glowing border.
+- Light theme (user, 2026-12-03): the board is not black but a pale cyan display with dark digits, pale green once
+  finished. Panel headings and the round clock stay dark.
 - Cards in a grid side by side (auto-fill, min 290 px), headed per group with table range, played, hits, bye.
 - Browsing the rounds (user, 2026-12-01): the Tables panel has `<` `>` (right of the group switch) to look at earlier
   rounds of the group stage – at most up to the round being played (`>` is off there; the round being played is

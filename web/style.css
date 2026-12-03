@@ -1,5 +1,5 @@
 /* Look of whstats.com (Tourney-stats template/style.css): dark by default, light by the OS setting.
-   The LED displays stay dark in both themes. Generated from design/wh.css – edit this file from now on. */
+   The LED displays stay dark in both themes, except the boards of the table cards (light in the light theme). Generated from design/wh.css – edit this file from now on. */
 :root {
   --bg: #161618; --panel: #202022; --panel-edge: #303034; --well: #070809;
   --ink: #ececee; --ink-2: #a3a3aa; --muted: #85858d;
@@ -211,6 +211,18 @@ main { padding: 18px 28px 8px; max-width: 1700px; margin: 0 auto; }
 .board .gl:empty { display: none; }
 .tcard.playing .board .st { color: var(--led); animation: wh-blink 1.6s ease-in-out infinite; }
 @keyframes wh-blink { 50% { opacity: .45; } }
+/* light theme: the black boards stood out too much – pale display with dark digits, greenish once finished */
+@media (prefers-color-scheme: light) {
+  .board { border-color: #b3d5db; background-color: #e4f2f4; color: #08606c; text-shadow: none;
+    background-image: repeating-linear-gradient(90deg, transparent 0 9px, #d0e6ea 9px 10px),
+      repeating-linear-gradient(0deg, transparent 0 9px, #d0e6ea 9px 10px); }
+  .board .st, .tcard.playing .board .st { color: #08606c; }
+  .tcard.done .board { border-color: #bcdcc6; background-color: #e7f3ea; color: #176433; text-shadow: none;
+    background-image: repeating-linear-gradient(90deg, transparent 0 9px, #d5e9db 9px 10px),
+      repeating-linear-gradient(0deg, transparent 0 9px, #d5e9db 9px 10px); }
+  .tcard.done .board .st { color: #176433; }
+  .board .gl { opacity: .8; }
+}
 .seat { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .seat.b { align-items: flex-end; text-align: right; }
 /* the warband name is what gets truncated, never the colour swatch next to it */
