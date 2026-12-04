@@ -90,7 +90,8 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
   green, the loser dimmed, a thin split bar of the chances at the bottom, a hit/miss mark in the top-right corner.
   A table still playing has a glowing border.
 - Light theme (user, 2026-12-03): the board is not black but a pale cyan display with dark digits, pale green once
-  finished. Panel headings and the round clock stay dark.
+  finished. Since 2026-12-04 all LED displays (panel headings, round clock
+  with its segments, compact header clock) are pale too; darker clock colours keep green / yellow / red readable.
 - Warband names starting with "The " drop it where the whole name does not fit (everywhere the name is truncated:
   cards, group tables, other tables, tiles); where it fits, the name stays whole (user, 2026-12-04).
 - Cards in a grid side by side (auto-fill, min 290 px), headed per group with table range, played, hits, bye.

@@ -1,5 +1,5 @@
 /* Look of whstats.com (Tourney-stats template/style.css): dark by default, light by the OS setting.
-   The LED displays stay dark in both themes, except the boards of the table cards (light in the light theme). Generated from design/wh.css – edit this file from now on. */
+   The LED displays are dark in the dark theme and pale in the light one (block at the end). Generated from design/wh.css – edit this file from now on. */
 :root {
   --bg: #161618; --panel: #202022; --panel-edge: #303034; --well: #070809;
   --ink: #ececee; --ink-2: #a3a3aa; --muted: #85858d;
@@ -492,3 +492,22 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
 .tcard.marked { border-color: var(--c-gold); box-shadow: 0 0 0 2px var(--c-gold);
   background: color-mix(in srgb, var(--c-gold) 16%, var(--panel)); }
 .the.off { display: none; }
+
+/* light theme: the other LED displays (panel heads, round clock, compact header clock) pale like the table boards;
+   kept at the end so that it wins over the dark rules above */
+@media (prefers-color-scheme: light) {
+  .led, .clock, .mini { background-color: #e4f2f4; border-color: #b3d5db; color: #08606c; text-shadow: none; }
+  .led, .clock { background-image: repeating-linear-gradient(90deg, transparent 0 15px, #d0e6ea 15px 17px); }
+  .goto .led::after { background: #08606c; filter: none; }
+  .clock .lbl, .clock .time { text-shadow: none; }
+  .clock .lbl2, .rlabels, .mini .t small, .mini .n { color: #2d6f79; }
+  .rsegs i { background: #c3dde2; }
+  .rsegs i.gap { background: none; }
+  .rsegs i.done { background: #0f8695; box-shadow: none; }
+  .rsegs i.now { background: #5aaab5; animation-name: wh-pulse-light; }
+  .clock .time.green, .mini .t.green { color: #12702f; text-shadow: none; }
+  .clock .time.yellow, .mini .t.yellow { color: #8a5d00; text-shadow: none; }
+  .clock .time.red, .mini .t.red { color: #c32222; text-shadow: none; }
+  .clock .time.magenta, .mini .t.magenta { color: #a8128f; text-shadow: none; }
+}
+@keyframes wh-pulse-light { 50% { background: #a9d2d9; } }
