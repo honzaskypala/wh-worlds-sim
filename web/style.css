@@ -183,6 +183,8 @@ main { padding: 18px 28px 8px; max-width: 1700px; margin: 0 auto; }
 .g4 .panel { padding: 12px; }
 .g4r { grid-template-columns: 18px minmax(0, 1fr) 22px 44px 46px; gap: 6px; padding: 4px 2px; font-size: 13px; }
 .g4r.head span:nth-child(2) { white-space: normal; }   /* 'Hráč · warbanda' wraps in a narrow panel (iPad) */
+.g4r .pct { white-space: nowrap; }
+.g4r .pct.tight { word-spacing: -.05em; padding-left: 1px; padding-right: 2px; }
 .g4r .pl b { font-weight: 500; }
 .g4r .pl small { font-size: 11.5px; }
 .ginfo { color: var(--ink-2); font-size: 12px; margin: -4px 0 8px; }

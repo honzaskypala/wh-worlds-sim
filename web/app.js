@@ -133,6 +133,13 @@
         info.classList.remove("nowins");
         if (info.getBoundingClientRect().height > 1.5 * parseFloat(getComputedStyle(info).lineHeight)) info.classList.add("nowins");
       }
+      // a chance too wide for its column ('100 %') gets a narrower gap and padding
+      Array.prototype.forEach.call(p.querySelectorAll(".g4r .pct"), function (c) {
+        c.classList.remove("tight");
+        var text = document.createRange(), st = getComputedStyle(c);
+        text.selectNodeContents(c);
+        if (text.getBoundingClientRect().width > c.getBoundingClientRect().width - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight)) c.classList.add("tight");
+      });
       p.classList.remove("narrow");
       var s = p.querySelector(".led > span"), long = s && s.querySelector(".long");
       if (!long) return;
