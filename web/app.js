@@ -280,6 +280,41 @@
     card.classList.toggle("marked", !!marked[id]);
     try { localStorage.setItem(MARK_KEY, JSON.stringify(marked)); } catch (e) { /* storage blocked: only for this visit */ }
   }
+  // the visitor's own picks of the winner (pairing id → player id), remembered in this browser, all rounds
+  var TIP_KEY = "wuw2026.tips", tips = {};
+  try { tips = JSON.parse(localStorage.getItem(TIP_KEY) || "{}") || {}; } catch (e) { tips = {}; }
+  var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"></path></svg>';
+  // a star to pick a player; a finished match takes no picks (the picked star stays, the other one is only a blank)
+  function starHtml(c, id) {
+    var on = tips[c.id] === id, label = esc(t("tip", { name: P[id].name }));
+    if (c.done) return '<span class="tip' + (on ? ' on" role="img" aria-label="' + label + '" title="' + label + '">' + STAR : ' blank">') + "</span>";
+    return '<button type="button" class="tip' + (on ? " on" : "") + '" data-tip="' + esc(id) + '" aria-pressed="' + on + '" aria-label="' + label + '" title="' + label + '">' + STAR + "</button>";
+  }
+  function toggleTip(btn) {
+    var card = btn.closest("[data-card]"), id = card.getAttribute("data-card"), pick = btn.getAttribute("data-tip");
+    if (tips[id] === pick) delete tips[id]; else tips[id] = pick;
+    Array.prototype.forEach.call(card.querySelectorAll("button[data-tip]"), function (b) {
+      var on = tips[id] === b.getAttribute("data-tip");
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on);
+    });
+    try { localStorage.setItem(TIP_KEY, JSON.stringify(tips)); } catch (e) { /* storage blocked: only for this visit */ }
+  }
+  // did the visitor's pick of a finished match come true (nothing for a draw, as with our prediction)
+  function tipMark(c) {
+    if (!c.done || !tips[c.id] || (c.w !== "a" && c.w !== "b")) return "";
+    var hit = tips[c.id] === c[c.w];
+    return badge(hit, "umark", t(hit ? "mine_hit" : "mine_miss", { name: P[tips[c.id]] ? P[tips[c.id]].name : "?" }));
+  }
+  // a result badge in a card corner; hovering or tapping it says whose pick it was (a title does not show on touch)
+  function badge(hit, cls, hint) {
+    return '<span class="mk ' + cls + '" tabindex="0" role="img" aria-label="' + esc(hint) + '" data-hint="' + esc(hint) + '"><svg viewBox="0 0 16 16" aria-hidden="true">' + (hit ? ICON_HIT : ICON_MISS) + "</svg></span>";
+  }
+  function ourMark(c) {
+    if (c.hit !== true && c.hit !== false) return "";
+    var a = c.p >= 0.5, id = a ? c.a : c.b;
+    return badge(c.hit, "tmark", t(c.hit ? "ours_hit" : "ours_miss", { name: P[id] ? P[id].name : "?", p: Math.round(100 * (a ? c.p : 1 - c.p)) + " %" }));
+  }
   function cardHtml(c, seed, mark) {
     var a = P[c.a], b = c.b ? P[c.b] : null;
     if (!a || !b) return "";
@@ -291,8 +326,10 @@
       '<div class="' + aCls + '"><b>' + pn(c.a, sa + short(a.name)) + "</b><small>" + sw(a.wb, ";width:8px;height:8px;margin-right:4px") + '<span class="wbn">' + wbHtml(a.warband) + "</span></small>" + '<span class="pp">' + (pa == null ? "–" : pa + " %") + "</span></div>" +
       '<div class="board"><span class="tno">' + esc(c.table) + '</span><span class="st">' + esc(st) + '</span><span class="gl" title="glory">' + (c.done && c.glory ? esc(c.glory) : "") + "</span></div>" +
       '<div class="' + bCls + '"><b>' + pn(c.b, sb + short(b.name)) + "</b><small>" + '<span class="wbn">' + wbHtml(b.warband) + "</span>" + sw(b.wb, ";width:8px;height:8px;margin:0 0 0 4px") + "</small>" + '<span class="pp">' + (pb == null ? "–" : pb + " %") + "</span></div>" +
+      '<div class="foot">' + starHtml(c, c.a) +
       '<span class="split"><i class="a" style="flex:' + (pa == null ? 50 : pa) + '"></i><i class="b" style="flex:' + (pb == null ? 50 : pb) + '"></i></span>' +
-      (c.hit === true ? icon(true, "tmark") : c.hit === false ? icon(false, "tmark") : "") + "</div>";
+      starHtml(c, c.b) + "</div>" +
+      ourMark(c) + tipMark(c) + "</div>";
   }
   function tableGroup(label, cards, seed, q) {
     var real = cards.filter(function (c) { return c.b; }), byes = cards.filter(function (c) { return !c.b; });
@@ -307,10 +344,11 @@
     return '<div class="ghead"><span>' + esc(label) + "</span><span>" + esc(info) + '</span></div><div class="tables">' +
       shown.sort(function (x, y) { return (x.table || 0) - (y.table || 0); }).map(function (c) { return cardHtml(c, seed); }).join("") + "</div>";
   }
+  function tipLegend() { return '<span><span class="tip on">' + STAR + "</span>" + esc(t("legend_tip")) + "</span>"; }
   function legendHtml() {
     return '<div class="controls legend"><span>' + icon(true, "") + esc(t("hit")) + "</span><span>" + icon(false, "") + esc(t("miss")) +
       '</span><span><i class="sw" style="background:var(--c2);margin-right:0"></i> / <i class="sw" style="background:var(--c3);margin-right:0"></i> ' +
-      esc(t("legend_sides")) + "</span><span>" + esc(t("legend_playing")) + "</span></div>";
+      esc(t("legend_sides")) + "</span><span>" + esc(t("legend_playing")) + "</span>" + tipLegend() + "</div>";
   }
 
   // ---------- tab: now ----------
@@ -483,7 +521,7 @@
       (bq ? '<span class="qinfo">' + esc(t("found", { n: plural(bn, L.tables_n), m: D.cards.filter(function (c) { return c.b && D.bracket.some(function (ids) { return ids.indexOf(c.id) >= 0; }); }).length })) + "</span>" : "") +
       '<button type="button" class="rbtn wide" data-rnav="groups"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + CHEV["-1"] +
       '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(t("to_group_tables")) + "</button></div>" +
-      '<div class="controls legend">' + L.bracket_legend.map(function (s, i) { return "<span" + (i === 2 ? ' class="nophone"' : "") + ">" + esc(s) + "</span>"; }).join("") + "</div>" + '<div class="bwrap" id="bwrap"><div class="bracket2">' + cols + "</div></div>",
+      '<div class="controls legend">' + L.bracket_legend.map(function (s, i) { return "<span" + (i === 2 ? ' class="nophone"' : "") + ">" + esc(s) + "</span>"; }).join("") + tipLegend() + "</div>" + '<div class="bwrap" id="bwrap"><div class="bracket2">' + cols + "</div></div>",
       ' style="margin-bottom:18px"');
   }
   function tbdCard(dim) {
@@ -836,6 +874,9 @@
       render();
       return;
     }
+    var tip = ev.target.closest("button[data-tip]");
+    if (tip) { toggleTip(tip); return; }
+    if (ev.target.closest(".mk")) return;   // a tap on a badge only shows its hint
     var card = ev.target.closest("[data-card]");
     if (card && !ev.target.closest("a")) { toggleMark(card); return; }
     var el = ev.target.closest("[data-wb],[data-country],[data-sort],[data-grp],[data-pid],[data-goto]");

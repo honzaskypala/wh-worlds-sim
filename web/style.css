@@ -241,10 +241,29 @@ main { padding: 18px 28px 8px; max-width: 1700px; margin: 0 auto; }
 .seat.b .pp { color: var(--c3); }
 .seat.win b { color: var(--c1); }
 .seat.lose b, .seat.lose .pp, .seat.lose small { opacity: .5; }
-.tcard .split { grid-column: 1 / -1; display: flex; gap: 2px; height: 4px; border-radius: 2px; overflow: hidden; margin-top: 4px; }
+.tcard .foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 2px; padding: 0 5px; }   /* room for the corner badge */
+.tcard .split { flex: 1; display: flex; gap: 2px; height: 4px; border-radius: 2px; overflow: hidden; }
 .tcard .split .a { background: var(--c2); }
 .tcard .split .b { background: var(--c3); }
 .tmark { position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; }
+.umark { position: absolute; bottom: -5px; right: -7px; width: 20px; height: 20px; }   /* the visitor's own pick */
+.mk svg { display: block; width: 100%; height: 100%; }
+.mk { cursor: help; border-radius: 50%; }
+.mk::after { content: attr(data-hint); position: absolute; right: 0; z-index: 8; width: max-content; max-width: 230px;
+  padding: 6px 9px; border-radius: 8px; border: 1px solid var(--panel-edge); background: var(--panel); color: var(--ink);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35); font: 500 12px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  text-align: left; display: none; pointer-events: none; }
+.bracket2 .umark { bottom: -3px; }   /* the matches sit closer: keep clear of the next card's badge */
+.tmark::after { top: calc(100% + 4px); }
+.umark::after { bottom: calc(100% + 4px); }
+.mk:hover::after, .mk:focus::after { display: block; }
+/* stars for the visitor's pick: the button is larger than the star (touch), negative margins keep the card low */
+.tip { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 16px; height: 16px; }
+.tip svg { width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linejoin: round; }
+.tip.on svg { fill: #ffcc1f; stroke: #d99a00; }
+button.tip { box-sizing: content-box; padding: 7px; margin: -7px; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.tip:hover:not(.on) svg { stroke: #d99a00; }
+button.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 8px; }
 
 /* ---------- footer ---------- */
 footer { color: var(--ink-2); font-size: 12.5px; padding: 6px 28px 28px; max-width: 1700px; margin: 0 auto; }

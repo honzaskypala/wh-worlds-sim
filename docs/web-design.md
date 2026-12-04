@@ -115,6 +115,12 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
 - Lower panels of the bracket days have `<` `>` as well (own state each): "Out of the bracket" exists from the 2nd
   bracket round (round 8; not shown in the 1st), `<` goes back to it, "World Bracket" from the 1st bracket round;
   `>` stops at the round being played. The round number is in the panel title.
+- Visitor's picks (user, 2026-12-04): a star on each side of the split bar of a table card; a click picks that player
+  as the winner (yellow), a click on the other star moves the pick, a second click removes it. A finished match takes no
+  picks: only the picked star stays. Our result badge stays top right, the visitor's one is bottom right (no badge for
+  a draw, as with ours). Hover or tap on a badge shows whose pick it was ("Náš tip: … (67 %) – vyšel",
+  "Váš tip: … – nevyšel"; own bubble, a title does not show on touch). Picks are kept per pairing in the browser
+  (localStorage `wuw2026.tips`), across rounds. A pick is possible until BCP has the result.
 - Inspired by the old Deckers site (gone since ~2022), drawn in our LED style.
 - Marking tables (user, 2026-12-03): a click / tap anywhere on a table card except a player name marks it (gold frame
   and tint), a second one unmarks it; any number of tables, bracket cards included. The mark belongs to the pairing
