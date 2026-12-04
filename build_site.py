@@ -76,18 +76,41 @@ def standings(state):
     return st
 
 
-def clinch(p, everybody, cut, champ):
-    """"in" / "out" when the place in the Championship Bracket is certain, else None. Before the bracket only sufficient
-    conditions on tournament points are used (ties count against the player), so it errs towards "not yet certain"."""
+def clinch(p, everybody, cut, champ, last=None):
+    """"in" / "out" when the place in the Championship Bracket is certain, else None. Before the bracket only tournament
+    points are used and a tie is left open (to the other tiebreakers). `last`: the unfinished matches of the last group
+    round once it is paired – then it is exact on points; before that each opponent is judged alone, so it errs towards
+    "not yet certain"."""
     if champ:
         return "in" if p["id"] in champ else "out"
     if p["dropped"]:
         return "out"
     others = [q for q in everybody if q["group"] == p["group"] and q["id"] != p["id"] and not q["dropped"]]
-    best = lambda q: q["gtp"] + 3 * max(0, GROUP_ROUNDS - q["gW"] - q["gD"] - q["gL"])
-    if sum(best(q) >= p["gtp"] for q in others) < cut:
+    if last is None:
+        best = lambda q: q["gtp"] + 3 * max(0, GROUP_ROUNDS - q["gW"] - q["gD"] - q["gL"])
+        if sum(best(q) >= p["gtp"] for q in others) < cut:
+            return "in"
+        if sum(q["gtp"] > best(p) for q in others) >= cut:
+            return "out"
+        return None
+    gtp = {q["id"]: q["gtp"] for q in others}
+
+    def rivals(mine, to_opponent, strict, pick):
+        """Others ending at (strict: above) `mine`; the matches are separate, so each takes its own extreme result."""
+        above = lambda i, add: i in gtp and (gtp[i] + add > mine if strict else gtp[i] + add >= mine)
+        n, playing = 0, set()
+        for a, b in last:
+            playing |= {a, b}
+            if p["id"] in (a, b):
+                n += above(b if a == p["id"] else a, to_opponent)
+            else:
+                n += pick(above(a, x) + above(b, y) for x, y in ((3, 0), (1, 1), (0, 3)))
+        return n + sum(above(i, 0) for i in gtp if i not in playing)
+
+    win = 3 if any(p["id"] in m for m in last) else 0
+    if rivals(p["gtp"], win, False, max) < cut:               # even after losing
         return "in"
-    if sum(q["gtp"] > best(p) for q in others) >= cut:
+    if rivals(p["gtp"] + win, 0, True, min) >= cut:           # even after winning
         return "out"
     return None
 
@@ -293,8 +316,12 @@ def build(event_id, state_path=None, out_dir=None):
     cur = current_round(state)
     champ = {c[s] for c in cards if c["round"] > GROUP_ROUNDS and c["pod"] == 1 for s in ("a", "b") if c[s]}
     # mathematically certain qualification / elimination (the page shows 100 % / 0 % only then)
+    last = None
+    if any(x["round"] == GROUP_ROUNDS for x in state["pairings"]):
+        last = [(x["p1"], x["p2"]) for x in state["pairings"]
+                if x["round"] == GROUP_ROUNDS and not (x["done"] and x["r1"] is not None)]
     for p in players.values():
-        p["clinch"] = clinch(p, players.values(), pred.get("cut_per_group") or 8, champ)
+        p["clinch"] = clinch(p, players.values(), pred.get("cut_per_group") or 8, champ, last)
     bracket_rounds = max(1, (state["event"]["rounds"] or 11) - GROUP_ROUNDS)
     # performance vs expectation: actual wins − sum of the frozen chances of the played matches
     for p in players.values():

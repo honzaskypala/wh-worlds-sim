@@ -140,5 +140,7 @@ header taller and is left out when it does not fit (phones, narrow windows such 
 
 ## Chance to qualify from the group
 
-100 % / 0 % are shown only when the place is mathematically certain (`clinch` in data.json: group TP only, ties count
-against the player; after the bracket is drawn, the real field). Otherwise 99–100 % is shown as 99 % and below 0.5 % as "<1 %".
+100 % / 0 % are shown only when the place is mathematically certain (`clinch` in data.json: group TP only, a tie is
+never counted as certain; after the bracket is drawn, the real field). Once the last group round is paired, its
+unfinished matches are taken pair by pair (two rivals playing each other cannot both lose), so the check is then exact
+on points; before that each rival is judged alone. Otherwise 99–100 % is shown as 99 % and below 0.5 % as "<1 %".
