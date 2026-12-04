@@ -18,7 +18,7 @@ from wuw import bcp, common, geo, identity, model, sim
 GROUP_ROUNDS = 6                 # Thu–Fri; the rest of the event's rounds are the bracket (2026: 5 → 32 players)
 PARAMS = {"calib": 0.8, "size_exp": 0.3}       # chosen with backtest.py (docs/model.md)
 ZERO = dict.fromkeys(("p_bracket", "exp_group_wins", "p_title", "p_final", "p_top4", "p_top10", "exp_place",
-                      "exp_group_place", "exp_wcp"), 0.0)          # a dropped player
+                      "exp_group_place", "exp_wcp", "cut_wins"), 0.0)          # a dropped player
 
 
 def tp_of(r):

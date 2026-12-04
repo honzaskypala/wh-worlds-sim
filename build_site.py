@@ -279,6 +279,7 @@ def build(event_id, state_path=None, out_dir=None):
             "pBracket": r1(pp.get("p_bracket", 0)), "pTitle": r1(pp.get("p_title", 0), 4), "pFinal": r1(pp.get("p_final", 0)),
             "pTop4": r1(pp.get("p_top4", 0)), "pTop10": r1(pp.get("p_top10", 0)), "expPlace": r1(pp.get("exp_place", 0), 1),
             "expWins": r1(pp.get("exp_group_wins", 0), 2), "expWcp": r1(pp.get("exp_wcp", 0), 2),
+            "cutWins": r1(pp.get("cut_wins", 0), 2),
             "fieldWr": r1(pp.get("exp_wr_field", 0.5)), "placing": p.get("placing"),
         }
     # group places: BCP's tiebreakers (TP, opponents' win %, glory; the prediction instead of BCP's random), with games played (during a round a player who has not played yet has not lost anything,

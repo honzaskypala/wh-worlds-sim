@@ -80,7 +80,8 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
 - Four group panels side by side (2 × 2 on iPad / narrower windows, stacked on phones), like the Discord image.
 - Row: rank, player (name + warband with a colour swatch below), tier badge (shown as BCP numbers: 1 = A gold, 2 = B blue, 3 = C green, 4 = D purple),
   W–D–L, chance to advance (green background stronger with the chance). Dashed line after 8th ("top 8 → pavouk").
-- Under the LED title of each group: average strength, wins needed to advance, "group of death".
+- Under the LED title of each group: average strength, wins needed to advance (wins of the group's last qualifier averaged over the
+  simulations, `cutWins`), "group of death".
 
 ## Tables of the round
 
@@ -90,6 +91,8 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
   A table still playing has a glowing border.
 - Light theme (user, 2026-12-03): the board is not black but a pale cyan display with dark digits, pale green once
   finished. Panel headings and the round clock stay dark.
+- Warband names starting with "The " drop it where the whole name does not fit (everywhere the name is truncated:
+  cards, group tables, other tables, tiles); where it fits, the name stays whole (user, 2026-12-04).
 - Cards in a grid side by side (auto-fill, min 290 px), headed per group with table range, played, hits, bye.
 - Browsing the rounds (user, 2026-12-01): the Tables panel has `<` `>` (right of the group switch) to look at earlier
   rounds of the group stage – at most up to the round being played (`>` is off there; the round being played is

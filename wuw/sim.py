@@ -154,11 +154,13 @@ class Sim:
         key = {i: (tp[i], ow[i], rng.random()) for i in self.ids}
         group_place = {}
         champ = []
+        cut_wins = {}                            # group → wins of its last qualifier
         for g in {self.group[i] for i in self.ids}:
             members = sorted((i for i in self.ids if self.group[i] == g), key=lambda i: key[i], reverse=True)
             for k, i in enumerate(members):
                 group_place[i] = k + 1
             champ += members[:self.cut]
+            cut_wins[g] = tp[members[:self.cut][-1]] / 3
         group_tp = dict(tp)
         if self.champ_ids:                       # the real Championship Bracket (BCP pod 1 of the bracket rounds)
             champ = [i for i in self.ids if i in self.champ_ids]
@@ -240,7 +242,7 @@ class Sim:
                 tp[b] += sb
         for i in sorted(world, key=lambda i: (tp[i], ow[i], rng.random()), reverse=True):
             place[i] = len(place) + 1
-        return {"group_tp": group_tp, "group_place": group_place, "champ": set(champ), "place": place,
+        return {"cut_wins": cut_wins, "group_tp": group_tp, "group_place": group_place, "champ": set(champ), "place": place,
                 "bracket_wins": bracket_wins}
 
     # ---- many runs -------------------------------------------------------------------------------------------------
@@ -253,6 +255,7 @@ class Sim:
             for i in self.ids:
                 a = acc[i]
                 a["group_wins"] += o["group_tp"][i] / 3
+                a["cut_wins"] += o["cut_wins"][self.group[i]]
                 if i in o["champ"]:
                     a["bracket"] += 1
                 pl = o["place"][i]
@@ -288,7 +291,7 @@ class Sim:
             out[i] = {"p_bracket": a["bracket"] / n, "exp_group_wins": a["group_wins"] / n,
                       "p_title": a["title"] / n, "p_final": a["final"] / n, "p_top4": a["top4"] / n,
                       "p_top10": a["top10"] / n, "exp_place": a["place_sum"] / n, "exp_group_place": a["gp_sum"] / n,
-                      "exp_wcp": a["wcp"] / n}
+                      "exp_wcp": a["wcp"] / n, "cut_wins": a["cut_wins"] / n}
         return out
 
 
