@@ -93,7 +93,8 @@ def normalize(raw):
             tier = "ABCD"[p["tier"] - 1]
         players.append({
             "id": p.get("id"), "user_id": p.get("userId"),
-            "name": " ".join(((user.get("firstName") or "") + " " + (user.get("lastName") or "")).split()),
+            # "(R)" is a mark BCP puts after the name of a player added as a reserve, not a part of the name
+            "name": re.sub(r"\s*\(R\)$", "", " ".join(((user.get("firstName") or "") + " " + (user.get("lastName") or "")).split())),
             "group": _int(p.get("groupID")), "region": region, "tier": tier,
             "team": (p.get("team") or {}).get("name"), "country_code": p.get("countryCode"),
             "faction": (p.get("faction") or {}).get("name"), "pod": p.get("podNum"),
