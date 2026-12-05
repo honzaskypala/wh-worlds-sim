@@ -587,7 +587,7 @@
     html += '<div class="grid g-2">' + panel(led(esc(t("odds")), esc(t("odds_top"))) + '<div id="odds">' + oddsChart() + "</div>" + '<p class="note">' + esc(t("odds_note")) + "</p>") +
       panel(led(esc(t("top10")), null) + top10Html() + '<p class="note">' + esc(t("top10_note")) + "</p>", ' data-goto="players"', "goto") + "</div>";
     html += '<div class="grid g-2">' + panel(led(esc(t("wb_panel")), esc(plural(D.players.length, L.players_n))) + wbShort() + '<p class="note">' + esc(t("wb_note")) + "</p>") +
-      panel(led(esc(t("country_panel")), "top 5") + countryShort() + '<p class="note">' + esc(t("country_note")) + "</p>") + "</div>";
+      panel(led(esc(t("country_panel")), esc(t("country_top"))) + countryShort() + '<p class="note">' + esc(t("country_note")) + "</p>") + "</div>";
     html += '<div class="grid g-2">' + panel(led(esc(t("acc_panel")), acc.n ? acc.h + " / " + acc.n : "–") + accHtml(acc)) +
       panel(led(esc(t("perf_panel")), esc(t("perf_after", { n: played }))) + perfHtml()) + "</div>";
     return html;
