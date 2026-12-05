@@ -4,8 +4,8 @@
     python3 build_site.py [--event FMoT8NY2o9qR] [--state PATH] [--out DIR]
 
 Reads data/live/<event>/state.json, data/out/<event>/prediction.json and match_predictions.json, data/identity.json,
-data/history/*. Keeps the title-odds history in data/out/<event>/title_history.json (a snapshot whenever a round is
-complete). The page (web/app.js) renders everything from data.json.
+data/history/*. Keeps the title-odds history in data/out/<event>/title_history.json (one snapshot per round
+with results). The page (web/app.js) renders everything from data.json.
 """
 import argparse
 import hashlib
@@ -346,11 +346,11 @@ def build(event_id, state_path=None, out_dir=None):
         y = 1.0 if c["w"] == "a" else 0.0
         a["brier"] += (c["p"] - y) ** 2
     accuracy = [{"round": r, "n": a["n"], "hit": a["hit"], "brier": round(a["brier"] / a["n"], 4)} for r, a in sorted(acc.items())]
-    # title odds over time: a snapshot before the event and after each complete round
+    # title odds over time: one snapshot per round (0 = before the event), updated while its results come in and left
+    # alone once the next round has a result
     th_path = os.path.join(common.DATA, "out", event_id, "title_history.json")
     hist = common.read_json(th_path, [])
-    complete = [r for r in sorted({c["round"] for c in cards}) if all(c["done"] for c in cards if c["round"] == r)]
-    stage = complete[-1] if complete else 0
+    stage = max((c["round"] for c in cards if c["done"] and c["b"]), default=0)
     snap = {"round": stage, "odds": {i: p["pTitle"] for i, p in players.items() if p["pTitle"] >= 0.002}}
     hist = [x for x in hist if x["round"] != stage] + [snap]
     hist.sort(key=lambda x: x["round"])

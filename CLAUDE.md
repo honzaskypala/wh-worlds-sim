@@ -106,6 +106,8 @@ Update this list when a step is finished.
 - A player added during the bracket got `groupID` 16 on BCP, which made 5 groups and a cut of 32 // 5 → only groups played in
   round 1 count (`wuw/bcp.py`); the page skips players without a group.
 - BCP appended "(R)" to a reserve player's name, so input/players.csv no longer matched (warband lost) → stripped in `wuw/bcp.py`.
+- Title-odds history: a snapshot keyed by the last *complete* round was overwritten all through the next round (graph
+  shifted by one) → keyed by the last round **with a result** (`build_site.py`); history recomputed 2026-12-05.
 - Nothing at run time reads outside this folder: `wuw/countries.py` is a copy of Tourney-stats' module,
   `extract_db.py` copies the Underworlds part of its database to `data/tourney-wu.sqlite`, `secrets/` is a copy.
 
