@@ -197,6 +197,7 @@ main { padding: 18px 28px 8px; max-width: 1700px; margin: 0 auto; }
 .ghead { display: flex; justify-content: space-between; gap: 12px; margin: 16px 0 8px; font: 600 12px var(--mono);
   letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); }
 .ghead:first-of-type { margin-top: 4px; }
+.tables + .ghead { margin-top: 30px; }
 .tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
 .tcard { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 66px minmax(0, 1fr); align-items: center;
   gap: 4px 10px; padding: 10px 10px 8px; border: 1px solid var(--panel-edge); border-radius: 12px;
