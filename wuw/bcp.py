@@ -126,6 +126,13 @@ def normalize(raw):
             if pa and pb and pa["group"] is None and pb["group"] is not None:
                 pa["group"] = pb["group"]
                 pa["region"] = pa["region"] or pb["region"]
+    # a group nobody played round 1 in is not a playing group: a player added during the bracket gets such a number
+    # from BCP (16, 2026-12-05) – he has no group
+    played = {by_id[i]["group"] for x in pairings if x["round"] == 1 for i in (x["p1"], x["p2"]) if i in by_id}
+    if played:
+        for p in players:
+            if p["group"] not in played:
+                p["group"] = None
     timers = {}
     for t in raw.get("timers") or []:
         d = t.get("data") or {}

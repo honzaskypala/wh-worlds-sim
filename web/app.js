@@ -104,7 +104,7 @@
   // ---------- render ----------
   function render() {
     var groups = {};
-    D.players.forEach(function (p) { groups[p.group] = 1; });
+    D.players.forEach(function (p) { if (p.group) groups[p.group] = 1; });
     var sub = esc(t("subtitle", { players: plural(D.players.length, L.players_n), groups: Object.keys(groups).length }));
     if (D.event.url) sub = sub.replace(/BCP$/, '<a href="' + esc(D.event.url) + '" target="_blank" rel="noopener">BCP</a>');
     document.getElementById("subtitle").innerHTML = sub;
@@ -488,7 +488,7 @@
   }
   function groupsHtml() {
     var cut = D.event.cut, pre = D.phase === "pre" || !D.cards.some(function (c) { return c.done; }), gs = {};
-    D.players.forEach(function (p) { (gs[p.group] = gs[p.group] || []).push(p); });
+    D.players.forEach(function (p) { if (p.group) (gs[p.group] = gs[p.group] || []).push(p); });
     var html = Object.keys(gs).sort().map(function (g) {
       var rows = gs[g].slice().sort(pre ? function (a, b) { return b.pBracket - a.pBracket; } : function (a, b) { return a.gPlace - b.gPlace; });
       var avg = rows.reduce(function (s, p) { return s + (p.rating || 1500); }, 0) / rows.length;
@@ -565,7 +565,7 @@
     var wbs = D.warbands.slice().sort(function (a, b) { return ((b.wr != null ? b.wr : b.exp) - (a.wr != null ? a.wr : a.exp)); }).filter(function (w) { return w.n >= 3; });
     var cs = D.countries.slice().sort(function (a, b) { return b.wcp - a.wcp; });
     var gAvg = {};
-    D.players.forEach(function (p) { (gAvg[p.group] = gAvg[p.group] || []).push(p.rating || 1500); });
+    D.players.forEach(function (p) { if (p.group) (gAvg[p.group] = gAvg[p.group] || []).push(p.rating || 1500); });
     var death = Object.keys(gAvg).map(function (g) { var r = gAvg[g]; return [g, r.reduce(function (s, x) { return s + x; }, 0) / r.length]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
     var played = roundsPlayed(), r = D.currentRound || 0;
     // the group of death means nothing once the bracket is shown: its tile goes, five tiles in a row
@@ -678,7 +678,7 @@
           '</b></span><span class="num dim">' + pct(w.exp) + '</span><span class="num ' + (d > 0 ? "good" : d < 0 ? "bad" : "dim") + '">' + (d == null ? "–" : sign(d)) + '</span><span class="num dim">' + nf(w.adv, 1) +
           '</span><span class="ell">' + (best && w.W + w.D + w.L ? pn(best.id) + " " + rec(best.W, best.D, best.L) : "–") + "</span></div>";
         if (open) row += '<div class="sub-rows">' + D.players.filter(function (p) { return p.wb === w.key; }).sort(function (a, b) { return b.tp - a.tp || (b.ow || 0) - (a.ow || 0) || b.pBracket - a.pBracket; }).map(function (p) {
-          return '<div class="srow"><b>' + pn(p.id) + cc(p) + "</b><span>" + esc(t("player_group", { g: p.group })) + "</span><span>" + rec(p.W, p.D, p.L) + "</span><span>" + (isBracket() ? pct(p.pTitle, 1) : advPct(p)) + "</span><span>" + (p.rating || "") + "</span></div>";
+          return '<div class="srow"><b>' + pn(p.id) + cc(p) + "</b><span>" + esc(t("player_group", { g: p.group || "–" })) + "</span><span>" + rec(p.W, p.D, p.L) + "</span><span>" + (isBracket() ? pct(p.pTitle, 1) : advPct(p)) + "</span><span>" + (p.rating || "") + "</span></div>";
         }).join("") + "</div>";
         return row;
       }).join("") + '</div></div><p class="note">' + esc(t("wb_note")) + "</p>", ' style="margin-bottom:18px"');
@@ -761,7 +761,7 @@
           '</b></span><span class="num dim">' + pct(c.exp) + '</span><span class="num ' + (d > 0 ? "good" : d < 0 ? "bad" : "dim") + '">' + (d == null ? "–" : sign(d)) + '</span><span class="num"><b>' + nf(c.wcp, 1) +
           '</b></span><span class="num dim">' + nf(c.adv, 1) + '</span><span class="ell">' + (best && c.W + c.D + c.L ? pn(best.id) + " " + rec(best.W, best.D, best.L) : "–") + "</span></div>";
         if (open) row += '<div class="sub-rows">' + D.players.filter(function (p) { return p.country === c.key; }).sort(function (a, b) { return b.tp - a.tp || (b.ow || 0) - (a.ow || 0) || b.expWcp - a.expWcp; }).map(function (p) {
-          return '<div class="srow"><b>' + pn(p.id) + "</b><span>" + sw(p.wb) + wbHtml(p.warband) + "</span><span>" + esc(t("player_group", { g: p.group })) + "</span><span>" + rec(p.W, p.D, p.L) + "</span><span>" + nf(p.expWcp, 1) + " WCP</span></div>";
+          return '<div class="srow"><b>' + pn(p.id) + "</b><span>" + sw(p.wb) + wbHtml(p.warband) + "</span><span>" + esc(t("player_group", { g: p.group || "–" })) + "</span><span>" + rec(p.W, p.D, p.L) + "</span><span>" + nf(p.expWcp, 1) + " WCP</span></div>";
         }).join("") + "</div>";
         return row;
       }).join("") + '</div></div><p class="note">' + esc(t("country_note")) + " " + esc(t("country_how")) + "</p>", ' style="margin-bottom:18px"');
@@ -806,7 +806,7 @@
   }
   function renderPlayers() {
     var bracket = isBracket(), rows = playerRows(), gs = {};
-    D.players.forEach(function (p) { gs[p.group] = 1; });
+    D.players.forEach(function (p) { if (p.group) gs[p.group] = 1; });
     function th(k, label, num) { return '<span class="sort' + (sortKey === k ? " on" : "") + (num ? " num" : "") + '" data-sort="' + k + '">' + esc(label) + (sortKey === k ? (sortDir > 0 ? " ▾" : " ▴") : "") + "</span>"; }
     var table = panel(led(esc(t("players")), D.players.length) + '<div class="controls"><input class="search" id="search" type="search" aria-label="' + esc(t("search")) + '" placeholder="' + esc(t("search")) + '" value="' + esc(search) + '">' +
       '<span class="seg">' + ['<a href="#players" data-grp="0" class="' + (groupFilter ? "" : "on") + '">' + esc(t("all")) + "</a>"].concat(Object.keys(gs).sort().map(function (g) { return '<a href="#players" data-grp="' + g + '" class="' + (groupFilter === +g ? "on" : "") + '">' + esc(t("grp_short", { g: g })) + "</a>"; })).join("") + "</span></div>" +
@@ -815,7 +815,7 @@
       rows.map(function (p, i) {
         var d = p.mPlayed ? p.actW - p.expW : null;
         return '<div class="tr plt click' + (i % 2 ? " alt" : "") + (selPlayer === p.id ? " sel" : "") + '" data-pid="' + esc(p.id) + '"><span class="dim">' + p.rank + '</span><span class="ell">' + esc(p.name) + cc(p) +
-          '</span><span class="ell">' + sw(p.wb) + wbHtml(p.warband) + "</span><span>" + p.group + '<span class="tier" style="--tc:' + (TIER[p.tier] || "var(--muted)") + ';display:inline-block;margin-left:6px;width:20px">' + esc(TIER_NO[p.tier] || "") + "</span></span>" +
+          '</span><span class="ell">' + sw(p.wb) + wbHtml(p.warband) + "</span><span>" + (p.group || "–") + '<span class="tier" style="--tc:' + (TIER[p.tier] || "var(--muted)") + ';display:inline-block;margin-left:6px;width:20px">' + esc(TIER_NO[p.tier] || "") + "</span></span>" +
           '<span class="num">' + rec(p.W, p.D, p.L) + '</span><span class="num dim">' + (p.ow == null ? "–" : pct(p.ow)) + '</span><span class="num"><b>' + (bracket ? pct(p.pTitle, 1) : advPct(p)) +
           '</b></span><span class="num ' + (d > 0 ? "good" : d < 0 ? "bad" : "dim") + '">' + (d == null ? "–" : sign(d, 1)) + "</span></div>";
       }).join("") + '</div></div><p class="note">' + esc(t("players_note")) + "</p>");
@@ -838,7 +838,7 @@
       return '<div class="tr ht' + (i % 2 ? " alt" : "") + '"><span class="ell">' + pn(h[0]) + '</span><span class="num">' + rec(h[1], h[2], h[3]) + '</span><span class="ell dim">' + esc(h[5] || "") + (h[4] ? " · " + esc(h[4]) : "") + "</span></div>";
     }).join("");
     var bracket = isBracket();
-    return panel(led(esc(t("detail")), esc(t("player_group", { g: p.group }))) +
+    return panel(led(esc(t("detail")), esc(t("player_group", { g: p.group || "–" }))) +
       '<div class="pname"><h2>' + esc(p.name) + "</h2>" + cc(p) + '<span class="tier" style="--tc:' + (TIER[p.tier] || "var(--muted)") + ';display:inline-block;width:22px">' + esc(TIER_NO[p.tier] || "") + "</span></div>" +
       '<div class="psub"><span>' + sw(p.wb) + wbHtml(p.warband) + "</span>" + (p.aliases.length ? "<span>" + esc(t("aliases", { a: p.aliases.join(", ") })) + "</span>" : "") +
       "<span>" + esc(p.sources.map(function (s) { return { bcp: "BCP", sg: "Shadeglass", ch: "ChampionsHub" }[s] || s; }).join(" · ")) + "</span>" + (p.team ? "<span>" + esc(p.team) + "</span>" : "") + "</div>" +

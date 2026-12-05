@@ -103,6 +103,8 @@ Update this list when a step is finished.
   (`wuw/bcp.py`). Expect late check-ins/drops too (`ops/roster_watch.py` reports roster, check-in, group sizes, pairings).
 - BCP can re-pair a published round and **keep the pairing ids** (bracket R1, 2026-12-05) → anything stored per pairing id
   (frozen prediction, visitor's pick) must check that the players are still the same.
+- A player added during the bracket got `groupID` 16 on BCP, which made 5 groups and a cut of 32 // 5 → only groups played in
+  round 1 count (`wuw/bcp.py`); the page skips players without a group.
 - Nothing at run time reads outside this folder: `wuw/countries.py` is a copy of Tourney-stats' module,
   `extract_db.py` copies the Underworlds part of its database to `data/tourney-wu.sqlite`, `secrets/` is a copy.
 
