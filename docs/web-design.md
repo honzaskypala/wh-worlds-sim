@@ -78,6 +78,8 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
 The bracket panel's heading shows the players and the finished matches of the current bracket column ("32 hráčů · 0 / 4
 dohráno"); phones show only the finished count, with the short title "Pavouk" (user, 2026-12-05).
 
+Dropped players are last in the predicted top 10.
+
 ## Groups (Thu–Fri)
 
 - Four group panels side by side (2 × 2 on iPad / narrower windows, stacked on phones), like the Discord image.

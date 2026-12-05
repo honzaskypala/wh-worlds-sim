@@ -616,7 +616,7 @@
   }
   function top10Html() {
     var bracket = isBracket();
-    var rows = D.players.slice().sort(function (a, b) { return b.pTitle - a.pTitle || a.expPlace - b.expPlace; }).slice(0, 10);
+    var rows = D.players.slice().sort(function (a, b) { return a.dropped - b.dropped || b.pTitle - a.pTitle || a.expPlace - b.expPlace; }).slice(0, 10);
     return '<div class="tscroll"><div class="tbl" style="min-width:520px"><div class="tr head tt"><span>#</span><span>' + esc(t("col_player")) + "</span><span>" + esc(t("col_wb")) +
       '</span><span class="num">' + esc(t("col_title")) + '</span><span class="num">' + esc(t("col_top4")) + '</span><span class="num">' + esc(bracket ? t("col_place") : t("col_bracket")) + "</span></div>" +
       rows.map(function (p, i) {
