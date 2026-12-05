@@ -528,7 +528,9 @@
       cols += '<div class="' + cls + '" data-now="' + (k + 1 === cur ? 1 : 0) + '"><div class="bhead">' + esc(L.bracket_cols[L.bracket_cols.length - B + k] || "") + '</div><div class="bbody">' + pairs + "</div></div>";
     }
     var bn = bq ? D.cards.filter(function (c) { return byId[c.id] && D.bracket.some(function (ids) { return ids.indexOf(c.id) >= 0; }) && c.b && cardMatch(c, qs.bracket); }).length : 0;
-    return panel(led(esc(t("bracket")), esc(t("bracket_players", { n: D.champ.length }))) + '<div class="controls qrow">' + searchHtml("bracket") +
+    var now = (D.bracket[Math.min(cur, B) - 1] || []).map(function (id) { return byId[id]; }).filter(function (c) { return c && c.b; });
+    var count = now.length ? esc(t("tables_done", { d: now.filter(function (c) { return c.done; }).length, n: now.length })) : "";
+    return panel(led('<span class="blong">' + esc(t("bracket")) + '</span><span class="bshort">' + esc(t("to_bracket")) + "</span>", '<span class="bplayers' + (count ? " more" : "") + '">' + esc(t("bracket_players", { n: D.champ.length })) + "</span>" + count) + '<div class="controls qrow">' + searchHtml("bracket") +
       (bq ? '<span class="qinfo">' + esc(t("found", { n: plural(bn, L.tables_n), m: D.cards.filter(function (c) { return c.b && D.bracket.some(function (ids) { return ids.indexOf(c.id) >= 0; }); }).length })) + "</span>" : "") +
       '<button type="button" class="rbtn wide" data-rnav="groups"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + CHEV["-1"] +
       '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(t("to_group_tables")) + "</button></div>" +

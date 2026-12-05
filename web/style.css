@@ -61,6 +61,10 @@ main { padding: 18px 28px 8px; max-width: 1700px; margin: 0 auto; }
 .led { word-spacing: -.25em; }   /* spaces inside the LED texts a third narrower: the gap between title and count stands out */
 .led span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .led b { white-space: nowrap; }
+.led .bplayers.more::after { content: " · "; }
+/* phones: no room for both – the finished matches matter more than the number of players */
+.led .bshort { display: none; }
+@media (max-width: 640px) { .led .bplayers.more, .led .blong { display: none; } .led .bshort { display: inline; } }
 .clock { display: flex; align-items: center; gap: 14px 28px; flex-wrap: wrap; margin-bottom: 18px; padding: 14px 20px;
   background: var(--well); border: 1px solid #000; border-radius: var(--radius); color: var(--led);
   background-image: repeating-linear-gradient(90deg, transparent 0 15px, var(--led-dim) 15px 17px); }
