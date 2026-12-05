@@ -123,6 +123,7 @@
     if (tab === "now") { tick(); centerBracket(); fitGroupTitles(); }
     else updateMini();
     fitWarbands();
+    fitStatus();
   }
   // a group panel too narrow for "Skupina 1" + "24 hráčů" (iPad landscape; depends on the font) shows "Sk. 1"
   function fitGroupTitles() {
@@ -161,7 +162,16 @@
     });
     boxes.forEach(function (el) { el.classList.add("off"); });
   }
-  function refit() { if (tab === "now") fitGroupTitles(); fitWarbands(); }
+  // "hraje se" too wide for the board of a table (narrow bracket cards) gets smaller until it fits on one line
+  function fitStatus() {
+    Array.prototype.forEach.call(document.querySelectorAll(".tcard.playing .board .st"), function (el) {
+      el.style.fontSize = "";
+      var board = el.parentNode, text = document.createRange(), size = parseFloat(getComputedStyle(el).fontSize);
+      text.selectNodeContents(el);
+      while (size > 6 && text.getBoundingClientRect().width > board.clientWidth - 4) el.style.fontSize = (size -= 0.25) + "px";
+    });
+  }
+  function refit() { if (tab === "now") fitGroupTitles(); fitWarbands(); fitStatus(); }
   window.addEventListener("resize", refit);
   document.addEventListener("visibilitychange", refit);   // a page rendered while hidden had nothing to measure
 

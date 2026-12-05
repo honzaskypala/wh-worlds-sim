@@ -207,7 +207,7 @@ main { padding: 18px 28px 8px; max-width: 1700px; margin: 0 auto; }
     repeating-linear-gradient(0deg, transparent 0 9px, var(--led-dim) 9px 10px);
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-shadow: 0 0 6px rgba(62, 230, 242, .55); }
 .board .tno { font: 700 22px/1 var(--mono); }
-.board .st { font: 600 10px/1.2 var(--mono); letter-spacing: 1px; color: #8fbfc3; margin-top: 4px; text-transform: uppercase; }
+.board .st { font: 600 10px/1.2 var(--mono); letter-spacing: .1em; color: #8fbfc3; margin-top: 4px; text-transform: uppercase; white-space: nowrap; }
 .tcard.done .board { color: var(--c1); text-shadow: 0 0 6px color-mix(in srgb, var(--c1) 55%, transparent); }
 .tcard.done .board .st { color: var(--c1); }
 /* glory score of a finished table: a third, small and dim line on the board */

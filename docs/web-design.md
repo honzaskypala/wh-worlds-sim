@@ -89,6 +89,8 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
   "hraje se"), the players on both sides (surname, warband, chance: left blue, right orange), the winner's name
   green, the loser dimmed, a thin split bar of the chances at the bottom, a hit/miss mark in the top-right corner.
   A table still playing has a glowing border.
+- "hraje se" stays on one line: where the board is too narrow (bracket cards) its font gets smaller until it fits
+  (user, 2026-12-05).
 - Light theme (user, 2026-12-03): the board is not black but a pale cyan display with dark digits, pale green once
   finished. Since 2026-12-04 all LED displays (panel headings, round clock
   with its segments, compact header clock) are pale too; darker clock colours keep green / yellow / red readable.
