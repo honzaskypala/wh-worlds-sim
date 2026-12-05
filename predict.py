@@ -4,7 +4,7 @@
     python3 predict.py [--event FMoT8NY2o9qR] [--state PATH] [--sims 5000] [--today YYYY-MM-DD]
 
 Inputs: data/live/<event>/state.json (fetch_live.py), data/history/* (build_history.py), input/players.csv,
-input/identity_overrides.csv. A match's prediction is frozen the first time its pairing is seen
+input/identity_overrides.csv. A match's prediction is frozen the first time its pairing (with these players) is seen
 (data/out/<event>/match_predictions.json), so the hit rate compares with what was predicted before the result.
 """
 import argparse
@@ -110,8 +110,10 @@ def build(event_id, state, games, aggs, people, today, sims):
     mp_path = os.path.join(out_dir, "match_predictions.json")
     frozen = common.read_json(mp_path, {})
     for x in state["pairings"]:
-        if x["p1"] in pid and x["p2"] in pid and x["id"] not in frozen:
-            frozen[x["id"]] = {"p": round(pwin(x["p1"], x["p2"]), 4), "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        # BCP can change the players of a pairing and keep its id – then it is a new match and is predicted again
+        pair = [x["p1"], x["p2"]]
+        if x["p1"] in pid and x["p2"] in pid and frozen.get(x["id"], {}).get("pair", pair if x["id"] in frozen else None) != pair:
+            frozen[x["id"]] = {"pair": pair, "p": round(pwin(x["p1"], x["p2"]), 4), "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
                                "late": bool(x["done"])}      # late = first seen with its result already in
     common.write_json(mp_path, frozen)
 

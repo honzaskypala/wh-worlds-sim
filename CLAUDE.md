@@ -101,6 +101,8 @@ Update this list when a step is finished.
   an odd count and nobody gets a bye; the spare then shows up in the pairings of round 1. Always re-read the roster, never
   assume the format of `groupName`/`tier`, and a player without a group takes the group of his first opponent
   (`wuw/bcp.py`). Expect late check-ins/drops too (`ops/roster_watch.py` reports roster, check-in, group sizes, pairings).
+- BCP can re-pair a published round and **keep the pairing ids** (bracket R1, 2026-12-05) → anything stored per pairing id
+  (frozen prediction, visitor's pick) must check that the players are still the same.
 - Nothing at run time reads outside this folder: `wuw/countries.py` is a copy of Tourney-stats' module,
   `extract_db.py` copies the Underworlds part of its database to `data/tourney-wu.sqlite`, `secrets/` is a copy.
 

@@ -312,7 +312,8 @@
   }
   // did the visitor's pick of a finished match come true (nothing for a draw, as with our prediction)
   function tipMark(c) {
-    if (!c.done || !tips[c.id] || (c.w !== "a" && c.w !== "b")) return "";
+    // a pick of a player who is no longer in this pairing (BCP re-paired it) does not count
+    if (!c.done || (tips[c.id] !== c.a && tips[c.id] !== c.b) || (c.w !== "a" && c.w !== "b")) return "";
     var hit = tips[c.id] === c[c.w];
     return badge(hit, "umark", t(hit ? "mine_hit" : "mine_miss", { name: P[tips[c.id]] ? P[tips[c.id]].name : "?" }));
   }
