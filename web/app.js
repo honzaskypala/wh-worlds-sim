@@ -594,9 +594,26 @@
   function countryName(code) {
     try { return new Intl.DisplayNames([L.locale], { type: "region" }).of(code); } catch (e) { return code; }
   }
+  // the bracket round in which each player of the Championship Bracket lost the chance of the title
+  function titleOuts() {
+    var champ = {}, out = {};
+    D.champ.forEach(function (id) { champ[id] = 1; });
+    if (D.champ.length) D.players.forEach(function (p) { if (!champ[p.id]) out[p.id] = D.event.groupRounds; });
+    D.cards.filter(function (c) { return c.round > D.event.groupRounds && c.done && champ[c.a] && champ[c.b]; })
+      .sort(function (x, y) { return x.round - y.round; }).forEach(function (c) {
+        var loser = c.w === "a" ? c.b : c.w === "b" ? c.a : null;
+        if (loser && !(loser in out)) out[loser] = c.round;
+      });
+    return out;
+  }
+  // six lines: those still in the race by their chance, then those knocked out last
   function oddsChart() {
-    var H = D.titleHistory || [], last = H[H.length - 1] || { odds: {} };
-    var top = Object.keys(last.odds).sort(function (a, b) { return last.odds[b] - last.odds[a]; }).slice(0, 6);
+    var H = D.titleHistory || [], last = H[H.length - 1] || { odds: {} }, outs = titleOuts(), ever = {};
+    H.forEach(function (s) { Object.keys(s.odds).forEach(function (id) { ever[id] = Math.max(s.odds[id], 0); }); });
+    function now(id) { return outs[id] ? 0 : last.odds[id] || 0; }
+    var top = Object.keys(ever).sort(function (a, b) {
+      return (outs[a] || 99) === (outs[b] || 99) ? now(b) - now(a) || ever[b] - ever[a] : (outs[b] || 99) - (outs[a] || 99);
+    }).slice(0, 6);
     var X0 = 44, X1 = 624, Y0 = 230, YT = 30, max = 0.05;
     H.forEach(function (s) { top.forEach(function (id) { if ((s.odds[id] || 0) > max) max = s.odds[id]; }); });
     max = Math.ceil(max * 20) / 20;
@@ -607,11 +624,14 @@
     for (var k = 0; k <= 4; k++) { var v = max * k / 4, y = sy(v); g += '<line class="grid-l" x1="44" x2="624" y1="' + y + '" y2="' + y + '"></line><text class="axis" x="36" y="' + (y + 4) + '" text-anchor="end">' + pct(v) + "</text>"; }
     for (var i = 0; i <= D.event.rounds; i++) g += '<text class="axis" x="' + sx(i) + '" y="252" text-anchor="middle">' + (i === 0 ? "0" : i <= D.event.groupRounds ? t("r_short", { r: i }) : t("rb_short", { k: i - D.event.groupRounds })) + "</text>";
     var lines = top.map(function (id, k) {
-      var pts = H.map(function (s) { return sx(s.round) + "," + sy(s.odds[id] || 0); }).join(" ");
-      var lv = last.odds[id] || 0;
-      return '<polyline points="' + pts + '" fill="none" style="stroke:' + colors[k] + ';stroke-width:2.5"></polyline><circle cx="' + sx(lastR) + '" cy="' + sy(lv) + '" r="4" style="fill:' + colors[k] + '"></circle>';
+      // a knocked out player's line stops at his last point before the round he lost in, without a drop to zero
+      var line = H.filter(function (s) { return !outs[id] || s.round < outs[id]; });
+      var val = function (s) { return s.odds[id] || 0; };
+      var pts = line.map(function (s) { return sx(s.round) + "," + sy(val(s)); }).join(" ");
+      var end = line[line.length - 1] || { round: 0, odds: {} };
+      return '<polyline points="' + pts + '" fill="none" style="stroke:' + colors[k] + ';stroke-width:2.5"></polyline><circle cx="' + sx(end.round) + '" cy="' + sy(val(end)) + '" r="4" style="fill:' + colors[k] + '"></circle>';
     }).join("");
-    var legend = top.map(function (id, k) { return '<span><i class="sw" style="background:' + colors[k] + ';margin-right:0"></i>' + pn(id) + " " + pct(last.odds[id], 1) + "</span>"; }).join("");
+    var legend = top.map(function (id, k) { return '<span><i class="sw" style="background:' + colors[k] + ';margin-right:0"></i>' + pn(id) + " " + pct(now(id), 1) + "</span>"; }).join("");
     return '<svg class="chart" viewBox="0 0 640 270" role="img" aria-label="' + esc(t("odds")) + '"><rect class="future" x="' + sx(lastR) + '" y="16" width="' + (X1 - sx(lastR) + 10) + '" height="214"></rect>' + g + lines + '</svg><div class="legend">' + legend + "</div>";
   }
   function top10Html() {
