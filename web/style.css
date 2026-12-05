@@ -389,6 +389,7 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
   border-left: 2px solid var(--line); margin-top: -1px; }
 .bcol2.fed .bslot::before { content: ""; position: absolute; right: 100%; top: 50%; width: 12px; border-top: 2px solid var(--line); }
 .tcard.tbd .seat b { color: var(--ink-2); font-weight: 400; font-style: italic; white-space: normal; }
+.tcard.tbd .seat { align-self: end; }      /* both dashes level although only the left text takes two lines */
 .tcard.tbd .board .tno { opacity: .35; }
 
 /* the round clock: the countdown exactly in the middle (label left, rounds right); stacked on phones */
