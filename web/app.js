@@ -124,6 +124,7 @@
     else updateMini();
     fitWarbands();
     fitStatus();
+    if (tab === "stats") fitOdds();
   }
   // a group panel too narrow for "Skupina 1" + "24 hráčů" (iPad landscape; depends on the font) shows "Sk. 1"
   function fitGroupTitles() {
@@ -171,7 +172,7 @@
       while (size > 6 && text.getBoundingClientRect().width > board.clientWidth - 4) el.style.fontSize = (size -= 0.25) + "px";
     });
   }
-  function refit() { if (tab === "now") fitGroupTitles(); fitWarbands(); fitStatus(); }
+  function refit() { if (tab === "now") fitGroupTitles(); fitWarbands(); fitStatus(); if (tab === "stats") fitOdds(); }
   window.addEventListener("resize", refit);
   document.addEventListener("visibilitychange", refit);   // a page rendered while hidden had nothing to measure
 
@@ -583,13 +584,26 @@
   }
   function renderStats() {
     var acc = accTotals(), played = roundsPlayed(), html = tilesHtml();
-    html += '<div class="grid g-2">' + panel(led(esc(t("odds")), esc(t("odds_top"))) + oddsChart() + '<p class="note">' + esc(t("odds_note")) + "</p>") +
+    html += '<div class="grid g-2">' + panel(led(esc(t("odds")), esc(t("odds_top"))) + '<div id="odds">' + oddsChart() + "</div>" + '<p class="note">' + esc(t("odds_note")) + "</p>") +
       panel(led(esc(t("top10")), null) + top10Html() + '<p class="note">' + esc(t("top10_note")) + "</p>", ' data-goto="players"', "goto") + "</div>";
     html += '<div class="grid g-2">' + panel(led(esc(t("wb_panel")), esc(plural(D.players.length, L.players_n))) + wbShort() + '<p class="note">' + esc(t("wb_note")) + "</p>") +
       panel(led(esc(t("country_panel")), "top 5") + countryShort() + '<p class="note">' + esc(t("country_note")) + "</p>") + "</div>";
     html += '<div class="grid g-2">' + panel(led(esc(t("acc_panel")), acc.n ? acc.h + " / " + acc.n : "–") + accHtml(acc)) +
       panel(led(esc(t("perf_panel")), esc(t("perf_after", { n: played }))) + perfHtml()) + "</div>";
     return html;
+  }
+  // side by side with the longer prediction table, the chart grows to fill its panel
+  function fitOdds() {
+    var box = document.getElementById("odds");
+    if (!box) return;
+    box.innerHTML = oddsChart();
+    var mine = box.closest(".panel"), other = mine.nextElementSibling, svg = box.querySelector("svg");
+    mine.style.minHeight = "";
+    if (!other || other.offsetTop !== mine.offsetTop || !svg.clientWidth) return;
+    var free = other.offsetHeight - mine.offsetHeight;
+    if (free <= 0) return;
+    box.innerHTML = oddsChart(Math.floor(free * 640 / svg.clientWidth));
+    mine.style.minHeight = other.offsetHeight + "px";          // the rounding left over
   }
   function countryName(code) {
     try { return new Intl.DisplayNames([L.locale], { type: "region" }).of(code); } catch (e) { return code; }
@@ -606,15 +620,16 @@
       });
     return out;
   }
-  // six lines: those still in the race by their chance, then those knocked out last
-  function oddsChart() {
+  // six lines: those still in the race by their chance, then those knocked out last; `extra` makes the plot taller
+  function oddsChart(extra) {
+    extra = extra || 0;
     var H = D.titleHistory || [], last = H[H.length - 1] || { odds: {} }, outs = titleOuts(), ever = {};
     H.forEach(function (s) { Object.keys(s.odds).forEach(function (id) { ever[id] = Math.max(s.odds[id], 0); }); });
     function now(id) { return outs[id] ? 0 : last.odds[id] || 0; }
     var top = Object.keys(ever).sort(function (a, b) {
       return (outs[a] || 99) === (outs[b] || 99) ? now(b) - now(a) || ever[b] - ever[a] : (outs[b] || 99) - (outs[a] || 99);
     }).slice(0, 6);
-    var X0 = 44, X1 = 624, Y0 = 230, YT = 30, max = 0.05;
+    var X0 = 44, X1 = 624, Y0 = 230 + extra, YT = 30, max = 0.05;
     H.forEach(function (s) { top.forEach(function (id) { if ((s.odds[id] || 0) > max) max = s.odds[id]; }); });
     max = Math.ceil(max * 20) / 20;
     function sx(i) { return X0 + (X1 - X0) * i / D.event.rounds; }
@@ -622,7 +637,7 @@
     var colors = ["var(--c1)", "var(--c2)", "var(--c4)", "var(--c3)", "var(--accent)", "var(--c5)"];
     var g = "", lastR = H.length ? H[H.length - 1].round : 0;
     for (var k = 0; k <= 4; k++) { var v = max * k / 4, y = sy(v); g += '<line class="grid-l" x1="44" x2="624" y1="' + y + '" y2="' + y + '"></line><text class="axis" x="36" y="' + (y + 4) + '" text-anchor="end">' + pct(v) + "</text>"; }
-    for (var i = 0; i <= D.event.rounds; i++) g += '<text class="axis" x="' + sx(i) + '" y="252" text-anchor="middle">' + (i === 0 ? "0" : i <= D.event.groupRounds ? t("r_short", { r: i }) : t("rb_short", { k: i - D.event.groupRounds })) + "</text>";
+    for (var i = 0; i <= D.event.rounds; i++) g += '<text class="axis" x="' + sx(i) + '" y="' + (Y0 + 22) + '" text-anchor="middle">' + (i === 0 ? "0" : i <= D.event.groupRounds ? t("r_short", { r: i }) : t("rb_short", { k: i - D.event.groupRounds })) + "</text>";
     var lines = top.map(function (id, k) {
       // a knocked out player's line stops at his last point before the round he lost in, without a drop to zero
       var line = H.filter(function (s) { return !outs[id] || s.round < outs[id]; });
@@ -632,7 +647,7 @@
       return '<polyline points="' + pts + '" fill="none" style="stroke:' + colors[k] + ';stroke-width:2.5"></polyline><circle cx="' + sx(end.round) + '" cy="' + sy(val(end)) + '" r="4" style="fill:' + colors[k] + '"></circle>';
     }).join("");
     var legend = top.map(function (id, k) { return '<span><i class="sw" style="background:' + colors[k] + ';margin-right:0"></i>' + pn(id) + " " + pct(now(id), 1) + "</span>"; }).join("");
-    return '<svg class="chart" viewBox="0 0 640 270" role="img" aria-label="' + esc(t("odds")) + '"><rect class="future" x="' + sx(lastR) + '" y="16" width="' + (X1 - sx(lastR) + 10) + '" height="214"></rect>' + g + lines + '</svg><div class="legend">' + legend + "</div>";
+    return '<svg class="chart" viewBox="0 0 640 ' + (270 + extra) + '" role="img" aria-label="' + esc(t("odds")) + '"><rect class="future" x="' + sx(lastR) + '" y="16" width="' + (X1 - sx(lastR) + 10) + '" height="' + (214 + extra) + '"></rect>' + g + lines + '</svg><div class="legend">' + legend + "</div>";
   }
   function top10Html() {
     var bracket = isBracket();

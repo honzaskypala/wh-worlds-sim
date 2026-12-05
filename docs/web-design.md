@@ -80,8 +80,8 @@ dohráno"); phones show only the finished count, with the short title "Pavouk" (
 
 Title odds over time (user, 2026-12-05): always six lines – the players still in the race by their chance, then those
 knocked out last; the line of a knocked out player stops at the last point before the round he lost in, with no drop
-to zero.
-Dropped players are last in the predicted top 10.
+to zero. Side by side with the longer "top 10"
+panel the plot grows to the same height. Dropped players are last in the predicted top 10.
 
 ## Groups (Thu–Fri)
 
