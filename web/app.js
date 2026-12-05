@@ -600,7 +600,7 @@
     max = Math.ceil(max * 20) / 20;
     function sx(i) { return X0 + (X1 - X0) * i / D.event.rounds; }
     function sy(v) { return Y0 - (Y0 - YT) * v / max; }
-    var colors = ["var(--c1)", "var(--c2)", "var(--c4)", "var(--c3)", "var(--c-gold)", "var(--c5)"];
+    var colors = ["var(--c1)", "var(--c2)", "var(--c4)", "var(--c3)", "var(--accent)", "var(--c5)"];
     var g = "", lastR = H.length ? H[H.length - 1].round : 0;
     for (var k = 0; k <= 4; k++) { var v = max * k / 4, y = sy(v); g += '<line class="grid-l" x1="44" x2="624" y1="' + y + '" y2="' + y + '"></line><text class="axis" x="36" y="' + (y + 4) + '" text-anchor="end">' + pct(v) + "</text>"; }
     for (var i = 0; i <= D.event.rounds; i++) g += '<text class="axis" x="' + sx(i) + '" y="252" text-anchor="middle">' + (i === 0 ? "0" : i <= D.event.groupRounds ? t("r_short", { r: i }) : t("rb_short", { k: i - D.event.groupRounds })) + "</text>";
