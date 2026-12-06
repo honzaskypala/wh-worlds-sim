@@ -26,6 +26,9 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
      means nothing (user, 2026-12-06).
      The two frames are polished metal with a glint sliding over them every few seconds, only while the match is being played, i.e. in the last round (no animation with reduced
      motion).
+   - After the final the frame splits into a gold half (the winner's side) and a silver one (the loser's); after the
+     third-place match only the winner's half keeps a bronze frame, the loser has the plain frame of any table; no glint
+     after the end (user, 2026-12-06).
    - Below it two panels: first the players **eliminated from the bracket** (they keep playing for 5th–32nd), then
      the players who **did not reach the bracket** (World Bracket, sub-headed by group-stage wins 4–5 / 3 / 0–2).
    - The "Aktuálně" tab is **approved for all days** (2026-12-01).

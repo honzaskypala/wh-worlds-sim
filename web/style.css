@@ -567,3 +567,16 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
 .tcard.bronze.playing::after { animation: metal-glint 4.9s ease-in-out -1.7s infinite; }
 @keyframes metal-glint { 0% { background-position: 130% 0, 0 0; } 55%, 100% { background-position: -30% 0, 0 0; } }
 @media (prefers-reduced-motion: reduce) { .tcard.final.playing::after, .tcard.bronze.playing::after { animation: none; } }
+
+/* a finished final: the frame splits into a gold half (winner) and a silver one (loser);
+   a finished third-place match: bronze only around the winner, the loser has the plain frame of any other table */
+.tcard.final, .tcard.bronze { --g-gold: linear-gradient(135deg, #7a5d0c, #f4d97a 28%, #b8921f 50%, #f4d97a 72%, #7a5d0c);
+  --g-silver: linear-gradient(135deg, #6c7279, #eef1f4 28%, #a4abb3 50%, #eef1f4 72%, #6c7279);
+  --g-bronze: linear-gradient(135deg, #6b3a17, #e8ad74 28%, #a8642a 50%, #e8ad74 72%, #6b3a17); }
+.tcard.final.done { box-shadow: none; }
+.tcard.final.done.w-a::after { background: var(--g-gold) 0 0 / 50% 100% no-repeat, var(--g-silver) 100% 0 / 50% 100% no-repeat; }
+.tcard.final.done.w-b::after { background: var(--g-silver) 0 0 / 50% 100% no-repeat, var(--g-gold) 100% 0 / 50% 100% no-repeat; }
+.tcard.bronze.done { border-color: var(--panel-edge); box-shadow: none; }
+.tcard.bronze.done.w-a::after { background: var(--g-bronze) 0 0 / 50% 100% no-repeat; }
+.tcard.bronze.done.w-b::after { background: var(--g-bronze) 100% 0 / 50% 100% no-repeat; }
+.tcard.bronze.done:not(.w-a):not(.w-b)::after { display: none; }
