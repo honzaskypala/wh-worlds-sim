@@ -378,7 +378,7 @@ a.pn, .pn { color: inherit; cursor: pointer; }
 a.pn:hover { color: var(--accent); text-decoration: none; }
 
 /* bracket (approved: cards in columns, connector lines; scrolls sideways when it does not fit) */
-.bwrap { position: relative; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; padding: 8px 2px 10px; }
+.bwrap { position: relative; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; padding: 8px 22px 10px 2px; }   /* room on the right for the glow of the final and the third-place match */
 .bracket2 { display: grid; grid-template-columns: repeat(5, 270px); gap: 24px; width: max-content; --line: color-mix(in srgb, var(--ink) 28%, transparent); }
 .bcol2 { display: flex; flex-direction: column; }
 .bcol2 .bhead { text-align: center; padding: 4px 0 6px; border-bottom: 2px solid transparent; margin-bottom: 8px; font: 600 12px var(--mono);
