@@ -568,6 +568,7 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
 @keyframes metal-glint { 0% { background-position: 130% 0, 0 0; } 55%, 100% { background-position: -30% 0, 0 0; } }
 @media (prefers-reduced-motion: reduce) { .tcard.final.playing::after, .tcard.bronze.playing::after { animation: none; } }
 
+.tcard .mk { z-index: 2; }   /* the result badges stay above the metal frame */
 /* a finished final: the frame splits into a gold half (winner) and a silver one (loser);
    a finished third-place match: bronze only around the winner, the loser has the plain frame of any other table */
 .tcard.final, .tcard.bronze { --g-gold: linear-gradient(135deg, #7a5d0c, #f4d97a 28%, #b8921f 50%, #f4d97a 72%, #7a5d0c);
