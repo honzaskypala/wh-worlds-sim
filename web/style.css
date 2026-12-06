@@ -562,6 +562,8 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 /* the glint runs only while the match is being played, i.e. in the last round; a finished one stays polished and still */
-.tcard.final.playing::after, .tcard.bronze.playing::after { animation: metal-glint 3.6s ease-in-out infinite; }
+.tcard.final.playing::after { animation: metal-glint 3.6s ease-in-out infinite; }
+/* a slightly different period, so the two frames do not flash in step */
+.tcard.bronze.playing::after { animation: metal-glint 4.9s ease-in-out -1.7s infinite; }
 @keyframes metal-glint { 0% { background-position: 130% 0, 0 0; } 55%, 100% { background-position: -30% 0, 0 0; } }
 @media (prefers-reduced-motion: reduce) { .tcard.final.playing::after, .tcard.bronze.playing::after { animation: none; } }
