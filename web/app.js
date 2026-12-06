@@ -476,7 +476,7 @@
       if (cur > G + 1) html += lowPanel("out", "out_panel", "out_note", G + 2, function (lc, lr) {
         var ids = {};
         (D.bracket[lr - G - 1] || []).forEach(function (id) { ids[id] = 1; });
-        var out = lc.filter(function (c) { return champSet[c.a] && !ids[c.id]; });
+        var third = thirdPlace(), out = lc.filter(function (c) { return champSet[c.a] && !ids[c.id] && !(third && c.id === third.id); });
         return { cards: out, html: tableGroup(t("champ_sub"), out, seed, qs.out) };
       });
       html += lowPanel("world", "world_panel", "world_note", G + 1, function (lc) {
@@ -512,6 +512,11 @@
     return '<section class="g4" aria-label="groups">' + html + '</section><p class="note" style="margin:0 0 18px">' +
       esc(t(pre ? "groups_note_pre" : "groups_note", { n: cut })) + "</p>";
   }
+  function thirdPlace() {
+    var B = D.event.bracketRounds, inTree = {};
+    (D.bracket[B - 1] || []).forEach(function (id) { inTree[id] = 1; });
+    return D.cards.filter(function (c) { return c.round === D.event.groupRounds + B && c.pod === 1 && c.b && !inTree[c.id]; })[0] || null;
+  }
   function bracketHtml() {
     var B = D.event.bracketRounds, cur = D.currentRound - D.event.groupRounds, seed = seeds(), byId = {};
     D.cards.forEach(function (c) { byId[c.id] = c; });
@@ -526,6 +531,8 @@
         pairs += '<div class="bpair">' + cards.slice(j, j + (cards.length > 1 ? 2 : 1)).map(function (h) { return '<div class="bslot">' + h + "</div>"; }).join("") + "</div>";
       }
       var cls = "bcol2" + (k + 1 === cur ? " now" : "") + (k === B - 1 ? " last" : "") + (nextPaired ? " lines" : "") + (k > 0 && paired ? " fed" : "");
+      var third = k === B - 1 ? thirdPlace() : null;
+      if (third) pairs += '<div class="third"><div class="tlabel">' + esc(t("third_place")) + "</div>" + cardHtml(third, seed, bq ? (cardMatch(third, qs.bracket) ? " qhit" : " qdim") : "") + "</div>";
       cols += '<div class="' + cls + '" data-now="' + (k + 1 === cur ? 1 : 0) + '"><div class="bhead">' + esc(L.bracket_cols[L.bracket_cols.length - B + k] || "") + '</div><div class="bbody">' + pairs + "</div></div>";
     }
     var bn = bq ? D.cards.filter(function (c) { return byId[c.id] && D.bracket.some(function (ids) { return ids.indexOf(c.id) >= 0; }) && c.b && cardMatch(c, qs.bracket); }).length : 0;

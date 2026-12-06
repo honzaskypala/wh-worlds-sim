@@ -384,7 +384,10 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
 .bcol2 .bhead { text-align: center; padding: 4px 0 6px; border-bottom: 2px solid transparent; margin-bottom: 8px; font: 600 12px var(--mono);
   letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); }
 .bcol2.now .bhead { color: var(--accent); border-bottom-color: var(--accent); }
-.bbody { flex: 1; display: flex; flex-direction: column; }
+.bbody { flex: 1; display: flex; flex-direction: column; position: relative; }
+/* the third-place match: in the column of the final, level with the lowest quarter-final, no lines */
+.bbody > .third { position: absolute; left: 0; right: 0; top: 87.5%; transform: translateY(-50%); }
+.third .tlabel { position: absolute; left: 0; right: 0; bottom: 100%; padding-bottom: 6px; text-align: center; font: 600 12px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); }
 .bpair { flex: 1; display: flex; flex-direction: column; position: relative; }
 .bslot { flex: 1; display: flex; align-items: center; position: relative; padding: 5px 0; }
 .bslot > .tcard { width: 100%; }

@@ -17,6 +17,9 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
      not paired yet: empty slots without lines. When it does
      not fit: horizontal scrolling (scrollbar on desktop, swipe on touch screens); the default view shows the
      current round, centred when parts are hidden on both sides (phone, iPad mini).
+   - The third-place match (between the semi-final losers, a table of the final round that is not in the tree) stands
+     in the column of the final, level with the lowest quarter-final, under the label "Zápas o 3. místo", without
+     connector lines; the "out of the bracket" panel does not list it (user, 2026-12-06).
    - Below it two panels: first the players **eliminated from the bracket** (they keep playing for 5th–32nd), then
      the players who **did not reach the bracket** (World Bracket, sub-headed by group-stage wins 4–5 / 3 / 0–2).
    - The "Aktuálně" tab is **approved for all days** (2026-12-01).

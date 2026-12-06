@@ -30,7 +30,7 @@ window.I18N = {
     // bracket
     bracket: "Pavouk · Championship Bracket", bracket_players: "{n} hráčů", bracket_cols: ["Kolo 1 · 32", "Kolo 2 · 16", "Čtvrtfinále", "Semifinále", "Finále"],
     bracket_legend: ["číslo u jména = nasazení ze skupin", "svítící okraj = hraje se", "posun do stran, výchozí pohled na aktuální kolo"],
-    winner_of: "vítěz", tbd: "zatím nespárováno",
+    third_place: "Zápas o 3. místo", winner_of: "vítěz", tbd: "zatím nespárováno",
     out_panel: "Vyřazení z pavouka · o 5.–32. místo", out_note: "Hráči vyřazení z boje o titul hrají všech 5 kol dál; o jejich pořadí rozhoduje bilance a dodatková kritéria BCP.",
     world_panel: "Nepostoupili do pavouka · World Bracket", world_note: "Podskupiny podle počtu výher ve skupinách (rulespack 5.5.7). V celkovém pořadí jsou všichni za hráči z pavouka.",
     world_sub: ["4–5 výher ze skupin", "3 výhry ze skupin", "0–2 výhry ze skupin"], champ_sub: "Championship Bracket",
@@ -96,7 +96,7 @@ window.I18N = {
     groups_note_pre: "Before the event, sorted by the chance to advance (group top {n} → Championship Bracket). T = seeding tier.",
     bracket: "Championship Bracket", bracket_players: "{n} players", bracket_cols: ["Round 1 · 32", "Round 2 · 16", "Quarter-finals", "Semi-finals", "Final"],
     bracket_legend: ["number = seed from the groups", "glowing border = in play", "scrolls sideways, opens on the current round"],
-    winner_of: "winner", tbd: "not paired yet",
+    third_place: "Third-place match", winner_of: "winner", tbd: "not paired yet",
     out_panel: "Out of the title race · 5th–32nd", out_note: "Players knocked out of the title race play all 5 rounds; record and BCP tie-breakers decide their places.",
     world_panel: "World Bracket", world_note: "Sub-groups by group-stage wins (player pack 5.5.7). Overall, all rank below the bracket players.",
     world_sub: ["4–5 group-stage wins", "3 group-stage wins", "0–2 group-stage wins"], champ_sub: "Championship Bracket",
