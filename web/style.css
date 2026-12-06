@@ -387,6 +387,12 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
 .bbody { flex: 1; display: flex; flex-direction: column; position: relative; }
 /* the third-place match: in the column of the final, level with the lowest quarter-final, no lines */
 .bbody > .third { position: absolute; left: 0; right: 0; top: 87.5%; transform: translateY(-50%); }
+.bhead .ico, .tlabel .ico { width: 14px; height: 14px; vertical-align: -2px; margin-right: 6px; }
+:root { --bronze: #b8743a; }
+.tcard.final { border-color: var(--c-gold); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-gold) 55%, transparent), 0 0 16px color-mix(in srgb, var(--c-gold) 30%, transparent); }
+.bcol2.last .bhead { color: var(--c-gold); }
+.tcard.bronze { border-color: var(--bronze); box-shadow: 0 0 0 1px color-mix(in srgb, var(--bronze) 55%, transparent), 0 0 14px color-mix(in srgb, var(--bronze) 28%, transparent); }
+.third .tlabel { color: var(--bronze); }
 .third .tlabel { position: absolute; left: 0; right: 0; bottom: 100%; padding-bottom: 6px; text-align: center; font: 600 12px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); }
 .bpair { flex: 1; display: flex; flex-direction: column; position: relative; }
 .bslot { flex: 1; display: flex; align-items: center; position: relative; padding: 5px 0; }
@@ -542,3 +548,4 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
   .clock .time.magenta, .mini .t.magenta { color: #a8128f; text-shadow: none; }
 }
 @keyframes wh-pulse-light { 50% { background: #a9d2d9; } }
+

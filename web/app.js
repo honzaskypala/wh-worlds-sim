@@ -512,6 +512,8 @@
     return '<section class="g4" aria-label="groups">' + html + '</section><p class="note" style="margin:0 0 18px">' +
       esc(t(pre ? "groups_note_pre" : "groups_note", { n: cut })) + "</p>";
   }
+  var ICON_TROPHY = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h8v4a4 4 0 0 1-8 0V2zM4 3.5H1.8c0 2.2 1 3.4 2.4 3.6M12 3.5h2.2c0 2.2-1 3.4-2.4 3.6M8 10v2.5M5.2 14h5.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_MEDAL = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 1.5 7 6M11.5 1.5 9 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="10.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
   function thirdPlace() {
     var B = D.event.bracketRounds, inTree = {};
     (D.bracket[B - 1] || []).forEach(function (id) { inTree[id] = 1; });
@@ -525,15 +527,15 @@
       var ids = D.bracket[k] || [], slots = Math.pow(2, B - 1 - k), matches = ids.map(function (id) { return byId[id]; }).filter(Boolean);
       var paired = matches.length > 0, nextPaired = (D.bracket[k + 1] || []).length > 0;
       var cards = [];
-      for (var i = 0; i < slots; i++) cards.push(matches[i] ? cardHtml(matches[i], seed, bq ? (cardMatch(matches[i], qs.bracket) ? " qhit" : " qdim") : "") : tbdCard(bq));
+      for (var i = 0; i < slots; i++) cards.push(matches[i] ? cardHtml(matches[i], seed, (k === B - 1 ? " final" : "") + (bq ? (cardMatch(matches[i], qs.bracket) ? " qhit" : " qdim") : "")) : tbdCard(bq));
       var pairs = "";
       for (var j = 0; j < cards.length; j += (cards.length > 1 ? 2 : 1)) {
         pairs += '<div class="bpair">' + cards.slice(j, j + (cards.length > 1 ? 2 : 1)).map(function (h) { return '<div class="bslot">' + h + "</div>"; }).join("") + "</div>";
       }
       var cls = "bcol2" + (k + 1 === cur ? " now" : "") + (k === B - 1 ? " last" : "") + (nextPaired ? " lines" : "") + (k > 0 && paired ? " fed" : "");
       var third = k === B - 1 ? thirdPlace() : null;
-      if (third) pairs += '<div class="third"><div class="tlabel">' + esc(t("third_place")) + "</div>" + cardHtml(third, seed, bq ? (cardMatch(third, qs.bracket) ? " qhit" : " qdim") : "") + "</div>";
-      cols += '<div class="' + cls + '" data-now="' + (k + 1 === cur ? 1 : 0) + '"><div class="bhead">' + esc(L.bracket_cols[L.bracket_cols.length - B + k] || "") + '</div><div class="bbody">' + pairs + "</div></div>";
+      if (third) pairs += '<div class="third"><div class="tlabel">' + ICON_MEDAL + esc(t("third_place")) + "</div>" + cardHtml(third, seed, " bronze" + (bq ? (cardMatch(third, qs.bracket) ? " qhit" : " qdim") : "")) + "</div>";
+      cols += '<div class="' + cls + '" data-now="' + (k + 1 === cur ? 1 : 0) + '"><div class="bhead">' + (k === B - 1 ? ICON_TROPHY : "") + esc(L.bracket_cols[L.bracket_cols.length - B + k] || "") + '</div><div class="bbody">' + pairs + "</div></div>";
     }
     var bn = bq ? D.cards.filter(function (c) { return byId[c.id] && D.bracket.some(function (ids) { return ids.indexOf(c.id) >= 0; }) && c.b && cardMatch(c, qs.bracket); }).length : 0;
     var now = (D.bracket[Math.min(cur, B) - 1] || []).map(function (id) { return byId[id]; }).filter(function (c) { return c && c.b; });
