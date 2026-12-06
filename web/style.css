@@ -550,3 +550,18 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
 }
 @keyframes wh-pulse-light { 50% { background: #a9d2d9; } }
 
+/* metal frames of the final (gold) and of the third-place match (bronze): a polished ring with a glint sliding over it */
+.tcard.final, .tcard.bronze { --m1: #7a5d0c; --m2: #f4d97a; --m3: #b8921f; --glint: rgba(255, 250, 225, .95); }
+.tcard.bronze { --m1: #6b3a17; --m2: #e8ad74; --m3: #a8642a; --glint: rgba(255, 238, 220, .9); }
+.tcard.final::after, .tcard.bronze::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 2px; pointer-events: none;
+  background:
+    linear-gradient(105deg, transparent 38%, var(--glint) 50%, transparent 62%) 0 0 / 260% 100% no-repeat,
+    linear-gradient(135deg, var(--m1), var(--m2) 28%, var(--m3) 50%, var(--m2) 72%, var(--m1));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* the glint runs only while the match is being played, i.e. in the last round; a finished one stays polished and still */
+.tcard.final.playing::after, .tcard.bronze.playing::after { animation: metal-glint 3.6s ease-in-out infinite; }
+@keyframes metal-glint { 0% { background-position: 130% 0, 0 0; } 55%, 100% { background-position: -30% 0, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .tcard.final.playing::after, .tcard.bronze.playing::after { animation: none; } }

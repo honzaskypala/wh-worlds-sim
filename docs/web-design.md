@@ -23,6 +23,8 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
    - The final has a gold frame and a trophy in its column heading, the third-place match a bronze frame and a medal.
      Hovering a player (mouse only) lights all his matches in the bracket – the whole path, before and after the
      match hovered – including the third-place match (user, 2026-12-06).
+     The two frames are polished metal with a glint sliding over them every few seconds, only while the match is being played, i.e. in the last round (no animation with reduced
+     motion).
    - Below it two panels: first the players **eliminated from the bracket** (they keep playing for 5th–32nd), then
      the players who **did not reach the bracket** (World Bracket, sub-headed by group-stage wins 4–5 / 3 / 0–2).
    - The "Aktuálně" tab is **approved for all days** (2026-12-01).
