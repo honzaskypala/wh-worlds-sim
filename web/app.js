@@ -539,6 +539,7 @@
     }
     var bn = bq ? D.cards.filter(function (c) { return byId[c.id] && D.bracket.some(function (ids) { return ids.indexOf(c.id) >= 0; }) && c.b && cardMatch(c, qs.bracket); }).length : 0;
     var now = (D.bracket[Math.min(cur, B) - 1] || []).map(function (id) { return byId[id]; }).filter(function (c) { return c && c.b; });
+    if (Math.min(cur, B) === B && thirdPlace()) now.push(thirdPlace());      // the third-place match belongs to the last round of the bracket
     var count = now.length ? esc(t("tables_done", { d: now.filter(function (c) { return c.done; }).length, n: now.length })) : "";
     return panel(led('<span class="blong">' + esc(t("bracket")) + '</span><span class="bshort">' + esc(t("to_bracket")) + "</span>", '<span class="bplayers' + (count ? " more" : "") + '">' + esc(t("bracket_players", { n: D.champ.length })) + "</span>" + count) + '<div class="controls qrow">' + searchHtml("bracket") +
       (bq ? '<span class="qinfo">' + esc(t("found", { n: plural(bn, L.tables_n), m: D.cards.filter(function (c) { return c.b && D.bracket.some(function (ids) { return ids.indexOf(c.id) >= 0; }); }).length })) + "</span>" : "") +
