@@ -393,6 +393,7 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
 .bcol2.last .bhead { color: var(--c-gold); }
 .tcard.bronze { border-color: var(--bronze); box-shadow: 0 0 0 1px color-mix(in srgb, var(--bronze) 55%, transparent), 0 0 14px color-mix(in srgb, var(--bronze) 28%, transparent); }
 .third .tlabel { color: var(--bronze); }
+.bracket2 .seat.lit { outline: 2px solid var(--bronze); outline-offset: 3px; border-radius: 6px; background: color-mix(in srgb, var(--bronze) 16%, transparent); }
 .third .tlabel { position: absolute; left: 0; right: 0; bottom: 100%; padding-bottom: 6px; text-align: center; font: 600 12px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); }
 .bpair { flex: 1; display: flex; flex-direction: column; position: relative; }
 .bslot { flex: 1; display: flex; align-items: center; position: relative; padding: 5px 0; }

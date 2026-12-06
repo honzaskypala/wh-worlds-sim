@@ -21,6 +21,8 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
      in the column of the final, level with the lowest quarter-final, under the label "Zápas o 3. místo", without
      connector lines; the "out of the bracket" panel does not list it (user, 2026-12-06).
    - The final has a gold frame and a trophy in its column heading, the third-place match a bronze frame and a medal.
+     Hovering a player (mouse only) lights all his matches in the bracket – the whole path, before and after the
+     match hovered – including the third-place match (user, 2026-12-06).
    - Below it two panels: first the players **eliminated from the bracket** (they keep playing for 5th–32nd), then
      the players who **did not reach the bracket** (World Bracket, sub-headed by group-stage wins 4–5 / 3 / 0–2).
    - The "Aktuálně" tab is **approved for all days** (2026-12-01).

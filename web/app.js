@@ -901,6 +901,19 @@
   }
 
   // ---------- events ----------
+  function lightPlayer(on, ev) {
+    var seat = ev.target.closest && ev.target.closest(".bracket2 .seat");
+    if (!seat) return;
+    var link = seat.querySelector("a.pn");
+    if (!link) return;
+    var id = link.getAttribute("href").split("/").pop();
+    Array.prototype.forEach.call(document.querySelectorAll(".bracket2 .seat"), function (s) {
+      var l = s.querySelector("a.pn");
+      s.classList.toggle("lit", on && !!l && l.getAttribute("href").split("/").pop() === id);
+    });
+  }
+  document.addEventListener("mouseover", function (ev) { lightPlayer(true, ev); });
+  document.addEventListener("mouseout", function (ev) { lightPlayer(false, ev); });
   document.addEventListener("click", function (ev) {
     var rn = ev.target.closest("[data-rnav]");
     if (rn) {
