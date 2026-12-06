@@ -684,7 +684,7 @@
     var rows = D.accuracy.map(function (a) {
       var p = a.n ? a.hit / a.n : 0, part = D.cards.some(function (c) { return c.round === a.round && !c.done; });
       return '<div class="acc"><span>' + esc(a.round <= D.event.groupRounds ? t("acc_round", { r: a.round }) : t("rb_short", { k: a.round - D.event.groupRounds })) +
-        '</span><span class="ab"><i class="' + (part ? "part" : "") + '" style="width:' + Math.round(100 * p) + '%"></i></span><span class="num">' + pct(p) + " · " + a.hit + " / " + a.n + "</span></div>";
+        '</span><span class="ab"><i class="' + (part ? "part" : "") + '" style="width:' + Math.round(100 * p) + '%"></i></span><span class="num"><span class="p">' + pct(p) + '</span><span>·</span><span class="h">' + a.hit + "</span><span>/</span><span class=\"h\">" + a.n + "</span></span></div>";
     }).join("");
     return rows + '<div class="brier"><div><b>' + pct(acc.h / acc.n) + "</b><small>" + esc(t("acc_rate")) + "</small></div><div><b>" + nf(acc.b, 3) + "</b><small>" + esc(t("acc_brier")) +
       '</small></div></div><p class="note">' + esc(t("acc_note")) + "</p>";

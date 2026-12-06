@@ -308,7 +308,10 @@ section[hidden] { display: none !important; }
 .tab { display: grid; gap: 0; }
 
 /* stats */
-.acc { display: grid; grid-template-columns: 64px minmax(0, 1fr) 120px; gap: 12px; align-items: center; padding: 6px 2px; }
+.acc { display: grid; grid-template-columns: 64px minmax(0, 1fr) 132px; gap: 12px; align-items: center; padding: 6px 2px; }
+.acc .num { display: flex; justify-content: flex-end; gap: .4em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.acc .num .p { min-width: 3.4em; text-align: right; }
+.acc .num .h { min-width: 1.5em; text-align: right; }   /* the figures stay in columns however many digits a round has */
 .acc .ab { height: 12px; border-radius: 2px; background: color-mix(in srgb, var(--c1) 14%, var(--seg-base)); overflow: hidden; }
 .acc .ab i { display: block; height: 100%; background: var(--c1); }
 .acc .ab i.part { background: color-mix(in srgb, var(--c1) 55%, transparent); }
