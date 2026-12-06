@@ -902,6 +902,7 @@
 
   // ---------- events ----------
   function lightPlayer(on, ev) {
+    if (D.currentRound <= D.event.groupRounds + 1) return;       // in the first round of the bracket a player has no path yet
     var seat = ev.target.closest && ev.target.closest(".bracket2 .seat");
     if (!seat) return;
     var link = seat.querySelector("a.pn");
