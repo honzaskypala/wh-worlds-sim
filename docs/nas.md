@@ -34,6 +34,13 @@ needs neither the Mac nor the user during the event. The machine details are in 
 sudo docker compose -f docker/compose.yml build              # after a change in docker/
 sudo docker compose -f docker/compose.yml up -d wh-worlds-claude
 sudo docker exec -it wh-worlds-claude tmux new -A -s main           # interactive work; detach with Ctrl-b d
+```
+
+Without ssh: the UGOS Docker app (Container → wh-worlds-claude → Terminal) opens a shell as the image's user
+`worlds` in the development copy (tried 2026-12-07) – run `tmux new -A -s main` there. (Images without a `USER`
+open as root; never run `claude` as root: it refuses `--dangerously-skip-permissions`.)
+
+```sh
 sudo docker compose -f docker/compose.yml up -d wh-worlds-update    # event start
 sudo docker compose -f docker/compose.yml stop wh-worlds-update     # event end
 sudo docker compose -f docker/compose.yml run --rm wh-worlds-update python3 update.py --no-upload   # one test cycle
