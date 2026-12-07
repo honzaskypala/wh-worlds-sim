@@ -43,7 +43,8 @@ sudo docker compose -f docker/compose.yml run --rm wh-worlds-update python3 upda
 
 1. `touch ~/wh-worlds-claude/watchdog-on`, `up -d wh-worlds-update`, check `python3 ops/status.py` is healthy.
 2. In tmux of wh-worlds-claude, in the development copy: `claude remote-control` (Remote Control from the phone app;
-   needs the claude.ai login, not an API key). Leave tmux with Ctrl-b d – the process keeps running.
+   needs the claude.ai login, not an API key). Leave tmux with Ctrl-b d – the process keeps running; the same
+   `tmux new -A -s main` attaches again. A restart of the container or the NAS ends it: start it again.
 3. After the event: `stop wh-worlds-update`, `rm ~/wh-worlds-claude/watchdog-on`, end Remote Control.
 
 ## First setup (done once)
