@@ -28,7 +28,7 @@ USER ${USER_ID}:${GROUP_ID}
 WORKDIR ${HOME_DIR}
 # The native installer (into ~/.local of the image; it updates itself there)
 RUN curl -fsSL https://claude.ai/install.sh | bash \
- && printf 'set -g mouse on\nset -g history-limit 50000\n' > .tmux.conf
+ && printf 'set -g history-limit 50000\n' > .tmux.conf
 
 COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint.sh
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

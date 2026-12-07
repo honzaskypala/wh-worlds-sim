@@ -24,7 +24,8 @@ web page in the style of the user's Tourney-stats dashboards (whstats.com). The 
      "sitemap_extra" with this page (permanent), on the Mac and the NAS (tourney-stats e395622, 2026-12-01)
 7. Event finished (2026-12-06, Okólski champion): the launchd jobs (update, awake) were removed
    (`ops/uninstall_launchd.sh`), the page stays online in its final state; git tag `wu-worlds-2026` pending
-8. NAS operation for 2027 (the user plays then): two containers on the NAS, `docs/nas.md` – in progress (2026-12-07)
+8. NAS operation for 2027 (the user plays then): two containers on the NAS, `docs/nas.md` – set up and tested
+   2026-12-07 (update cycle, firewall + proxy, push, watchdog → headless Claude); Remote Control not tried yet
 
 Update this list when a step is finished.
 
