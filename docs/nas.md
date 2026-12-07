@@ -50,7 +50,7 @@ sudo docker compose -f docker/compose.yml run --rm wh-worlds-update python3 upda
 
 1. Folders and two ed25519 keys (`deploy_ro`, `deploy_rw`), `known_hosts` from `ssh-keyscan github.com`.
 2. Deploy keys on GitHub (`honzaskypala/wu-worlds-2026`): `deploy_ro` read only, `deploy_rw` with write access.
-3. Both checkouts copied from the Mac with `rsync` (repository incl. `.git`, `data/`, `secrets/`); the NAS has no git
+3. Both checkouts copied from the Mac with `tar` over ssh (UGOS refuses rsync/scp; repository incl. `.git`, `data/`, `secrets/`); no git
    on the host – git runs only in the containers.
 4. `build`, `up -d wh-worlds-claude`; in tmux `claude`, `/login` (the user), trust the folder, `git config user.name/email`
    in the development copy.

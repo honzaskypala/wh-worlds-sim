@@ -5,10 +5,10 @@
 FROM python:3.13-slim-bookworm
 
 # git/ssh: the development copy; lftp: publish tests; nodejs: `node --check` of web/*.js; tmux: sessions that
-# survive ssh; iptables/ipset/dnsutils/jq/curl/sudo: the firewall
+# survive ssh; iptables/ipset/dnsutils/jq/curl/sudo/tinyproxy: the firewall and its domain-filtering proxy
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl dnsutils git ipset iptables jq less lftp nodejs \
-      openssh-client procps sudo tmux tzdata vim-tiny \
+      openssh-client procps sudo tinyproxy tmux tzdata vim-tiny \
  && rm -rf /var/lib/apt/lists/*
 
 ARG USER_ID=1000

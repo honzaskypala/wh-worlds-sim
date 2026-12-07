@@ -35,6 +35,12 @@ services:
     working_dir: /home/jsk/wh-worlds-dev
     environment:
       CLAUDE_CONFIG_DIR: /home/jsk/wh-worlds-claude/config
+      HTTPS_PROXY: http://127.0.0.1:8888
+      HTTP_PROXY: http://127.0.0.1:8888
+      https_proxy: http://127.0.0.1:8888
+      http_proxy: http://127.0.0.1:8888
+      NO_PROXY: localhost,127.0.0.1
+      no_proxy: localhost,127.0.0.1
       WH_WORLDS_RATE_FILE: /home/jsk/wh-worlds-shared/last_request
       GIT_SSH_COMMAND: ssh -i /home/jsk/wh-worlds-claude/keys/deploy_rw -o UserKnownHostsFile=/home/jsk/wh-worlds-claude/keys/known_hosts
     volumes:
