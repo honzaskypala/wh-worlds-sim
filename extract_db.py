@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Copy the Warhammer Underworlds part of the Tourney-stats database into this project (data/tourney-wu.sqlite).
 
-    python3 extract_db.py [--src ~/Developer/Tourney-stats/data/tourney.sqlite]
+    python3 extract_db.py [--src PATH]   (default: the Mac checkout, else ~/tourney-stats on the NAS)
 
 The source is opened read only. Only Underworlds events (BCP game Z8rcM0GCLw, Shadeglass/ChampionsHub wh_uw) with
 their details and extras are copied, so build_history.py never reads outside this project. Run it again to refresh.
@@ -28,7 +28,9 @@ SCHEMA = [
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--src", default=os.path.expanduser("~/Developer/Tourney-stats/data/tourney.sqlite"))
+    mac = os.path.expanduser("~/Developer/Tourney-stats/data/tourney.sqlite")
+    nas = os.path.expanduser("~/tourney-stats/data/tourney.sqlite")
+    ap.add_argument("--src", default=mac if os.path.exists(mac) else nas)
     args = ap.parse_args()
     tmp = OUT + ".tmp"
     if os.path.exists(tmp):

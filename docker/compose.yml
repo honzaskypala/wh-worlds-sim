@@ -1,0 +1,45 @@
+# The Worlds page on the NAS (docs/nas.md). Run from the production checkout:
+#   sudo docker compose -f docker/compose.yml build
+#   sudo docker compose -f docker/compose.yml up -d wh-worlds-claude     # always
+#   sudo docker compose -f docker/compose.yml up -d wh-worlds-update     # only for the event; `stop wh-worlds-update` after it
+name: wh-worlds
+x-build-args: &args
+  USER_ID: "1000"
+  GROUP_ID: "10"
+  HOME_DIR: /home/jsk
+  TZ: Europe/Prague
+services:
+  wh-worlds-update:
+    build: {context: update, args: *args}
+    image: wh-worlds-update
+    container_name: wh-worlds-update
+    init: true
+    restart: unless-stopped
+    working_dir: /home/jsk/wh-worlds
+    command: ["ops/update-loop.sh"]
+    environment:
+      HOME: /home/jsk
+      WH_WORLDS_RATE_FILE: /home/jsk/wh-worlds-shared/last_request
+      GIT_SSH_COMMAND: ssh -i /home/jsk/wh-worlds-env/deploy_ro -o UserKnownHostsFile=/home/jsk/wh-worlds-env/known_hosts
+    volumes:
+      - /home/jsk/wh-worlds:/home/jsk/wh-worlds
+      - /home/jsk/wh-worlds-shared:/home/jsk/wh-worlds-shared
+      - /home/jsk/wh-worlds-env:/home/jsk/wh-worlds-env:ro
+  wh-worlds-claude:
+    build: {context: claude, args: *args}
+    image: wh-worlds-claude
+    container_name: wh-worlds-claude
+    init: true
+    restart: unless-stopped
+    cap_add: [NET_ADMIN, NET_RAW]
+    working_dir: /home/jsk/wh-worlds-dev
+    environment:
+      CLAUDE_CONFIG_DIR: /home/jsk/wh-worlds-claude/config
+      WH_WORLDS_RATE_FILE: /home/jsk/wh-worlds-shared/last_request
+      GIT_SSH_COMMAND: ssh -i /home/jsk/wh-worlds-claude/keys/deploy_rw -o UserKnownHostsFile=/home/jsk/wh-worlds-claude/keys/known_hosts
+    volumes:
+      - /home/jsk/wh-worlds-dev:/home/jsk/wh-worlds-dev
+      - /home/jsk/wh-worlds:/home/jsk/wh-worlds:ro
+      - /home/jsk/wh-worlds-shared:/home/jsk/wh-worlds-shared
+      - /home/jsk/wh-worlds-claude:/home/jsk/wh-worlds-claude
+      - /home/jsk/tourney-stats/data:/home/jsk/tourney-stats/data:ro

@@ -1,5 +1,7 @@
 # Operations during the event (Thu 3 – Sun 6 Dec 2026)
 
+From 2027 on the NAS instead of launchd: `docs/nas.md` (the fixes in the table below stay the same).
+
 ## What runs
 
 - **launchd** `wu-worlds-2026.update` runs `update.py` every 60 s: BCP → `predict.py` (only when pairings/results

@@ -24,6 +24,7 @@ web page in the style of the user's Tourney-stats dashboards (whstats.com). The 
      "sitemap_extra" with this page (permanent), on the Mac and the NAS (tourney-stats e395622, 2026-12-01)
 7. Event finished (2026-12-06, Okólski champion): the launchd jobs (update, awake) were removed
    (`ops/uninstall_launchd.sh`), the page stays online in its final state; git tag `wu-worlds-2026` pending
+8. NAS operation for 2027 (the user plays then): two containers on the NAS, `docs/nas.md` – in progress (2026-12-07)
 
 Update this list when a step is finished.
 
@@ -37,10 +38,19 @@ Update this list when a step is finished.
   expected wins needed to advance).
 - GitHub: **private** repository https://github.com/honzaskypala/wu-worlds-2026 (created 2026-12-01).
 
+## Decisions of the user (2026-12-07): the NAS from 2027
+
+- The live update (`wh-worlds-update`) and Claude Code (`wh-worlds-claude`, watchdog + Remote Control while travelling) run in
+  Docker on the NAS; a production checkout that only pulls, and a development copy for changes (`docs/nas.md`).
+- Watchdog: a script without tokens; a headless Claude only when the status is unhealthy.
+- **During the event only**, Claude may commit and push fixes without asking – **every change as its own commit**, so
+  it is easy to find what to revert later. Outside the event: ask before every commit or push.
+- An egress firewall in the Claude container (recommended by Claude, the user agreed).
+
 ## Hard rules
 
 - Code, comments, identifiers, logs and commit messages in English.
-- Ask before every commit or push. Never commit `INITIAL-INSTRUCTIONS-cz.md`, `CLAUDE.local.md`, secrets or data
+- Ask before every commit or push (exception: fixes during the event, above). Never commit `INITIAL-INSTRUCTIONS-cz.md`, `CLAUDE.local.md`, secrets or data
   downloaded under a login.
 - Solve problems yourself where possible; ask only when you cannot.
 - Repeated work goes into Python scripts (run scripts, save tokens).
@@ -122,5 +132,6 @@ Update this list when a step is finished.
 | `docs/players.md` | real names, aliases, unknown nicknames |
 | `docs/web-design.md` | agreed look and content of the web page (tabs, groups, table cards) |
 | `docs/model.md` | scripts, history data, strength model, simulation, backtest results |
+| `docs/nas.md` | the NAS: containers, folders, watchdog, Remote Control, first setup |
 | `docs/operations.md` | the live update (launchd, watchdog), typical problems and fixes, checks after changes |
 | `CLAUDE.local.md` | the user's machine: paths, secrets, hosting (not in git) |

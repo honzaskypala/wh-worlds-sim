@@ -16,7 +16,8 @@ INPUT = os.path.join(ROOT, "input")
 LOGS = os.path.join(ROOT, "logs")
 USER_AGENT = "wu-worlds-2026/1.0"
 DELAY = 2.0                                     # the user's limit: at most one request every 2 s
-_RATE_FILE = os.path.join(DATA, ".last_request")
+# Shared by every checkout on one machine (production and development copy on the NAS): WH_WORLDS_RATE_FILE
+_RATE_FILE = os.environ.get("WH_WORLDS_RATE_FILE") or os.path.join(DATA, ".last_request")
 
 
 class ServerError(Exception):

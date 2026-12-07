@@ -1,0 +1,57 @@
+# Running on the NAS (from 2027)
+
+The live update and a Claude Code watchdog run on the NAS in two containers (`docker/compose.yml`), so the page
+needs neither the Mac nor the user during the event. The machine details are in `CLAUDE.local.md`.
+
+## Layout on the NAS (home `/home/jsk`)
+
+| Path | What |
+|---|---|
+| `wh-worlds/` | **production** checkout: only `git pull` (read-only deploy key), never edited by hand; its `data/`, `logs/`, `secrets/` are the live ones |
+| `wh-worlds-env/` | `deploy_ro` (read-only deploy key) + `known_hosts` for production |
+| `wh-worlds-dev/` | **development** copy: changes, tests, commits, pushes (own `data/`, `secrets/`) |
+| `wh-worlds-claude/config/` | `CLAUDE_CONFIG_DIR` of the container: login, settings, session history |
+| `wh-worlds-claude/keys/` | `deploy_rw` (deploy key with write access) + `known_hosts` for the development copy |
+| `wh-worlds-claude/watchdog-on` | flag file: the watchdog acts only while it exists |
+| `wh-worlds-shared/last_request` | the rate-limit file shared by both checkouts (one request per 2 s in total, `WH_WORLDS_RATE_FILE`) |
+
+## Containers
+
+- **wh-worlds-update** (`docker/update`, Python 3.13 + lftp + git): `ops/update-loop.sh` runs `update.py` every minute and
+  `git pull --ff-only` every 5 minutes, so a pushed fix is live within ~5 min. Runs **only for the event**
+  (`up -d wh-worlds-update` before, `stop wh-worlds-update` after – `restart: unless-stopped` keeps it across reboots meanwhile).
+  Logs: `logs/update.log`, `logs/loop.log`, `logs/git-pull.log` of the production checkout.
+- **wh-worlds-claude** (`docker/claude`, Claude Code + Python 3.13 + Node + tmux): non-root user, egress firewall
+  (`init-firewall.sh`: Anthropic, claude.ai, GitHub, BCP, whstats.com; refreshed every 10 min), production mounted read
+  only. Main process `ops/watchdog.sh`: every 10 min `ops/status.py <production>`; when unhealthy (and the flag file
+  exists) a headless `claude -p` fixes it in the development copy, **one commit per fix**, pushes; at most one run per
+  30 min. Reports in `wh-worlds-dev/logs/watchdog/`.
+- Docker needs `sudo` on the NAS: the user runs those commands (`ssh -t nas.local 'sudo …'`).
+
+## Commands (in `~/wh-worlds`)
+
+```sh
+sudo docker compose -f docker/compose.yml build              # after a change in docker/
+sudo docker compose -f docker/compose.yml up -d wh-worlds-claude
+sudo docker exec -it wh-worlds-claude tmux new -A -s main           # interactive work; detach with Ctrl-b d
+sudo docker compose -f docker/compose.yml up -d wh-worlds-update    # event start
+sudo docker compose -f docker/compose.yml stop wh-worlds-update     # event end
+sudo docker compose -f docker/compose.yml run --rm wh-worlds-update python3 update.py --no-upload   # one test cycle
+```
+
+## Before travelling to the event
+
+1. `touch ~/wh-worlds-claude/watchdog-on`, `up -d wh-worlds-update`, check `python3 ops/status.py` is healthy.
+2. In tmux of wh-worlds-claude, in the development copy: `claude remote-control` (Remote Control from the phone app;
+   needs the claude.ai login, not an API key). Leave tmux with Ctrl-b d – the process keeps running.
+3. After the event: `stop wh-worlds-update`, `rm ~/wh-worlds-claude/watchdog-on`, end Remote Control.
+
+## First setup (done once)
+
+1. Folders and two ed25519 keys (`deploy_ro`, `deploy_rw`), `known_hosts` from `ssh-keyscan github.com`.
+2. Deploy keys on GitHub (`honzaskypala/wu-worlds-2026`): `deploy_ro` read only, `deploy_rw` with write access.
+3. Both checkouts copied from the Mac with `rsync` (repository incl. `.git`, `data/`, `secrets/`); the NAS has no git
+   on the host – git runs only in the containers.
+4. `build`, `up -d wh-worlds-claude`; in tmux `claude`, `/login` (the user), trust the folder, `git config user.name/email`
+   in the development copy.
+5. A test cycle with `--no-upload`; a watchdog test with a stale heartbeat.
