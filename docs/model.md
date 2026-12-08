@@ -67,6 +67,16 @@ Underworlds tests (`GAMES["wu"]["params"]` in `whsim/events.py`: calib 0.8, size
   64 % right, Brier 0.222 at 1.0 vs 0.223 at 0.8), monthly rolling test 2026-05…11 (18 510 rounds, Brier 0.191 at
   1.0, 0.194 at 0.8). Unlike Underworlds, Kill Team needs no damping at Worlds.
 
+## Warm start of the fit (2026-12-08)
+
+`predict.py` saves the fitted terms (`EV/fit_state.pickle`) and starts the next fit from them with 10 sweeps instead of
+60 from scratch, when the parameters and the history are the same and every earlier pairing of the event is still
+there (else a cold fit, e.g. after BCP re-paired a round). It is not an incremental update: every fit runs on all
+current data, the last fit is only the starting point, so corrected results count like new ones. Kill Team, max |Δp|
+over player pairs against a cold 60-sweep fit: half a round of new results 0.0005 (cold 60 vs 120 sweeps: 0.0007);
+1 / 10 / 148 corrected results 0.0002 / 0.0005 / 0.0016. Time on the Mac 6.6 s instead of 35 s; NAS cold ~50 s.
+`replay.py` removes the saved fit before it starts.
+
 ## Simulation (`whsim/sim.py`)
 
 Group stage by the rulespack (tiers in round 1, then by record, no rematches, bye = win, cut by TP → OW% → random),

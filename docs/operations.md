@@ -27,8 +27,10 @@ From 2027 on the NAS instead of launchd: `docs/nas.md` (the fixes in the table b
   Building the page and fitting the model run in parallel.
 - History of a game: `data/games/<game>/` (`tourney.sqlite` from `extract_db.py --game`, `history/` from
   `build_history.py --game`). Hand-made inputs: `input/<slug>/` (or the folder named by the event's `input`).
-- A Kill Team fit takes ~40 s on the Mac (66 000 games), an Underworlds fit a few seconds; the simulation of 50 000
-  runs with Numba a few seconds.
+- A Kill Team fit from scratch takes ~35 s on the Mac and ~50 s on the NAS (66 000 games), started from the last fit
+  (`docs/model.md`) ~7 s on the Mac; an Underworlds fit a few seconds; the simulation of 50 000 runs with Numba a few
+  seconds. NAS load test 2026-12-08, WU + KT together: an ordinary minute 30 s, a KT cycle with a cold fit 74–86 s,
+  366 MB per process at most.
 
 ## Test mode
 

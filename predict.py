@@ -22,6 +22,7 @@ except ImportError:
     sim_fast = None
 
 SIM_THREADS = max(1, (os.cpu_count() or 1) - 1)   # Numba threads: one core stays free (NAS: other containers)
+WARM_SWEEPS = 10                 # sweeps of a fit that starts from the last one (60 from scratch)
 FALLBACK_SIMS = 20000            # at most this many runs with sim.py (about 18 s on the NAS)
 ZERO = dict.fromkeys(("p_bracket", "exp_group_wins", "p_title", "p_final", "p_top4", "p_top10", "exp_place",
                       "exp_group_place", "exp_wcp", "cut_wins"), 0.0)          # a dropped player
@@ -78,7 +79,20 @@ def build(ev, state, games, aggs, people, today, sims, out_dir=None):
         _, _, ov = linker.link(p)
         if ov.get("country"):
             country["w:" + p["id"]] = ov["country"]
-    m = model.Model(ev.game["params"]).fit(hist, hagg, key_map=km, today=today, live=live, country=country)
+    # warm start: during an event only a few results come in between two fits, so the last fit (same params, history and
+    # earlier live games) is a good start and WARM_SWEEPS sweeps reach the same result as a cold fit (Kill Team: max
+    # |Δp| 0.0005 after 10 sweeps, as between 60 and 120 cold ones; 6 s instead of 34 s on the Mac)
+    fit_path = os.path.join(out_dir or ev.dir, "fit_state.pickle")
+    sig = {"params": ev.game["params"], "hist": len(hist), "aggs": len(hagg)}
+    seen = {(g["a"], g["b"]) for g in live}
+    prev = common.read_json(fit_path + ".live.json", [])
+    m = model.Model(ev.game["params"])
+    warm = all(tuple(x) in seen for x in prev) and m.warm_start(fit_path, sig)
+    if warm:
+        m.p["sweeps"] = WARM_SWEEPS
+    m.fit(hist, hagg, key_map=km, today=today, live=live, country=country)
+    m.save_state(fit_path, sig)
+    common.write_json(fit_path + ".live.json", sorted(seen))
     # manual corrections agreed with the user (input/<slug>/rating_adjustments.csv: bcp_name, points, reason)
     adjust = {}
     for row in identity.load_csv(ev.input_file("rating_adjustments.csv")):
@@ -139,7 +153,7 @@ def build(ev, state, games, aggs, people, today, sims, out_dir=None):
     common.write_json(mp_path, frozen)
 
     out = {"event": state["event"], "generated": time.strftime("%Y-%m-%dT%H:%M:%S"), "cut_per_group": cut,
-           "sims": sims, "engine": engine, "timing": {"fit_s": round(t_fit, 1), "wait_s": round(t_wait, 1), "sim_s": round(t_sim, 1)},
+           "sims": sims, "engine": engine, "timing": {"fit_s": round(t_fit, 1), "warm": warm, "wait_s": round(t_wait, 1), "sim_s": round(t_sim, 1)},
            "players": {}, "warbands": {}}
     for p in players:
         i = p["id"]

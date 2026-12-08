@@ -18,6 +18,8 @@ ChampionsHub and older BCP events have only each player's W/D/L: those results c
 strength of the other players of the same event (refreshed every sweep), with a lower weight.
 """
 import math
+import os
+import pickle
 from datetime import date
 
 DEFAULTS = {
@@ -53,6 +55,29 @@ class Model:
         self.country = {}            # player → country (scene)
         self.theta_h = {}            # curvature (information) of θ: sd ≈ 1 / sqrt(h)
         self.n = {}                  # effective number of results per player
+
+    # ---- warm start ----------------------------------------------------------------------------------------------
+    TERMS = ("theta", "delta", "omega", "mu", "kappa")
+
+    def save_state(self, path, signature):
+        """The fitted terms, so that the next fit on almost the same data can start from them."""
+        tmp = path + ".tmp"
+        with open(tmp, "wb") as fh:
+            pickle.dump({"signature": signature, **{t: getattr(self, t) for t in self.TERMS}}, fh)
+        os.replace(tmp, path)
+
+    def warm_start(self, path, signature):
+        """Start from a saved fit with the same signature; True when it did."""
+        try:
+            with open(path, "rb") as fh:
+                st = pickle.load(fh)
+        except (OSError, pickle.PickleError, EOFError):
+            return False
+        if st.get("signature") != signature:
+            return False
+        for t in self.TERMS:
+            setattr(self, t, st[t])
+        return True
 
     # ---- fitting -------------------------------------------------------------------------------------------------
     def fit(self, games, aggregates=(), key_map=None, today=None, live=(), country=None):

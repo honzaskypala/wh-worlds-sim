@@ -40,7 +40,7 @@ def main():
                    cwd=common.ROOT, check=True, stdout=subprocess.DEVNULL)
     _, games, aggs, people = predict.load_inputs(ev)
     today = date.fromisoformat(ev.cfg["dates"][0])
-    for name in ("match_predictions.json", "title_history.json"):
+    for name in ("match_predictions.json", "title_history.json", "fit_state.pickle", "fit_state.pickle.live.json"):
         if os.path.exists(ev.path(name)):
             os.remove(ev.path(name))
     tmp = ev.path("replay-state.json")
