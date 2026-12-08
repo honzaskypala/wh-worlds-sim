@@ -106,7 +106,7 @@ def build(ev, state, games, aggs, people, today, sims, out_dir=None):
         return m.p_win("w:" + a, warband[a], "w:" + b, warband[b])
 
     # real results and published pairings
-    results, pending, champ = defaultdict(list), defaultdict(list), set()
+    results, pending, champ, pod1 = defaultdict(list), defaultdict(list), set(), defaultdict(set)
     for x in state["pairings"]:
         r = x["round"]
         if not r or x["p1"] not in pid:
@@ -120,24 +120,31 @@ def build(ev, state, games, aggs, people, today, sims, out_dir=None):
             pending[r].append((x["p1"], x["p2"]))
         if r > G and x.get("pod") == 1:
             champ |= {x["p1"], x["p2"]}
+            pod1[r] |= {x["p1"], x["p2"]}
     bracket_rounds = max(1, (state["event"]["rounds"] or 11) - G)
     bracket_size = state["event"].get("bracket_size") or 2 ** bracket_rounds
     groups = {p["group"] for p in players if p.get("group")}
     cut = state["event"].get("qualifiers") or bracket_size // max(1, len(groups))      # BCP's setting wins
-    s = sim.Sim(players, pwin, G, bracket_rounds, cut, ev.game["draw_base"], ev.cfg["third_place"], ev.cfg["wcp"])
+    gshadow, bshadow = ev.cfg.get("group_shadow", 0), ev.cfg.get("bracket_shadow", 0)
+    s = sim.Sim(players, pwin, G, bracket_rounds, cut, ev.game["draw_base"], ev.cfg["third_place"], ev.cfg["wcp"],
+                gshadow, bshadow)
     champ_ids = champ if len(champ) == bracket_size else None
+    # the bracket Shadow Round is not on BCP: its winners are pod 1 of the next round (the semi-finals)
+    shadow = pod1.get(G + bshadow + 1, set()) if bshadow else set()
+    shadow_ids = shadow if len(shadow) == bracket_size >> (bshadow + 1) else None
     t_wait = time.time()
     with common.exclusive("sim"):                     # one simulation at a time: it takes all cores but one
         t_wait = time.time() - t_wait
         t1 = time.time()
         if sim_fast:
             engine = "numba"
-            res = sim_fast.simulate(s, dict(results), dict(pending), n=sims, champ_ids=champ_ids, threads=SIM_THREADS)
+            res = sim_fast.simulate(s, dict(results), dict(pending), n=sims, champ_ids=champ_ids, threads=SIM_THREADS,
+                                    shadow_ids=shadow_ids)
         else:
             engine = "python"
             sims = min(sims, FALLBACK_SIMS)
             print(f"numba not available: sim.py with {sims} runs")
-            res = s.simulate(dict(results), dict(pending), n=sims, champ_ids=champ_ids)
+            res = s.simulate(dict(results), dict(pending), n=sims, champ_ids=champ_ids, shadow_ids=shadow_ids)
         t_sim = time.time() - t1
 
     # frozen match predictions

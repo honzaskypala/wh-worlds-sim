@@ -94,6 +94,39 @@ def _path_greater(i, j, plen, pbits):
 
 # ---- group stage ---------------------------------------------------------------------------------------------------
 @njit(cache=True)
+def _pair_by_path(ids, plen, pbits, pa, pb, psa, npairs):
+    """Pairs within the same win path (highest first, randomly), a leftover moves down; appended at npairs."""
+    srt = ids.copy()
+    ns = len(srt)
+    for k in range(1, ns):                          # stable sort by path, highest first
+        v = srt[k]
+        j = k - 1
+        while j >= 0 and _path_greater(v, srt[j], plen, pbits):
+            srt[j + 1] = srt[j]
+            j -= 1
+        srt[j + 1] = v
+    left = -1
+    s = 0
+    while s < ns:
+        e = s + 1
+        while e < ns and plen[srt[e]] == plen[srt[s]] and pbits[srt[e]] == pbits[srt[s]]:
+            e += 1
+        grp = np.empty(e - s + (1 if left >= 0 else 0), np.int64)
+        grp[:e - s] = srt[s:e]
+        if left >= 0:
+            grp[e - s] = left
+        np.random.shuffle(grp)
+        L = len(grp)
+        while L >= 2:
+            pa[npairs], pb[npairs], psa[npairs] = grp[L - 1], grp[L - 2], -1
+            npairs += 1
+            L -= 2
+        left = grp[0] if L == 1 else -1
+        s = e
+    return npairs
+
+
+@njit(cache=True)
 def _play_group(members, r, tier, P, n, tp, played, opp, bye, draw_base):
     """Pairs one group for round r (tiers in round 1, then by TP avoiding rematches) and plays it."""
     m = members.copy()
@@ -172,7 +205,7 @@ def _play_group(members, r, tier, P, n, tp, played, opp, bye, draw_base):
 @njit(cache=True)
 def _run(acc, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, res_off, res_a, res_b, res_sa, res_sb,
          pen_off, pen_a, pen_b, kn_off, kn_a, kn_b, kn_sa, kn_sb, use_champ, champ_mask, seed_order, draw_base,
-         third_match, wcp_last, wcp_pts):
+         third_match, wcp_last, wcp_pts, gshadow, bshadow, use_shadow, shadow_mask):
     tp = np.zeros(M, np.int64)
     played = np.zeros(M, np.int64)
     opp = np.zeros((M, M), np.bool_)
@@ -211,10 +244,16 @@ def _run(acc, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, r
         _sort_desc(mem, tp, ow, kr)
         for k in range(len(mem)):
             gplace[mem[k]] = k + 1
-        c = min(cut, len(mem))
-        for k in range(c):
-            champ[mem[k]] = True
+        c = min(gshadow if gshadow > 0 else cut, len(mem))
         cutw[g] = tp[mem[c - 1]] / 3
+        if gshadow > 0:                              # 1 v N, 2 v N-1 …: the winners go through
+            for k in range(c // 2):
+                a, b = mem[k], mem[c - 1 - k]
+                sa, _ = _outcome(P[a, b], False, draw_base)
+                champ[a if sa == 3 else b] = True
+        else:
+            for k in range(c):
+                champ[mem[k]] = True
     group_tp = tp[:n].copy()
     if use_champ:
         champ = champ_mask.copy()
@@ -236,7 +275,24 @@ def _run(acc, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, r
     pa = np.empty(M, np.int64)
     pb = np.empty(M, np.int64)
     psa = np.empty(M, np.int64)
+    cont = np.zeros(n, np.bool_)                     # after the bracket Shadow Round: who can still win the title
+    sout = np.zeros(n, np.bool_)                     # lost the bracket Shadow Round
+    split = False
     for br in range(1, B + 1):
+        if bshadow > 0 and br == bshadow + 1:
+            split = True
+            alive = seeds[losses[seeds] == 0].copy()
+            if use_shadow:                           # the real winners (BCP pod 1 of the next round)
+                for i in alive:
+                    cont[i] = shadow_mask[i]
+            else:
+                np.random.shuffle(alive)
+                for k in range(0, len(alive) - 1, 2):
+                    a, b = alive[k], alive[k + 1]
+                    sa, _ = _outcome(P[a, b], False, draw_base)
+                    cont[a if sa == 3 else b] = True
+            for i in alive:
+                sout[i] = not cont[i]
         npairs = 0
         for k in range(kn_off[br], kn_off[br + 1]):
             a, b = kn_a[k], kn_b[k]
@@ -254,33 +310,12 @@ def _run(acc, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, r
                 for k in range(0, L - 1, 2):
                     pa[npairs], pb[npairs], psa[npairs] = order[k], order[k + 1], -1
                     npairs += 1
+            elif split:
+                inc = cont[seeds]
+                npairs = _pair_by_path(seeds[inc], plen, pbits, pa, pb, psa, npairs)
+                npairs = _pair_by_path(seeds[~inc], plen, pbits, pa, pb, psa, npairs)
             else:
-                srt = seeds.copy()
-                for k in range(1, ns):                      # stable sort by path, highest first
-                    v = srt[k]
-                    j = k - 1
-                    while j >= 0 and _path_greater(v, srt[j], plen, pbits):
-                        srt[j + 1] = srt[j]
-                        j -= 1
-                    srt[j + 1] = v
-                left = -1
-                s = 0
-                while s < ns:
-                    e = s + 1
-                    while e < ns and plen[srt[e]] == plen[srt[s]] and pbits[srt[e]] == pbits[srt[s]]:
-                        e += 1
-                    grp = np.empty(e - s + (1 if left >= 0 else 0), np.int64)
-                    grp[:e - s] = srt[s:e]
-                    if left >= 0:
-                        grp[e - s] = left
-                    np.random.shuffle(grp)
-                    L = len(grp)
-                    while L >= 2:
-                        pa[npairs], pb[npairs], psa[npairs] = grp[L - 1], grp[L - 2], -1
-                        npairs += 1
-                        L -= 2
-                    left = grp[0] if L == 1 else -1
-                    s = e
+                npairs = _pair_by_path(seeds, plen, pbits, pa, pb, psa, npairs)
         for k in range(npairs):
             a, b, sa = pa[k], pb[k], psa[k]
             if sa < 0:
@@ -290,7 +325,7 @@ def _run(acc, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, r
             plen[w] += 1
             plen[l] += 1
             tp[w] += 3
-            if losses[l] == 0:
+            if losses[l] == 0 and not sout[l]:
                 lost_w[l], lost_br[l] = w, br
                 lorder[nl] = l
                 nl += 1
@@ -301,7 +336,7 @@ def _run(acc, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, r
     cnt = 0
     champion = -1
     for i in seeds:
-        if losses[i] == 0:
+        if losses[i] == 0 and not sout[i]:
             champion = i
             break
     if champion >= 0 and plen[champion] == B:
@@ -386,19 +421,19 @@ def _run(acc, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, r
 @njit(parallel=True, cache=True)
 def _simulate(nruns, seed, chunks, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, res_off, res_a,
               res_b, res_sa, res_sb, pen_off, pen_a, pen_b, kn_off, kn_a, kn_b, kn_sa, kn_sb, use_champ, champ_mask,
-              seed_order, draw_base, third_match, wcp_last, wcp_pts):
+              seed_order, draw_base, third_match, wcp_last, wcp_pts, gshadow, bshadow, use_shadow, shadow_mask):
     acc = np.zeros((chunks, n, 10))
     for c in prange(chunks):
         np.random.seed(seed * 1000 + c)
         for _ in range(nruns // chunks + (1 if c < nruns % chunks else 0)):
             _run(acc[c], n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, res_off, res_a, res_b,
                  res_sa, res_sb, pen_off, pen_a, pen_b, kn_off, kn_a, kn_b, kn_sa, kn_sb, use_champ, champ_mask,
-                 seed_order, draw_base, third_match, wcp_last, wcp_pts)
+                 seed_order, draw_base, third_match, wcp_last, wcp_pts, gshadow, bshadow, use_shadow, shadow_mask)
     return acc.sum(axis=0)
 
 
 # ---- entry point ---------------------------------------------------------------------------------------------------
-def simulate(s, results, pending, n=5000, seed=1, champ_ids=None, threads=None):
+def simulate(s, results, pending, n=5000, seed=1, champ_ids=None, threads=None, shadow_ids=None):
     """Same inputs and output as sim.Sim.simulate; s is a sim.Sim. threads: default all cores."""
     ids = s.ids
     idx = {pid: k for k, pid in enumerate(ids)}
@@ -453,6 +488,8 @@ def simulate(s, results, pending, n=5000, seed=1, champ_ids=None, threads=None):
     res_c, pen_c, kn_c = cols(res, 4), cols(pen, 2), cols(kn, 4)
     champ_ids = set(champ_ids or ())
     champ_mask = np.array([i in champ_ids for i in ids], np.bool_)
+    shadow_ids = set(shadow_ids or ())
+    shadow_mask = np.array([i in shadow_ids for i in ids], np.bool_)
 
     old = get_num_threads()
     if threads:
@@ -463,7 +500,8 @@ def simulate(s, results, pending, n=5000, seed=1, champ_ids=None, threads=None):
                         *res_c, np.array(pen_off, I64), *pen_c, np.array(kn_off, I64), *kn_c, bool(champ_ids),
                         champ_mask, np.array(SEED_ORDER, I64), float(s.draw_base), s.third_place == "match",
                         np.array([-1 if last is None else last for last, _ in s.wcp_table], I64),
-                        np.array([-1 if pts is None else pts for _, pts in s.wcp_table], I64))
+                        np.array([-1 if pts is None else pts for _, pts in s.wcp_table], I64),
+                        s.group_shadow, s.bracket_shadow, bool(shadow_ids), shadow_mask)
     finally:
         set_num_threads(old)
     out = {}

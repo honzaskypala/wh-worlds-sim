@@ -7,6 +7,9 @@ Championship Bracket: seeded by group-stage TP, OW %, random; round 1 seed-paire
 paired within the same bracket record (win path), randomly – as at Worlds 2025. No draws. Places: 1 = 5-0,
 2 = loser of the final, 3/4 = semi-final losers (3rd: the one who lost to the champion, or with third_place="match" the
 one who won their last-round match against each other), the rest by total TP over the event.
+Shadow Rounds (AoS, 40K; not on BCP, not counted in the standings, no draws): group_shadow = the top N of each group
+play 1 v N, 2 v N-1 … and the winners go to the bracket; bracket_shadow = after that bracket round the unbeaten play
+each other (random pairs) and only the winners stay in the race for the title, the losers play on with the rest.
 The game sets the draw rate, the event the WCP table (whsim/events.py).
 Real results and published pairings from BCP are always used; only what has not happened yet is simulated.
 """
@@ -34,7 +37,7 @@ def outcome(rng, p, draw_base, draws=True):
 
 class Sim:
     def __init__(self, players, pwin, group_rounds=6, bracket_rounds=5, cut=8, draw_base=0.05, third_place="champion",
-                 wcp_table=WCP_WU_2026):
+                 wcp_table=WCP_WU_2026, group_shadow=0, bracket_shadow=0):
         """players: [{id, group, tier}], pwin(a_id, b_id) → probability a beats b; the rest from whsim/events.py."""
         self.draw_base, self.third_place, self.wcp_table = draw_base, third_place, wcp_table
         self.players = [p for p in players if not p.get("dropped")]
@@ -42,7 +45,8 @@ class Sim:
         self.group = {p["id"]: p["group"] for p in self.players}
         self.tier = {p["id"]: p.get("tier") for p in self.players}
         self.G, self.B, self.cut = group_rounds, bracket_rounds, cut
-        self.champ_ids = set()
+        self.group_shadow, self.bracket_shadow = group_shadow, bracket_shadow
+        self.champ_ids, self.shadow_ids = set(), set()
         self._p = {}
         for a in self.ids:
             for b in self.ids:
@@ -97,6 +101,25 @@ class Sim:
         return pairs, bye
 
     # ---- one run ---------------------------------------------------------------------------------------------------
+    def _wins(self, rng, a, b):
+        """A Shadow Round game (no draws): True if a wins."""
+        return outcome(rng, self.p(a, b), self.draw_base, draws=False)[0] == 3
+
+    @staticmethod
+    def _pair_by_path(rng, ids, bracket_path):
+        """Pairs within the same win path (highest first, randomly), a leftover moves down to the next path."""
+        by_path = defaultdict(list)
+        for i in ids:
+            by_path[bracket_path[i]].append(i)
+        pairs, left = [], []
+        for path in sorted(by_path, reverse=True):
+            grp = by_path[path] + left
+            rng.shuffle(grp)
+            while len(grp) >= 2:
+                pairs.append((grp.pop(), grp.pop(), None))
+            left = grp
+        return pairs
+
     def run(self, rng, results, pending):
         """results: {round: [(a, b or None, tp_a, tp_b)]} played; pending: {round: [(a, b)]} published, unplayed."""
         tp = dict.fromkeys(self.ids, 0)
@@ -153,8 +176,11 @@ class Sim:
             members = sorted((i for i in self.ids if self.group[i] == g), key=lambda i: key[i], reverse=True)
             for k, i in enumerate(members):
                 group_place[i] = k + 1
-            champ += members[:self.cut]
-            cut_wins[g] = tp[members[:self.cut][-1]] / 3
+            qual = members[:self.group_shadow or self.cut]
+            cut_wins[g] = tp[qual[-1]] / 3
+            if self.group_shadow:                # 1 v N, 2 v N-1 …: the winners go through
+                qual = [a if self._wins(rng, a, b) else b for a, b in zip(qual[:len(qual) // 2], reversed(qual))]
+            champ += qual
         group_tp = dict(tp)
         if self.champ_ids:                       # the real Championship Bracket (BCP pod 1 of the bracket rounds)
             champ = [i for i in self.ids if i in self.champ_ids]
@@ -163,7 +189,16 @@ class Sim:
         # championship bracket
         for i in seeds:
             bracket_wins[i], bracket_path[i] = 0, ""
+        contenders, shadow_out = None, set()     # after the bracket Shadow Round: who can still win the title
         for br in range(1, self.B + 1):
+            if self.bracket_shadow and br == self.bracket_shadow + 1:
+                alive = [i for i in seeds if "L" not in bracket_path[i]]
+                if self.shadow_ids:              # the real winners (BCP pod 1 of the next round)
+                    contenders = set(alive) & self.shadow_ids
+                else:
+                    rng.shuffle(alive)
+                    contenders = {a if self._wins(rng, a, b) else b for a, b in zip(alive[::2], alive[1::2])}
+                shadow_out = set(alive) - contenders
             r = self.G + br
             known = results.get(r, []) + [(a, b, None, None) for a, b in pending.get(r, [])]
             known = [x for x in known if x[0] in bracket_wins and x[1] in bracket_wins]
@@ -172,18 +207,11 @@ class Sim:
             elif br == 1:
                 order = [seeds[s - 1] for s in SEED_ORDER if s <= len(seeds)]
                 pairs = [(order[k], order[k + 1], None) for k in range(0, len(order) - 1, 2)]
+            elif contenders is None:
+                pairs = self._pair_by_path(rng, seeds, bracket_path)
             else:
-                by_path = defaultdict(list)
-                for i in seeds:
-                    by_path[bracket_path[i]].append(i)
-                pairs = []
-                left = []
-                for path in sorted(by_path, reverse=True):
-                    grp = by_path[path] + left
-                    rng.shuffle(grp)
-                    while len(grp) >= 2:
-                        pairs.append((grp.pop(), grp.pop(), None))
-                    left = grp
+                pairs = (self._pair_by_path(rng, [i for i in seeds if i in contenders], bracket_path)
+                         + self._pair_by_path(rng, [i for i in seeds if i not in contenders], bracket_path))
             for a, b, sa in pairs:
                 if sa is None:
                     sa, _ = outcome(rng, self.p(a, b), self.draw_base, draws=False)
@@ -192,11 +220,11 @@ class Sim:
                 bracket_path[win] += "W"
                 bracket_path[lose] += "L"
                 tp[win] += 3
-                if bracket_path[lose].count("L") == 1 and bracket_path[lose].endswith("L") and "L" not in bracket_path[lose][:-1]:
+                if bracket_path[lose].count("L") == 1 and bracket_path[lose].endswith("L") and lose not in shadow_out:
                     bracket_lost_to[lose] = (win, br)
 
         # final places of the championship bracket
-        unbeaten = [i for i in seeds if "L" not in bracket_path[i]]
+        unbeaten = [i for i in seeds if "L" not in bracket_path[i] and i not in shadow_out]
         place = {}
         if unbeaten and len(bracket_path[unbeaten[0]]) == self.B:
             champion = unbeaten[0]
@@ -265,10 +293,12 @@ class Sim:
                 a["gp_sum"] += o["group_place"][i]
         return {i: dict(a) for i, a in acc.items()}
 
-    def simulate(self, results, pending, n=5000, seed=1, champ_ids=None, workers=None):
+    def simulate(self, results, pending, n=5000, seed=1, champ_ids=None, workers=None, shadow_ids=None):
         """results: {round: [(a, b or None, tp_a, tp_b)]}, pending: {round: [(a, b)]}, champ_ids: the real
-        Championship Bracket once BCP has it. The runs are split over worker processes (default: all cores)."""
+        Championship Bracket once BCP has it, shadow_ids: the real winners of the bracket Shadow Round.
+        The runs are split over worker processes (default: all cores)."""
         self.champ_ids = set(champ_ids or ())
+        self.shadow_ids = set(shadow_ids or ())
         workers = max(1, min(workers or os.cpu_count() or 1, n))
         sizes = [n // workers + (k < n % workers) for k in range(workers)]
         if workers == 1:
