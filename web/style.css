@@ -7,11 +7,16 @@
   --c1: #2fa85a; --c2: #4a90e0; --c3: #d27a2c; --c4: #c95fd6; --c5: #e25c5c; --c-gold: #ad8c1c;
   --link: #3ee6f2; --accent: #3ee6f2; --row-alt: rgba(255, 255, 255, .025); --seg-base: #000;
   --grid-line: rgba(255, 255, 255, .06); --radius: 14px;
-  --tint: #a3123f; --tint-amount: 11%;
+  --tint-amount: 11%;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --page: color-mix(in srgb, var(--tint) var(--tint-amount), var(--bg));
+  --page: color-mix(in srgb, var(--tint, var(--bg)) var(--tint-amount), var(--bg));
   color-scheme: dark;
 }
+/* The header's tint of the game's colour, as in Tourney-stats (html[data-game] = the game code of whsim/events.py) */
+html[data-game="wu"] { --tint: #a3123f; }    /* crimson of the Underworlds logo, towards raspberry */
+html[data-game="kt"] { --tint: #f07a10; }    /* Kill Team orange */
+html[data-game="aos"] { --tint: #e0261a; }   /* brighter scarlet of Age of Sigmar */
+html[data-game="40k"] { --tint: #3f6a8c; }   /* Warhammer 40,000 slate blue */
 html, body { margin: 0; background: var(--bg); color: var(--ink);
   font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 @media (prefers-color-scheme: light) {
@@ -427,6 +432,12 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
 .seg button:hover { color: var(--ink); }
 .seg button.on { color: var(--ink); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 @media (max-width: 480px) { .gtoggle .gt-lbl { display: none; } .seg button { padding: 4px 10px; } }
+/* many groups: search and round arrows on the first row, the label and the wrapping group buttons below */
+.gtoggle.many { flex-wrap: wrap; }
+.gtoggle.many .gt-break { flex: 0 0 100%; height: 0; order: 9; }
+.gtoggle.many .gt-lbl { order: 10; }
+.seg.many { order: 11; flex: 1 1 0; min-width: 0; flex-wrap: wrap; gap: 4px; border: 0; border-radius: 0; overflow: visible; }
+.seg.many button, .seg.many button + button { border: 1px solid var(--panel-edge); border-radius: 999px; }
 
 /* four groups side by side: a panel too narrow for the full title (app.js fitGroupTitles, iPad landscape) shows "Sk. 1" */
 .g4 .led .short { display: none; }

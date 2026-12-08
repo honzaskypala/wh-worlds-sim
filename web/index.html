@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="en" data-game="underworlds">
+<html lang="en" data-game="{{game}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Warhammer Underworlds – Worlds 2026</title>
-<meta name="description" content="Live standings, tables, bracket and predictions of the Warhammer Underworlds tournament at the 2026 World Championships of Warhammer in Barcelona.">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
   <div class="title-row">
-    <h1>Warhammer Underworlds – Worlds 2026</h1>
+    <h1>{{title}}</h1>
     <span class="subtitle" id="subtitle"></span>
     <span class="live" id="live" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="live-text"></span></span>
-    <a class="ext" id="ext" href="https://whstats.com/underworlds/"><span id="ext-text">WU statistics</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M5.5 3H13v7.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></a>
+    <a class="ext" id="ext" href="{{stats}}"><span id="ext-text"></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M5.5 3H13v7.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></a>
   </div>
   <div class="navrow"><nav class="tabs" id="tabs" aria-label="Sections"></nav><div class="mini" id="mini" hidden></div></div>
 </header>

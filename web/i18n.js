@@ -1,9 +1,10 @@
-/* All texts of the page in Czech and English; the language follows the browser (Czech for cs/sk, else English). */
+/* All texts of the page in Czech and English; the language follows the browser (Czech for cs/sk, else English).
+   I18N holds the Warhammer Underworlds texts; I18N_GAME replaces what differs for another game (data.json event.game). */
 window.I18N = {
   cs: {
     locale: "cs-CZ",
-    subtitle: "Barcelona · 3.–6. 12. 2026 · {players} · {groups} skupiny · BCP",
-    players_n: ["{n} hráč", "{n} hráči", "{n} hráčů"],
+    subtitle: "{place} · {dates} · {players} · {groups} · BCP",
+    players_n: ["{n} hráč", "{n} hráči", "{n} hráčů"], groups_n: ["{n} skupina", "{n} skupiny", "{n} skupin"],
     tabs: { now: "Aktuálně", stats: "Statistiky", warbands: "Warbandy", countries: "Země", players: "Hráči" },
     updated: "aktualizováno {time}", loading: "načítám aktualizaci…", stale: "data jsou starší než 5 minut ({time})",
     loadError: "Data se nepodařilo načíst. Zkusím to znovu za minutu.",
@@ -71,8 +72,9 @@ window.I18N = {
   },
   en: {
     locale: "en-GB",
-    subtitle: "Barcelona · 3–6 Dec 2026 · {players} · {groups} groups · BCP",
-    players_n: ["{n} player", "{n} players", "{n} players"],
+    subtitle: "{place} · {dates} · {players} · {groups} · BCP",
+    players_n: ["{n} player", "{n} players", "{n} players"], groups_n: ["{n} group", "{n} groups", "{n} groups"],
+    months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     tabs: { now: "Now", stats: "Statistics", warbands: "Warbands", countries: "Countries", players: "Players" },
     updated: "updated {time}", loading: "loading update…", stale: "data older than 5 minutes ({time})",
     loadError: "The data could not be loaded. Trying again in a minute.",
@@ -130,5 +132,44 @@ window.I18N = {
     matches: "Matches at Worlds", col_round: "Round", col_opp: "Opponent", col_res: "Res.", col_p: "Chance",
     h2h: "Head-to-head with Worlds players (2nd edition)", col_vp: "W–D–L", col_last: "Last", none: "–",
     detail_note: "The detail also opens from a name on a table card.", r_short: "G{r}", rb_short: "B{k}",
+  },
+};
+
+window.I18N_GAME = {
+  kt: {
+    cs: {
+      tabs: { now: "Aktuálně", stats: "Statistiky", warbands: "Týmy", countries: "Země", players: "Hráči" },
+      ext: "Statistiky KT",
+      footer: "Toto je neoficiální fanouškovský projekt, který není nijak spojen se společností Games Workshop ani jí není podporován. GW, Games Workshop, Warhammer, Warhammer 40,000, Kill Team a všechny související loga, názvy, ilustrace, postavy a jejich vzhled jsou ® nebo TM, případně © Games Workshop Limited, různě registrované po celém světě. Všechna práva vyhrazena. Data: Best Coast Pairings, ChampionsHub. Statistiky turnajů: <a href=\"https://whstats.com/kill-team/\">whstats.com/kill-team</a>. Předpovědi jsou statistický odhad pro zábavu, ne jistota. Tento web neslouží k sázení na zápasy ani turnaje a k sázení nenabádá.",
+      nothing_found: "Nic nenalezeno – zkuste jiné jméno, zemi nebo tým.",
+      tables_note: "Procenta = pravděpodobnost výhry v zápase (předpověď zmrazená při zveřejnění párování). Celé jméno při najetí myší.",
+      col_player_wb: "Hráč · tým",
+      world_note: "Podskupiny podle počtu výher ve skupinách (rulespack 6.5.7). V celkovém pořadí jsou všichni za hráči z pavouka.",
+      tile_wb: "Nejlepší tým", col_wb: "Tým", wb_panel: "Týmy na Worlds",
+      wb_note: "Úspěšnost = výhry + ½ remíz na Worlds. Očekávání = průměr předpovědí jeho odehraných zápasů (před prvními výsledky průměrná šance proti poli).",
+      country_note: "Body WCP za Generalship podle rulespacku, sčítá se 5 nejlepších hráčů země; během turnaje průběžný odhad.",
+      wb_all: "{n} týmů · {p} hráčů", wb_click: "kliknutím na tým se zobrazí jeho hráči",
+      scatter_note: "Nad čárkovanou úhlopříčkou = tým hraje líp, než se čekalo. Velikost bodu = počet hráčů.",
+      matrix_note: "Řádek proti sloupci: úspěšnost řádkového týmu a počet zápasů na Worlds. Méně než 3 zápasy = šedě.",
+      search: "Hledat hráče, zemi, tým…",
+      p_events: "turnajů v edici KT 2024 · {wr} výher", h2h: "Vzájemné zápasy s hráči Worlds (edice KT 2024)",
+    },
+    en: {
+      tabs: { now: "Now", stats: "Statistics", warbands: "Teams", countries: "Countries", players: "Players" },
+      ext: "KT statistics",
+      footer: "This is an unofficial fan project, not affiliated with or endorsed by Games Workshop. GW, Games Workshop, Warhammer, Warhammer 40,000, Kill Team and all associated logos, names, illustrations, characters and the distinctive likenesses thereof are either ® or TM, and/or © Games Workshop Limited, variably registered around the world. All Rights Reserved. Data: Best Coast Pairings, ChampionsHub. Tournament statistics: <a href=\"https://whstats.com/kill-team/\">whstats.com/kill-team</a>. Predictions are a statistical estimate for fun, not a certainty. This site is not intended for betting on games or tournaments and does not encourage betting.",
+      nothing_found: "Nothing found – try another name, country or team.",
+      tables_note: "Percentages = probability to win the match (frozen when the pairing was published). Full name on hover.",
+      col_player_wb: "Player · team",
+      world_note: "Sub-groups by group-stage wins (player pack 6.5.7). Overall, all rank below the bracket players.",
+      tile_wb: "Best team", col_wb: "Team", wb_panel: "Teams at Worlds",
+      wb_note: "Win rate = wins + ½ draws at Worlds. Expected = average prediction of its played matches (before any result, the average chance against the field).",
+      country_note: "World Championship Points (Generalship) by the player pack, the best 5 players of a country count; an estimate while the event runs.",
+      wb_all: "{n} teams · {p} players", wb_click: "click a team to see its players",
+      scatter_note: "Above the dashed diagonal = the team does better than expected. Dot size = players.",
+      matrix_note: "Row against column: the row team's win rate and matches at Worlds. Fewer than 3 matches = grey.",
+      search: "Search player, country, team…",
+      p_events: "KT 2024 edition events · {wr} won", h2h: "Head-to-head with Worlds players (KT 2024 edition)",
+    },
   },
 };

@@ -15,7 +15,7 @@ import time
 from datetime import date
 
 import predict
-from wuw import bcp, common
+from whsim import common, events
 
 TODAY = date(2025, 11, 6)        # the history is cut here: the event's own games come only from its state
 
@@ -49,8 +49,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sims", type=int, default=3000)
     args = ap.parse_args()
-    full = common.read_json(os.path.join(common.DATA, "live", bcp.EVENT_2025, "state.json"))
-    _, games, aggs, people = predict.load_inputs(bcp.EVENT_2025, os.path.join(common.DATA, "live", bcp.EVENT_2025, "state.json"))
+    ev = events.Event("wu-worlds-2025")
+    full, games, aggs, people = predict.load_inputs(ev)
     pl = {p["id"]: p for p in full["players"]}
     bracket16 = {x[k] for x in full["pairings"] if x["round"] >= 7 and x.get("pod") == 1 for k in ("p1", "p2")}
     final_place = {p["id"]: p["placing"] for p in full["players"]}
@@ -69,7 +69,7 @@ def main():
         path = os.path.join(common.DATA, "sim", "2025", label.replace(" ", "-").replace(",", ""), "state.json")
         common.write_json(path, st)
         t = time.time()
-        out, _ = predict.build("sim2025", st, games, aggs, people, TODAY, args.sims)
+        out, _ = predict.build(ev, st, games, aggs, people, TODAY, args.sims, out_dir=os.path.join(common.DATA, "out", "sim2025"))
         secs = time.time() - t
         P = out["players"]
         brier16 = sum((P[i]["p_bracket"] - (1.0 if i in bracket16 else 0.0)) ** 2 for i in P) / len(P)

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Link every Worlds 2026 player to their history (person keys of BCP, Shadeglass, ChampionsHub) and guess the country
-→ data/identity.json, and print a report to review.
+"""Link every player of an event to their history (person keys of BCP, Shadeglass, ChampionsHub) and guess the country
+→ data/events/<slug>/identity.json, and print a report to review.
 
-    python3 match_players.py [--event FMoT8NY2o9qR]
+    python3 match_players.py [--event wu-worlds-2026] [--test]
 
 BCP: the player's BCP account (userId) directly. Shadeglass and ChampionsHub have no shared id, so their accounts are
-matched by name: the BCP name, the real name and the aliases of input/players.csv (column hidden_aliases: only for the page's search, never shown). Manual corrections:
-input/identity_overrides.csv (bcp_name, add_keys, remove_keys, country; keys separated by ";").
+matched by name: the BCP name, the real name and the aliases of input/<slug>/players.csv (column hidden_aliases: only for
+the page's search, never shown). Manual corrections: input/<slug>/identity_overrides.csv (bcp_name, add_keys,
+remove_keys, country; keys separated by ";").
 """
 import argparse
 import csv
@@ -14,9 +15,9 @@ import os
 import sys
 from collections import Counter, defaultdict
 
-from wuw import bcp, common
+from whsim import common, events
 
-from wuw import countries  # copy of Tourney-stats countries.py: country names in many languages → ISO2
+from whsim import countries  # copy of Tourney-stats countries.py: country names in many languages → ISO2
 
 
 # BCP regions (groupName) → countries that belong to them; a player's country must be in their region
@@ -30,6 +31,11 @@ REGIONS = {
     "Central America": {"MX", "GT", "CR", "PA", "SV", "HN", "NI"},
     "South America": {"AR", "BR", "CL", "CO", "PE", "UY", "VE", "EC", "BO", "PY"},
     "Australia and New Zealand": {"AU", "NZ"},
+    "Eastern Asia": {"JP", "CN", "KR", "TW", "HK", "MO", "MN"},
+    "South-eastern Asia": {"SG", "MY", "TH", "PH", "ID", "VN"},
+    "Caribbean": {"PR", "DO", "JM", "TT", "CU", "BS", "BB"},
+    "Melanesia": {"FJ", "PG", "NC", "SB", "VU"},
+    "Southern Africa": {"ZA", "NA", "BW", "ZW"},
 }
 REGION_DEFAULT = {"United Kingdom": "GB", "Central America": "MX", "Northern America": "US"}
 # the world championship gathers players of every country: no evidence of a player's home country
@@ -54,19 +60,20 @@ def name_variants(name):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--event", default=bcp.EVENT_2026)
+    ap.add_argument("--event", default="wu-worlds-2026", choices=sorted(events.EVENTS))
+    ap.add_argument("--test", action="store_true", help="the event's test data (data/events/<slug>-test/)")
     args = ap.parse_args()
-    state = common.read_json(os.path.join(common.DATA, "live", args.event, "state.json"))
-    hist = os.path.join(common.DATA, "history")
-    people = common.read_json(os.path.join(hist, "people.json"), {})
-    games = common.read_json(os.path.join(hist, "games.json"), [])
-    aggs = common.read_json(os.path.join(hist, "aggregates.json"), [])
-    events = common.read_json(os.path.join(hist, "events.json"), {})
+    ev = events.Event(args.event, args.test)
+    state = common.read_json(ev.path("state.json"))
+    people = common.read_json(ev.history_file("people.json"), {})
+    games = common.read_json(ev.history_file("games.json"), [])
+    aggs = common.read_json(ev.history_file("aggregates.json"), [])
+    hevents = common.read_json(ev.history_file("events.json"), {})
     if not state or not people:
         sys.exit("run fetch_live.py and build_history.py first")
 
-    info = {common.name_key(r["bcp_name"]): r for r in load_csv(os.path.join(common.INPUT, "players.csv"))}
-    overrides = {common.name_key(r["bcp_name"]): r for r in load_csv(os.path.join(common.INPUT, "identity_overrides.csv"))}
+    info = {common.name_key(r["bcp_name"]): r for r in load_csv(ev.input_file("players.csv"))}
+    overrides = {common.name_key(r["bcp_name"]): r for r in load_csv(ev.input_file("identity_overrides.csv"))}
 
     by_name = defaultdict(set)                        # name key → person keys (Shadeglass, ChampionsHub)
     for key, rec in people.items():
@@ -84,7 +91,7 @@ def main():
     # votes: one per event played (not per game), so one long event does not outweigh many local ones
     n_games, ev_countries, seen = Counter(), defaultdict(Counter), set()
     for g in games:
-        e = events.get(g["src"] + ":" + g["ev"]) or {}
+        e = hevents.get(g["src"] + ":" + g["ev"]) or {}
         c = home_country(e)
         for k in (g["a"], g["b"]):
             n_games[k] += 1
@@ -93,7 +100,7 @@ def main():
                 ev_countries[k][c] += 1
     for a in aggs:
         n_games[a["p"]] += a["W"] + a["D"] + a["L"]
-        c = home_country(events.get(a["src"] + ":" + a["ev"]) or {})
+        c = home_country(hevents.get(a["src"] + ":" + a["ev"]) or {})
         if c:
             ev_countries[a["p"]][c] += 1
 
@@ -131,10 +138,10 @@ def main():
             "team": p.get("team"),
         }
         report.append((p["group"], real, identity[p["id"]]))
-        if not row:
-            print(f"WARNING: {p['name']!r} is not in input/players.csv (no warband)", file=sys.stderr)
+        if not row and not p.get("faction"):
+            print(f"WARNING: {p['name']!r} has no faction on BCP and is not in {ev.input_file('players.csv')}", file=sys.stderr)
 
-    common.write_json(os.path.join(common.DATA, "identity.json"), identity)
+    common.write_json(ev.path("identity.json"), identity)
     for grp, real, r in sorted(report, key=lambda t: (t[0] or 0, -t[2]["games"])):
         srcs = Counter(k.split(":")[0] for k in r["keys"])
         print(f"G{grp} {real:28.28} {r['tier'] or '-'} {r['region'] or '':24.24} games {r['games']:4d} "

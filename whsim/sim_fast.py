@@ -1,4 +1,4 @@
-"""Numba version of wuw/sim.py (experiment on the branch vectorized-sim): the same rules, compiled, runs on threads.
+"""Numba version of whsim/sim.py : the same rules, compiled, runs on threads.
 
 The runs are split into CHUNKS fixed chunks, each with its own seed, so one seed gives the same numbers on any machine
 and with any number of threads. The random stream differs from sim.py, so the numbers agree with it only within the
@@ -8,7 +8,7 @@ appear in results or pairings: their TP stays 0, so they count as the 33 % minim
 import numpy as np
 from numba import get_num_threads, njit, prange, set_num_threads
 
-from .sim import DRAW_BASE, SEED_ORDER
+from .sim import SEED_ORDER
 
 CHUNKS = 64
 TIERS = {"A": 0, "B": 1, "C": 2, "D": 3}         # anything else: 4 (no tier)
@@ -16,21 +16,17 @@ TIERS = {"A": 0, "B": 1, "C": 2, "D": 3}         # anything else: 4 (no tier)
 
 # ---- small helpers -------------------------------------------------------------------------------------------------
 @njit(cache=True)
-def _wcp(place):
-    if place <= 3:
-        return 10 - place
-    if place <= 16:
-        return 4
-    if place <= 32:
-        return 3
-    if place <= 50:
-        return 2
-    return 1
+def _wcp(place, wcp_last, wcp_pts):
+    """events.wcp() on arrays: last place of each band (-1 = everybody after), points (-1 = 10 − place)."""
+    for k in range(len(wcp_last)):
+        if wcp_last[k] < 0 or place <= wcp_last[k]:
+            return 10 - place if wcp_pts[k] < 0 else wcp_pts[k]
+    return 0
 
 
 @njit(cache=True)
-def _outcome(p, draws):
-    d = DRAW_BASE * 4 * p * (1 - p) if draws else 0.0
+def _outcome(p, draws, draw_base):
+    d = draw_base * 4 * p * (1 - p) if draws else 0.0
     u = np.random.random()
     if u < p - d / 2:
         return 3, 0
@@ -98,7 +94,7 @@ def _path_greater(i, j, plen, pbits):
 
 # ---- group stage ---------------------------------------------------------------------------------------------------
 @njit(cache=True)
-def _play_group(members, r, tier, P, n, tp, played, opp, bye):
+def _play_group(members, r, tier, P, n, tp, played, opp, bye, draw_base):
     """Pairs one group for round r (tiers in round 1, then by TP avoiding rematches) and plays it."""
     m = members.copy()
     b = -1
@@ -168,14 +164,15 @@ def _play_group(members, r, tier, P, n, tp, played, opp, bye):
             break
         used[pick] = True
         y = order[pick]
-        sa, sb = _outcome(P[x, y], True)
+        sa, sb = _outcome(P[x, y], True, draw_base)
         _record(x, y, sa, sb, n, tp, played, opp, bye)
 
 
 # ---- one run -------------------------------------------------------------------------------------------------------
 @njit(cache=True)
 def _run(acc, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, res_off, res_a, res_b, res_sa, res_sb,
-         pen_off, pen_a, pen_b, kn_off, kn_a, kn_b, kn_sa, kn_sb, use_champ, champ_mask, seed_order):
+         pen_off, pen_a, pen_b, kn_off, kn_a, kn_b, kn_sa, kn_sb, use_champ, champ_mask, seed_order, draw_base,
+         third_match, wcp_last, wcp_pts):
     tp = np.zeros(M, np.int64)
     played = np.zeros(M, np.int64)
     opp = np.zeros((M, M), np.bool_)
@@ -190,11 +187,11 @@ def _run(acc, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, r
         if rmode[r] == 1:
             for k in range(pen_off[r], pen_off[r + 1]):
                 a, b = pen_a[k], pen_b[k]
-                sa, sb = _outcome(P[a, b], True)
+                sa, sb = _outcome(P[a, b], True, draw_base)
                 _record(a, b, sa, sb, n, tp, played, opp, bye)
             continue
         for g in range(ngroups):
-            _play_group(gm_idx[gm_off[g]:gm_off[g + 1]], r, tier, P, n, tp, played, opp, bye)
+            _play_group(gm_idx[gm_off[g]:gm_off[g + 1]], r, tier, P, n, tp, played, opp, bye, draw_base)
 
     # the cut and the seeds
     ow = np.zeros(n)
@@ -287,7 +284,7 @@ def _run(acc, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, r
         for k in range(npairs):
             a, b, sa = pa[k], pb[k], psa[k]
             if sa < 0:
-                sa, _ = _outcome(P[a, b], False)
+                sa, _ = _outcome(P[a, b], False, draw_base)
             w, l = (a, b) if sa >= 3 else (b, a)
             pbits[w] |= 1 << plen[w]
             plen[w] += 1
@@ -317,10 +314,12 @@ def _run(acc, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, r
                 cnt += 1
                 break
         k = 0
-        for want in (True, False):                  # the semi-final loser to the champion is 3rd
+        # 3rd: the semi-final loser who won the last round (third_match) or who lost to the champion
+        for want in (True, False):
             for t in range(nl):
                 l = lorder[t]
-                if lost_br[l] == B - 1 and (lost_w[l] == champion) == want and k < 2:
+                first = (losses[l] == 1) if third_match else (lost_w[l] == champion)
+                if lost_br[l] == B - 1 and first == want and k < 2:
                     place[l] = 3 + k
                     k += 1
                     cnt += 1
@@ -347,7 +346,7 @@ def _run(acc, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, r
                     continue
                 sa, sb = kn_sa[k], kn_sb[k]
                 if sa < 0:
-                    sa, sb = _outcome(P[a, b], True)
+                    sa, sb = _outcome(P[a, b], True, draw_base)
                 tp[a] += sa
                 tp[b] += sb
         if found:
@@ -359,7 +358,7 @@ def _run(acc, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, r
             L -= 1
         for k in range(0, L, 2):
             a, b = order[k], order[k + 1]
-            sa, sb = _outcome(P[a, b], True)
+            sa, sb = _outcome(P[a, b], True, draw_base)
             tp[a] += sa
             tp[b] += sb
     w2 = world.copy()
@@ -380,21 +379,21 @@ def _run(acc, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, r
         acc[i, 5] += pl <= 4
         acc[i, 6] += pl <= 2
         acc[i, 7] += pl == 1
-        acc[i, 8] += _wcp(pl)
+        acc[i, 8] += _wcp(pl, wcp_last, wcp_pts)
         acc[i, 9] += gplace[i]
 
 
 @njit(parallel=True, cache=True)
 def _simulate(nruns, seed, chunks, n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, res_off, res_a,
               res_b, res_sa, res_sb, pen_off, pen_a, pen_b, kn_off, kn_a, kn_b, kn_sa, kn_sb, use_champ, champ_mask,
-              seed_order):
+              seed_order, draw_base, third_match, wcp_last, wcp_pts):
     acc = np.zeros((chunks, n, 10))
     for c in prange(chunks):
         np.random.seed(seed * 1000 + c)
         for _ in range(nruns // chunks + (1 if c < nruns % chunks else 0)):
             _run(acc[c], n, M, P, group, ngroups, gm_off, gm_idx, tier, G, B, cut, rmode, res_off, res_a, res_b,
                  res_sa, res_sb, pen_off, pen_a, pen_b, kn_off, kn_a, kn_b, kn_sa, kn_sb, use_champ, champ_mask,
-                 seed_order)
+                 seed_order, draw_base, third_match, wcp_last, wcp_pts)
     return acc.sum(axis=0)
 
 
@@ -462,7 +461,9 @@ def simulate(s, results, pending, n=5000, seed=1, champ_ids=None, threads=None):
         acc = _simulate(n, seed, min(CHUNKS, n), nreal, M, P, group, len(groups), np.array(gm_off, I64),
                         np.array(gm_idx, I64), tier, s.G, s.B, s.cut, np.array(rmode, I64), np.array(res_off, I64),
                         *res_c, np.array(pen_off, I64), *pen_c, np.array(kn_off, I64), *kn_c, bool(champ_ids),
-                        champ_mask, np.array(SEED_ORDER, I64))
+                        champ_mask, np.array(SEED_ORDER, I64), float(s.draw_base), s.third_place == "match",
+                        np.array([-1 if last is None else last for last, _ in s.wcp_table], I64),
+                        np.array([-1 if pts is None else pts for _, pts in s.wcp_table], I64))
     finally:
         set_num_threads(old)
     out = {}

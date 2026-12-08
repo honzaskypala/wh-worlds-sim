@@ -1,4 +1,5 @@
 """Shared helpers: paths, the rate-limited HTTP client, JSON files, name keys."""
+import contextlib
 import fcntl
 import json
 import os
@@ -14,19 +15,34 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 INPUT = os.path.join(ROOT, "input")
 LOGS = os.path.join(ROOT, "logs")
-USER_AGENT = "wu-worlds-2026/1.0"
+USER_AGENT = "wh-worlds-sim/1.0"
 DELAY = 2.0                                     # the user's limit: at most one request every 2 s
-# Shared by every checkout on one machine (production and development copy on the NAS): WH_WORLDS_RATE_FILE
-_RATE_FILE = os.environ.get("WH_WORLDS_RATE_FILE") or os.path.join(DATA, ".last_request")
+# The rate-limit file and the locks are shared by every checkout on one machine (production and development copy on
+# the NAS: WH_WORLDS_SIM_SHARED), so all our processes together keep the limits
+SHARED = os.environ.get("WH_WORLDS_SIM_SHARED") or DATA
+_RATE_FILE = os.path.join(SHARED, ".last_request")
 
 
 class ServerError(Exception):
     """The server keeps failing (after retries)."""
 
 
+@contextlib.contextmanager
+def exclusive(name):
+    """One holder at a time across all our processes (events updated in parallel, manual runs): used for the
+    simulation ("sim", it takes all cores but one) and the FTP upload ("ftp"). BCP requests take turns in request()."""
+    os.makedirs(SHARED, exist_ok=True)
+    with open(os.path.join(SHARED, "." + name + ".lock"), "a") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
+
+
 def _wait_turn():
     """At most one request every DELAY seconds across all our processes (the updater and manual runs)."""
-    os.makedirs(DATA, exist_ok=True)
+    os.makedirs(SHARED, exist_ok=True)
     with open(_RATE_FILE, "a+") as fh:
         fcntl.flock(fh, fcntl.LOCK_EX)
         fh.seek(0)

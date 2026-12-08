@@ -46,7 +46,7 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
      ranked by results at Worlds (TP, then OW %), never by the rating.
 - Round clock source (user, 2026-12-02): the BCP timer wins whenever BCP has one – of the current round, of the next
   round (counting down to its start once the current one is over) and of round 1 before the start; the rulespack
-  schedule is only the fallback. `wuw/bcp.py` fetches the timers of the current and the next round (BCP answers `{}`
+  schedule is only the fallback. `whsim/bcp.py` fetches the timers of the current and the next round (BCP answers `{}`
   for a round without a timer; the BCP-clock project reads only the current round), `data.json` has `timers`.
 - Round clock colours (user, 2026-12-02, after the BCP-clock display): default cyan; **green** = countdown to a start
   from a BCP timer (rulespack only: cyan); **yellow** = last 10 minutes of a round (BCP or rulespack); **red** =
@@ -67,7 +67,7 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
   "Not overwhelming" was meant for the main panels only.
 - Once the bracket is shown (Sat–Sun) the "group of death" tile is gone (meaningless then); five tiles in a row
   on wide screens – user, 2026-12-01.
-- Tournament names in the player detail (head-to-head, "Naposledy") are shortened by `wuw/eventname.py` (copy of
+- Tournament names in the player detail (head-to-head, "Naposledy") are shortened by `whsim/eventname.py` (copy of
   `short_name` of the user's Tourney-to-GCal project): the game's name, format words, qualifier phrases, dates and
   league notes are dropped, ALL CAPS calmed – user, 2026-12-01.
 - Tile colours all clearly different, no similar hues stacked in a column of the 3-column (iPad) grid: round blue,
@@ -82,7 +82,10 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
   landscape) shows "Sk. 1" (user, 2026-12-01).
 - Header: title (with the update indicator and the button on its right), the subtitle "Barcelona · dates · players ·
   groups · BCP" on its own line **below the title** (one line was too long), update indicator (spinner while loading), and a "Statistiky WU ↗" / "WU statistics ↗"
-  button to https://whstats.com/underworlds/ (where whstats.com has its Excel button).
+  button to the game's statistics on whstats.com (Underworlds: https://whstats.com/underworlds/, Kill Team:
+  "Statistiky KT ↗" → https://whstats.com/kill-team/; where whstats.com has its Excel button).
+- The header is tinted with the game's colour as in Tourney-stats (`html[data-game]`: Underworlds crimson #a3123f,
+  Kill Team orange #f07a10, AoS scarlet #e0261a, 40K slate blue #3f6a8c; user, 2026-12-08).
 - Footer: not affiliated with Games Workshop, data sources, link to whstats.com/underworlds, and: predictions are a
   statistical estimate for fun, not a certainty; the site is not for betting on games or tournaments and does not
   encourage betting.
@@ -109,6 +112,10 @@ panel the plot grows to the same height. Dropped players are last in the predict
   "hraje se"), the players on both sides (surname, warband, chance: left blue, right orange), the winner's name
   green, the loser dimmed, a thin split bar of the chances at the bottom, a hit/miss mark in the top-right corner.
   A table still playing has a glowing border.
+- More than 8 groups (Kill Team 16): the group buttons get a row of their own below the search and wrap as
+  separate pills, nothing hidden (user, 2026-12-08).
+- The result: best of three → games won (2:1) with the glory below; best of one (Kill Team) → only the points
+  score (20:2), no games won (user, 2026-12-08).
 - "hraje se" stays on one line: where the board is too narrow (bracket cards) its font gets smaller until it fits
   (user, 2026-12-05).
 - Light theme (user, 2026-12-03): the board is not black but a pale cyan display with dark digits, pale green once
@@ -142,7 +149,7 @@ panel the plot grows to the same height. Dropped players are last in the predict
   picks: only the picked star stays. Our result badge stays top right, the visitor's one is bottom right (no badge for
   a draw, as with ours). Hover or tap on a badge shows whose pick it was ("Náš tip: … (67 %) – vyšel",
   "Váš tip: … – nevyšel"; own bubble, a title does not show on touch). Picks are kept per pairing in the browser
-  (localStorage `wuw2026.tips`), across rounds. A pick is possible until BCP has the result.
+  (localStorage `<page folder>.tips`, e.g. `wu-worlds-2026.tips`), across rounds. A pick is possible until BCP has the result.
 - Inspired by the old Deckers site (gone since ~2022), drawn in our LED style.
 - Marking tables (user, 2026-12-03): a click / tap anywhere on a table card except a player name marks it (gold frame
   and tint), a second one unmarks it; any number of tables, bracket cards included. The mark belongs to the pairing

@@ -1,4 +1,4 @@
-# Event format – WCW 2026 Warhammer Underworlds
+# Event format – WCW 2026 Warhammer Underworlds (Kill Team at the end)
 
 Sources: the rulespack (player pack PDF, link in `INITIAL-INSTRUCTIONS.md`) and the BCP event
 `FMoT8NY2o9qR`, read 2026-12-01. **BCP wins over the rulespack** where they differ.
@@ -60,3 +60,19 @@ The live round timer is on BCP: `GET /v1/events/{id}/timer?round=N` (see `data-s
 
 - World Championship Points (WCP) per placing in each category; Country Score = sum of the top 5.
 - BCP 2026 players carry a region (`groupName`), no country code (2025 had `countryCode`).
+
+## Kill Team (WCW 2026, BCP `OCYmsVJfUvMj`)
+
+Sources: the [Kill Team player pack](https://warcomprod2024productionstorage.s3.eu-west-2.amazonaws.com/event-packs-2026/kt-digital-player-pack-1-world-championships-of-warhammer-hqskmwgc0y-cpj9xzk0uz.pdf)
+(sections 2, 6.1, 6.5) and BCP, read 2026-12-08. Only the differences from Underworlds above:
+
+- One game per round (no best of three), 11 rounds, same schedule as Underworlds. Draws possible in the Group Stage
+  (6 % of all rounds in the history, `draw_base` 7 %), none in the Championship Bracket (a studio tiebreak).
+- **16 groups** (BCP `groupID` 1–16, 18–20 players, 296 players), the **top 2** of each → Championship Bracket of 32
+  (BCP `group_phase.config.qualifiersPerPool` = 2). Tiebreaks at the cut: Opponent Win %, Victory Points,
+  head-to-head, random.
+- **3rd/4th place**: the semi-final losers play each other in round 11 (pack 6.5.5 and BCP) – the event config
+  `third_place: "match"`; Underworlds ranks the semi-final loser to the champion 3rd (`"champion"`).
+- World Bracket: sub-groups by Group Stage wins (4–5 / 3 / 0–2), as in Underworlds.
+- Generalship WCP: 1st 10, 2nd 9, 3rd 8, 4th 7, 5th–16th 6, 17th–32nd 5, 33rd–64th 4, 65th–100th 3, 101st–150th 2,
+  the rest 1 (`WCP_KT_2026` in `whsim/events.py`).

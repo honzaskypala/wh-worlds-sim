@@ -4,9 +4,11 @@ Guidance for Claude Code in this repository. Keep this file lean (at most 200 li
 
 ## What this is
 
-Data analysis and live prediction of the **Warhammer Underworlds** tournament at the **2026 World Championships
-of Warhammer** (Barcelona, Thu 3 – Sun 6 Dec 2026), updated while the event runs and presented on a self-updating
-web page in the style of the user's Tourney-stats dashboards (whstats.com). The brief is
+**Warhammer Worlds Simulation** (`wh-worlds-sim`): data analysis and live prediction of tournaments at the **World
+Championships of Warhammer**, updated while an event runs and presented on a self-updating web page per event in the
+style of the user's Tourney-stats dashboards (whstats.com). Started for **Warhammer Underworlds** 2026 (Barcelona,
+Thu 3 – Sun 6 Dec 2026, page `wu-worlds-2026`); since 2026-12-08 several events at once and **Kill Team**
+(games and events in `whsim/events.py`). The brief is
 `INITIAL-INSTRUCTIONS.md` (English; the Czech original `INITIAL-INSTRUCTIONS-cz.md` stays local, never in git).
 
 ## Workflow and status
@@ -26,6 +28,11 @@ web page in the style of the user's Tourney-stats dashboards (whstats.com). The 
    (`ops/uninstall_launchd.sh`), the page stays online in its final state; git tag `wu-worlds-2026` pending
 8. NAS operation for 2027 (the user plays then): two containers on the NAS, `docs/nas.md` – set up and tested
    2026-12-07 (update cycle, firewall + proxy, push, watchdog → headless Claude); Remote Control works (tried 2026-12-07)
+9. Rename to wh-worlds-sim, several events in parallel, Kill Team (user, 2026-12-08) – code done (`whsim/`,
+   `docs/operations.md`), KT 2026 replayed (66 % right, Brier 0.218), parallel test with upload to
+   `/www/wu-worlds-2026-test` and `/www/kt-worlds-2026-test` passed; pending: remove the test folders, commit,
+   GitHub rename, NAS and Mac folders
+10. Age of Sigmar and 40K 2026 for development (user, 2026-12-08) – not started (format with Shadow Rounds)
 
 Update this list when a step is finished.
 
@@ -37,16 +44,30 @@ Update this list when a step is finished.
 - Extra analyses: title odds over time, performance vs expectation (+ prediction hit rate, Brier score),
   country score by the rulespack (WCP of the top 5, generalship only), group strength ("group of death",
   expected wins needed to advance).
-- GitHub: **private** repository https://github.com/honzaskypala/wu-worlds-2026 (created 2026-12-01).
+- GitHub: **private** repository https://github.com/honzaskypala/wh-worlds-sim (created 2026-12-01 as wu-worlds-2026,
+  renamed 2026-12-08).
 
 ## Decisions of the user (2026-12-07): the NAS from 2027
 
-- The live update (`wh-worlds-update`) and Claude Code (`wh-worlds-claude`, watchdog + Remote Control while travelling) run in
+- The live update (`wh-worlds-sim-update`) and Claude Code (`wh-worlds-sim-claude`, watchdog + Remote Control while travelling) run in
   Docker on the NAS – the Claude container only during an event and for work on the NAS, else stopped; a production checkout that only pulls, and a development copy for changes (`docs/nas.md`).
 - Watchdog: a script without tokens; a headless Claude only when the status is unhealthy.
 - **During the event only**, Claude may commit and push fixes without asking – **every change as its own commit**, so
   it is easy to find what to revert later. Outside the event: ask before every commit or push.
 - An egress firewall in the Claude container (recommended by Claude, the user agreed).
+
+## Decisions of the user (2026-12-08): several events and games
+
+- Renamed to **Warhammer Worlds Simulation** (`wh-worlds-sim`): repository, folders on the Mac and the NAS,
+  containers, package `whsim/`. Event pages keep their own names (`wu-worlds-2026`).
+- Several events at once, each in its own process; **never in parallel**: BCP downloads (2 s limit), the simulation
+  (load), the FTP upload (safety). Page building, fitting etc. may run in parallel.
+- Production from 2027: Kill Team and Underworlds. Age of Sigmar and 40K only for development and testing.
+- History: Kill Team and AoS from the real start of their current edition; 40K from the start of 10th edition (the
+  current edition is too short, the rules changed little).
+- Best-of-one games: a table card shows only the points score, not the games won.
+- Test uploads only to `<remote>-test` folders (`--test`), never linked anywhere (sitemap, Tourney-stats); remove
+  them after the test.
 
 ## Hard rules
 
@@ -64,7 +85,8 @@ Update this list when a step is finished.
 
 ## Analysis rules (agreed in the brief)
 
-- Only 2nd-edition results (events since 2024-11-16). Newer events weigh more (the meta shifts).
+- Only results of the current edition (`edition` per game: Underworlds 2nd edition since 2024-11-16, Kill Team
+  since 2024-10-05). Newer events weigh more (the meta shifts).
 - Player strength: weight games with the warband the player brings to Worlds higher; account for the sample
   size (shrink few results towards average); unknown player = average, only the warband counts – until the
   first Worlds results arrive.
@@ -81,6 +103,8 @@ Update this list when a step is finished.
 - 4 groups on BCP (rulespack says 8); top 32 → Championship Bracket (assumed top 8 per group).
 - Championship Bracket: no draws, single elimination for the title, everybody plays all 5 rounds.
 - The rest play the World Bracket (sub-groups by Group Stage wins).
+- Kill Team 2026: one game per round, 16 groups, top 2 each → bracket of 32, the semi-final losers play for 3rd in
+  round 11 (`third_place: "match"`), own WCP table. Group count and cut always from BCP (`qualifiersPerPool`).
 
 ## Web presentation (step 6)
 
@@ -100,7 +124,7 @@ Update this list when a step is finished.
 
 ## Solved problems (keep adding – learn from them)
 
-- BCP API returned 403 "forbidden request" to Python's default User-Agent → send `wu-worlds-2026/1.0`.
+- BCP API returned 403 "forbidden request" to Python's default User-Agent → send our own (now `wh-worlds-sim/1.0`).
 - CSS class collision: a table card with class `live` took the header indicator's `.live { margin-left: auto }` and
   shifted right → state classes of components are specific (`playing`), never generic words used elsewhere.
 - 2026 hides placings: `/players?placings=true` returns NO players → read the roster without `placings`.
@@ -113,18 +137,21 @@ Update this list when a step is finished.
   plain region + numeric `tier` 1–4 = A–D) and added a **spare player** (no group, no tier, no warband) so that no group has
   an odd count and nobody gets a bye; the spare then shows up in the pairings of round 1. Always re-read the roster, never
   assume the format of `groupName`/`tier`, and a player without a group takes the group of his first opponent
-  (`wuw/bcp.py`). Expect late check-ins/drops too (`ops/roster_watch.py` reports roster, check-in, group sizes, pairings).
+  (`whsim/bcp.py`). Expect late check-ins/drops too (`ops/roster_watch.py` reports roster, check-in, group sizes, pairings).
 - BCP can re-pair a published round and **keep the pairing ids** (bracket R1, 2026-12-05) → anything stored per pairing id
   (frozen prediction, visitor's pick) must check that the players are still the same.
 - A player added during the bracket got `groupID` 16 on BCP, which made 5 groups and a cut of 32 // 5 → only groups played in
-  round 1 count (`wuw/bcp.py`); the page skips players without a group.
-- BCP appended "(R)" to a reserve player's name, so input/players.csv no longer matched (warband lost) → stripped in `wuw/bcp.py`.
+  round 1 count (`whsim/bcp.py`); the page skips players without a group.
+- BCP appended "(R)" to a reserve player's name, so input/players.csv no longer matched (warband lost) → stripped in `whsim/bcp.py`.
 - Title-odds history: a snapshot keyed by the last *complete* round was overwritten all through the next round (graph
   shifted by one) → keyed by the last round **with a result** (`build_site.py`); history recomputed 2026-12-05.
 - Equal Opponent Win % differed in the last float bit (sum over a set), so cross-group ties in the simulation were decided
-  by float noise → OW rounded to 9 places (`wuw/sim.py`, `wuw/sim_fast.py`); compare float tie-breaks only after rounding.
-- Nothing at run time reads outside this folder: `wuw/countries.py` is a copy of Tourney-stats' module,
-  `extract_db.py` copies the Underworlds part of its database to `data/tourney-wu.sqlite`, `secrets/` is a copy.
+  by float noise → OW rounded to 9 places (`whsim/sim.py`, `whsim/sim_fast.py`); compare float tie-breaks only after rounding.
+- Kill Team: the country term κ made the Worlds 2026 predictions worse (59 % vs 65 % right; the travellers who play
+  between countries are not typical of their scene) → off for KT (`s_kappa` 0 in `whsim/events.py`, `docs/model.md`).
+  Check every model term per game with a backtest on its Worlds before relying on it.
+- Nothing at run time reads outside this folder: `whsim/countries.py` is a copy of Tourney-stats' module,
+  `extract_db.py --game` copies a game's part of its database to `data/games/<game>/tourney.sqlite`, `secrets/` is a copy.
 
 ## Documentation index
 

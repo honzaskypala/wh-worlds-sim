@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Roster summary from the last update cycle (no BCP request): size, group sizes, a watched player, pairings, timer."""
+"""Roster summary from the last update cycle (no BCP request): size, group sizes, a watched player, pairings, timer.
+
+    python3 ops/roster_watch.py [PLAYER] [EVENT]   (default event: wu-worlds-2026)
+"""
 import json
 import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WATCH = (sys.argv[1] if len(sys.argv) > 1 else "Joep Nijssen").lower()
-with open(os.path.join(ROOT, "data", "live", "FMoT8NY2o9qR", "state.json"), encoding="utf-8") as fh:
+EVENT = sys.argv[2] if len(sys.argv) > 2 else "wu-worlds-2026"
+with open(os.path.join(ROOT, "data", "events", EVENT, "state.json"), encoding="utf-8") as fh:
     st = json.load(fh)
 players = st.get("players") or []
 groups = {}

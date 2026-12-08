@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Benchmark of the simulation (experiment on the branch vectorized-sim): sim.py (processes) vs sim_fast.py (Numba).
+"""Benchmark of the simulation: sim.py (processes) vs sim_fast.py (Numba), on Worlds 2026 (Warhammer Underworlds).
 
     python3 bench_sim.py [--runs 20000] [--workers 1,4] [--engine py,numba] [--scenario start,groups]
 
@@ -14,7 +14,9 @@ import time
 from datetime import date
 
 import predict
-from wuw import bcp, sim
+from whsim import events, sim
+
+EVENT = events.Event("wu-worlds-2026")
 
 
 class _Captured(Exception):
@@ -29,24 +31,24 @@ def capture(state):
         got.update(s=self, results=results, pending=pending, champ_ids=champ_ids)
         raise _Captured
 
-    orig = sim.Sim.simulate
-    sim.Sim.simulate = grab
+    orig, fast = sim.Sim.simulate, predict.sim_fast
+    sim.Sim.simulate, predict.sim_fast = grab, None      # predict.build must reach sim.Sim.simulate (no Numba there)
     try:
-        _, games, aggs, people = predict.load_inputs(bcp.EVENT_2026, None)
-        predict.build(bcp.EVENT_2026, state, games, aggs, people, date(2026, 12, 3), 1)
+        _, games, aggs, people = predict.load_inputs(EVENT)
+        predict.build(EVENT, state, games, aggs, people, date(2026, 12, 3), 1)
     except _Captured:
         pass
     finally:
-        sim.Sim.simulate = orig
+        sim.Sim.simulate, predict.sim_fast = orig, fast
     return got
 
 
 def scenario_state(name):
-    state, _, _, _ = predict.load_inputs(bcp.EVENT_2026, None)
+    state, _, _, _ = predict.load_inputs(EVENT)
     if name == "start":
         state["pairings"] = []
     elif name == "groups":
-        state["pairings"] = [x for x in state["pairings"] if x["round"] and x["round"] <= predict.GROUP_ROUNDS]
+        state["pairings"] = [x for x in state["pairings"] if x["round"] and x["round"] <= EVENT.group_rounds]
     return state
 
 
@@ -73,7 +75,7 @@ def main():
     print(f"cpu_count {os.cpu_count()}, runs {args.runs}")
     if "numba" in engines:
         t0 = time.time()
-        from wuw import sim_fast
+        from whsim import sim_fast
         print(f"numba import {time.time() - t0:.1f} s")
     for name in args.scenario.split(","):
         t0 = time.time()

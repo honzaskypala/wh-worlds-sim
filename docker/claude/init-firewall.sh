@@ -1,5 +1,5 @@
 #!/bin/sh
-# Egress firewall of wh-worlds-claude (after the reference devcontainer of Claude Code): only DNS, the hosts below, GitHub
+# Egress firewall of wh-worlds-sim-claude (after the reference devcontainer of Claude Code): only DNS, the hosts below, GitHub
 # and the FTP of whstats.com are reachable. `--refresh` only adds the current addresses of the hosts (CDN addresses
 # change); the watchdog calls it every 10 minutes.
 # Hosts that rotate their addresses (the BCP API is on AWS API Gateway) go through tinyproxy (HTTPS_PROXY of the

@@ -4,7 +4,8 @@
 
 κ   strength of the player's country scene  prior N(0, s_kappa²) – learnt from games between players of different
     countries (in local games it cancels out); without it a player who wins 85 % in a weak scene would rank above
-    one who wins 60 % in a very strong one
+    one who wins 60 % in a very strong one; s_kappa 0 switches it off (Kill Team: the travellers who make the
+    cross-country games are not typical of their scene, κ made the Worlds 2026 predictions worse)
 θ   player skill relative to the scene  prior N(0, s_theta²)  – few results stay near the scene average (sample size)
 δ   player's skill with one warband   prior N(0, s_delta²)  – the Worlds warband counts extra
 ω   warband strength                  prior N(0, s_omega²)
@@ -162,7 +163,8 @@ class Model:
         if block == "player":
             self._newton(self.theta, g1, h1, P["s_theta"])
             self._newton(self.delta, g2, h2, P["s_delta"])
-            self._newton(self.kappa, g3, h3, P["s_kappa"])
+            if P["s_kappa"]:
+                self._newton(self.kappa, g3, h3, P["s_kappa"])
             if final:
                 self.theta_h = {k: h1[k] + 1 / P["s_theta"] ** 2 for k in h1}
                 self.n = n

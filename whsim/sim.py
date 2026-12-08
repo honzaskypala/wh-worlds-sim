@@ -5,7 +5,9 @@ same tournament points, no rematch where possible); a bye counts as a win. Cut: 
 then Opponent Win %, then random (glory points are not modelled).
 Championship Bracket: seeded by group-stage TP, OW %, random; round 1 seed-paired (1 v 32, 16 v 17 …), later rounds
 paired within the same bracket record (win path), randomly – as at Worlds 2025. No draws. Places: 1 = 5-0,
-2 = loser of the final, 3/4 = semi-final losers (3rd = lost to the champion), the rest by total TP over the event.
+2 = loser of the final, 3/4 = semi-final losers (3rd: the one who lost to the champion, or with third_place="match" the
+one who won their last-round match against each other), the rest by total TP over the event.
+The game sets the draw rate, the event the WCP table (whsim/events.py).
 Real results and published pairings from BCP are always used; only what has not happened yet is simulated.
 """
 import multiprocessing
@@ -13,26 +15,15 @@ import os
 import random
 from collections import defaultdict
 
-DRAW_BASE = 0.05      # draw probability of an even match (history: 4.2 % of all rounds)
+from .events import WCP_WU_2026, wcp
+
 SEED_ORDER = [1, 32, 16, 17, 8, 25, 9, 24, 4, 29, 13, 20, 5, 28, 12, 21, 2, 31, 15, 18, 7, 26, 10, 23, 3, 30, 14, 19, 6, 27, 11, 22]
 
 
-def wcp(place):
-    """World Championship Points of a Generalship placing (rulespack 5.1; the pack's "17th–50th" is read as 33–50)."""
-    if place <= 3:
-        return 10 - place
-    if place <= 16:
-        return 4
-    if place <= 32:
-        return 3
-    if place <= 50:
-        return 2
-    return 1
-
-
-def outcome(rng, p, draws=True):
-    """(score of a, score of b) as tournament points 3/1/0 from a's win probability p (draws counted as half)."""
-    d = DRAW_BASE * 4 * p * (1 - p) if draws else 0.0
+def outcome(rng, p, draw_base, draws=True):
+    """(score of a, score of b) as tournament points 3/1/0 from a's win probability p (draws counted as half);
+    draw_base = the draw probability of an even match."""
+    d = draw_base * 4 * p * (1 - p) if draws else 0.0
     u = rng.random()
     if u < p - d / 2:
         return 3, 0
@@ -42,8 +33,10 @@ def outcome(rng, p, draws=True):
 
 
 class Sim:
-    def __init__(self, players, pwin, group_rounds=6, bracket_rounds=5, cut=8):
-        """players: [{id, group, tier}], pwin(a_id, b_id) → probability a beats b."""
+    def __init__(self, players, pwin, group_rounds=6, bracket_rounds=5, cut=8, draw_base=0.05, third_place="champion",
+                 wcp_table=WCP_WU_2026):
+        """players: [{id, group, tier}], pwin(a_id, b_id) → probability a beats b; the rest from whsim/events.py."""
+        self.draw_base, self.third_place, self.wcp_table = draw_base, third_place, wcp_table
         self.players = [p for p in players if not p.get("dropped")]
         self.ids = [p["id"] for p in self.players]
         self.group = {p["id"]: p["group"] for p in self.players}
@@ -138,7 +131,7 @@ class Sim:
                 for a, b in pending.get(r, []):
                     if (a, b) in done or a not in tp or b not in tp:
                         continue
-                    sa, sb = outcome(rng, self.p(a, b))
+                    sa, sb = outcome(rng, self.p(a, b), self.draw_base)
                     record(a, b, sa, sb)
                 continue
             for g in {self.group[i] for i in self.ids}:
@@ -147,7 +140,7 @@ class Sim:
                 if bye:
                     record(bye, None, 3, 0)
                 for a, b in pairs:
-                    sa, sb = outcome(rng, self.p(a, b))
+                    sa, sb = outcome(rng, self.p(a, b), self.draw_base)
                     record(a, b, sa, sb)
 
         # the cut and the seeds
@@ -193,7 +186,7 @@ class Sim:
                     left = grp
             for a, b, sa in pairs:
                 if sa is None:
-                    sa, _ = outcome(rng, self.p(a, b), draws=False)
+                    sa, _ = outcome(rng, self.p(a, b), self.draw_base, draws=False)
                 win, lose = (a, b) if sa >= 3 else (b, a)
                 bracket_wins[win] += 1
                 bracket_path[win] += "W"
@@ -212,7 +205,10 @@ class Sim:
             semis = [i for i, (w, br) in bracket_lost_to.items() if br == self.B - 1]
             if finalist:
                 place[finalist] = 2
-            semis.sort(key=lambda i: 0 if bracket_lost_to[i][0] == champion else 1)
+            if self.third_place == "match":           # the semi-final losers play each other in the last round
+                semis.sort(key=lambda i: 0 if bracket_path[i].endswith("W") else 1)
+            else:
+                semis.sort(key=lambda i: 0 if bracket_lost_to[i][0] == champion else 1)
             for k, i in enumerate(semis[:2]):
                 place[i] = 3 + k
         rest = sorted((i for i in seeds if i not in place), key=lambda i: (tp[i], ow[i], rng.random()), reverse=True)
@@ -238,7 +234,7 @@ class Sim:
                     tp[a] += 3
                     continue
                 if sa is None:
-                    sa, sb = outcome(rng, self.p(a, b))
+                    sa, sb = outcome(rng, self.p(a, b), self.draw_base)
                 tp[a] += sa
                 tp[b] += sb
         for i in sorted(world, key=lambda i: (tp[i], ow[i], rng.random()), reverse=True):
@@ -265,7 +261,7 @@ class Sim:
                 a["top4"] += pl <= 4
                 a["final"] += pl <= 2
                 a["title"] += pl == 1
-                a["wcp"] += wcp(pl)
+                a["wcp"] += wcp(self.wcp_table, pl)
                 a["gp_sum"] += o["group_place"][i]
         return {i: dict(a) for i, a in acc.items()}
 

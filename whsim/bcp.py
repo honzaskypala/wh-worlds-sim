@@ -5,8 +5,6 @@ from . import common
 
 API = "https://newprod-api.bestcoastpairings.com"
 HEADERS = {"client-id": "web-app"}
-EVENT_2026 = "FMoT8NY2o9qR"
-EVENT_2025 = "IaDn1zzGAq5b"
 
 
 def _get(path, **query):
@@ -77,6 +75,8 @@ def normalize(raw):
     """Our event state from the raw responses (source-independent shape used by everything after)."""
     ev = raw["event"]
     st = ev.get("status") or {}
+    # the format as BCP has it set up (WCW 2026: a group phase and a pod phase with a 32-player Championship Bracket)
+    phase = {ph.get("type"): ph.get("config") or {} for ph in ev.get("phases") or []}
     event = {
         "id": ev.get("id"), "name": ev.get("name"),
         "start": (ev.get("dates") or {}).get("start"), "end": (ev.get("dates") or {}).get("end"),
@@ -84,6 +84,8 @@ def normalize(raw):
         "current_round": st.get("currentRound") or 0, "rounds": st.get("numberOfRounds") or 0,
         "pod_round": st.get("podRound") or ev.get("podRound"),
         "updated_at": ev.get("updated_at"),
+        "qualifiers": _int(phase.get("group_phase", {}).get("qualifiersPerPool")),
+        "bracket_size": _int((phase.get("pod_phase", {}).get("championship") or {}).get("size")),
     }
     players = []
     for p in (raw.get("players") or {}).get("active") or []:

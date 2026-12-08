@@ -1,10 +1,13 @@
-/* WU Worlds 2026 – live page. Renders everything from data.json (build_site.py), re-reads it every minute without
-   reloading the page, and runs the round clock every second. Language follows the browser, theme follows the OS. */
+/* Worlds live page (wh-worlds-sim). Renders everything from data.json (build_site.py), re-reads it every minute without
+   reloading the page, and runs the round clock every second. Language follows the browser, theme follows the OS; the
+   game of the event (data.json event.game) picks its texts (I18N_GAME in i18n.js). */
 (function () {
   "use strict";
   var lang = /^(cs|sk)/i.test(navigator.language || "") ? "cs" : "en";
   var L = window.I18N[lang];
   document.documentElement.lang = lang;
+  // the page's folder keeps its own visitor settings (all events share whstats.com's storage)
+  var STORE = (location.pathname.split("/").filter(Boolean)[0] || "worlds") + ".";
   var TABS = ["now", "stats", "warbands", "countries", "players"];
   var WB_COLOR = { "elathain's soulraid": "var(--c2)", "wurmspat": "var(--c1)", "thorns of the briar queen": "var(--c4)",
     "jaws of itzl": "var(--c3)", "shadeborn": "#8e7cc3", "mollog's mob": "var(--c-gold)", "emberwatch": "var(--c5)",
@@ -30,6 +33,13 @@
     if (p.clinch) return pct(p.clinch === "in" ? 1 : 0);
     if (p.pBracket < 0.005) return "&lt;" + pct(0.01);
     return pct(Math.min(p.pBracket, 0.99));
+  }
+  function byNum(a, b) { return a - b; }       // group numbers are object keys (strings): 2 before 10
+  function eventDates(ds) {                    // ["2026-12-03", "2026-12-06"] → "3.–6. 12. 2026" / "3–6 Dec 2026"
+    if (!ds) return "";
+    var a = ds[0].split("-").map(Number), b = ds[1].split("-").map(Number);
+    if (lang === "cs") return a[2] + "." + (a[1] !== b[1] ? " " + a[1] + "." : "") + "–" + b[2] + ". " + b[1] + ". " + b[0];
+    return a[2] + (a[1] !== b[1] ? " " + L.months[a[1] - 1] : "") + "–" + b[2] + " " + L.months[b[1] - 1] + " " + b[0];
   }
   function plural(n, forms) { return (n === 1 ? forms[0] : (n >= 2 && n <= 4 && lang === "cs" ? forms[1] : forms[2])).replace("{n}", nf(n)); }
   function wbColor(k) { return WB_COLOR[k] || "#6b6b72"; }
@@ -66,6 +76,7 @@
       return r.json();
     }).then(function (d) {
       D = d; P = {}; hayCache = {};
+      L = Object.assign({}, window.I18N[lang], ((window.I18N_GAME || {})[d.event.game] || {})[lang] || {});
       d.players.forEach(function (p) { P[p.id] = p; });
       lastOk = Date.now();
       document.getElementById("loading").hidden = true;
@@ -105,7 +116,8 @@
   function render() {
     var groups = {};
     D.players.forEach(function (p) { if (p.group) groups[p.group] = 1; });
-    var sub = esc(t("subtitle", { players: plural(D.players.length, L.players_n), groups: Object.keys(groups).length }));
+    var sub = esc(t("subtitle", { place: D.event.place || "", dates: eventDates(D.event.dates),
+      players: plural(D.players.length, L.players_n), groups: plural(Object.keys(groups).length, L.groups_n) }));
     if (D.event.url) sub = sub.replace(/BCP$/, '<a href="' + esc(D.event.url) + '" target="_blank" rel="noopener">BCP</a>');
     document.getElementById("subtitle").innerHTML = sub;
     document.getElementById("ext-text").textContent = t("ext");
@@ -283,7 +295,7 @@
     return s;
   }
   // tables the visitor marked by clicking them (by pairing id, remembered in this browser)
-  var MARK_KEY = "wuw2026.markedTables", marked = {};
+  var MARK_KEY = STORE + "markedTables", marked = {};
   try { marked = JSON.parse(localStorage.getItem(MARK_KEY) || "{}") || {}; } catch (e) { marked = {}; }
   function toggleMark(card) {
     var id = card.getAttribute("data-card");
@@ -292,7 +304,7 @@
     try { localStorage.setItem(MARK_KEY, JSON.stringify(marked)); } catch (e) { /* storage blocked: only for this visit */ }
   }
   // the visitor's own picks of the winner (pairing id → player id), remembered in this browser, all rounds
-  var TIP_KEY = "wuw2026.tips", tips = {};
+  var TIP_KEY = STORE + "tips", tips = {};
   try { tips = JSON.parse(localStorage.getItem(TIP_KEY) || "{}") || {}; } catch (e) { tips = {}; }
   var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"></path></svg>';
   // a star to pick a player; a finished match takes no picks (the picked star stays, the other one is only a blank)
@@ -410,10 +422,12 @@
     return '<div class="qinfo qline">' + esc(t("found", { n: plural(n, L.tables_n), m: real.length })) + "</div>" +
       (n ? "" : '<p class="note qempty">' + esc(t("nothing_found")) + "</p>");
   }
-  var HIDE_KEY = "wuw2026.hiddenTableGroups", hiddenGroups = {};
+  var HIDE_KEY = STORE + "hiddenTableGroups", hiddenGroups = {};
   try { hiddenGroups = JSON.parse(localStorage.getItem(HIDE_KEY) || "{}") || {}; } catch (e) { hiddenGroups = {}; }
   function groupToggleHtml(gs, sr) {
-    return '<div class="controls gtoggle">' + searchHtml("tables") + '<span class="gt-lbl">' + esc(t("show_groups")) + '</span><span class="seg">' + gs.map(function (g) {
+    var many = gs.length > 8;   // many groups (Kill Team: 16): the buttons get a row of their own and wrap
+    return '<div class="controls gtoggle' + (many ? " many" : "") + '">' + searchHtml("tables") + (many ? '<span class="gt-break"></span>' : "") +
+      '<span class="gt-lbl">' + esc(t("show_groups")) + '</span><span class="seg' + (many ? " many" : "") + '">' + gs.map(function (g) {
       var on = !hiddenGroups[g];
       return '<button type="button" data-tgrp="' + esc(g) + '" aria-pressed="' + on + '" class="' + (on ? "on" : "") + '">' + esc(t("grp_short", { g: g })) + "</button>";
     }).join("") + "</span>" + roundNavHtml(sr) + "</div>";
@@ -452,9 +466,9 @@
         cards.forEach(function (c) { var g = P[c.a] ? P[c.a].group : 0; (groups[g] = groups[g] || []).push(c); });
         var real = cards.filter(function (c) { return c.b; });
         html += panel(led(esc(t("tables", { r: r })), esc(t("tables_done", { d: real.filter(function (c) { return c.done; }).length, n: real.length }))) +
-          groupToggleHtml(Object.keys(groups).sort(), sr) +
+          groupToggleHtml(Object.keys(groups).sort(byNum), sr) +
           foundHtml("tables", Object.keys(groups).filter(function (g) { return !hiddenGroups[g]; }).reduce(function (a, g) { return a.concat(groups[g]); }, [])) + legendHtml() +
-          Object.keys(groups).sort().filter(function (g) { return !hiddenGroups[g]; }).map(function (g) { return tableGroup(t("group_tables", { g: g }), groups[g], null, qs.tables); }).join("") +
+          Object.keys(groups).sort(byNum).filter(function (g) { return !hiddenGroups[g]; }).map(function (g) { return tableGroup(t("group_tables", { g: g }), groups[g], null, qs.tables); }).join("") +
           '<p class="note">' + esc(t("tables_note")) + "</p>", ' style="margin-bottom:18px"');
       }
       html += groupsHtml();
@@ -490,7 +504,7 @@
   function groupsHtml() {
     var cut = D.event.cut, pre = D.phase === "pre" || !D.cards.some(function (c) { return c.done; }), gs = {};
     D.players.forEach(function (p) { if (p.group) (gs[p.group] = gs[p.group] || []).push(p); });
-    var html = Object.keys(gs).sort().map(function (g) {
+    var html = Object.keys(gs).sort(byNum).map(function (g) {
       var rows = gs[g].slice().sort(pre ? function (a, b) { return b.pBracket - a.pBracket; } : function (a, b) { return a.gPlace - b.gPlace; });
       var avg = rows.reduce(function (s, p) { return s + (p.rating || 1500); }, 0) / rows.length;
       // wins of the group's last qualifier, averaged over the simulations (0 for a dropped player)
@@ -856,7 +870,7 @@
     D.players.forEach(function (p) { if (p.group) gs[p.group] = 1; });
     function th(k, label, num) { return '<span class="sort' + (sortKey === k ? " on" : "") + (num ? " num" : "") + '" data-sort="' + k + '">' + esc(label) + (sortKey === k ? (sortDir > 0 ? " ▾" : " ▴") : "") + "</span>"; }
     var table = panel(led(esc(t("players")), D.players.length) + '<div class="controls"><input class="search" id="search" type="search" aria-label="' + esc(t("search")) + '" placeholder="' + esc(t("search")) + '" value="' + esc(search) + '">' +
-      '<span class="seg">' + ['<a href="#players" data-grp="0" class="' + (groupFilter ? "" : "on") + '">' + esc(t("all")) + "</a>"].concat(Object.keys(gs).sort().map(function (g) { return '<a href="#players" data-grp="' + g + '" class="' + (groupFilter === +g ? "on" : "") + '">' + esc(t("grp_short", { g: g })) + "</a>"; })).join("") + "</span></div>" +
+      '<span class="seg">' + ['<a href="#players" data-grp="0" class="' + (groupFilter ? "" : "on") + '">' + esc(t("all")) + "</a>"].concat(Object.keys(gs).sort(byNum).map(function (g) { return '<a href="#players" data-grp="' + g + '" class="' + (groupFilter === +g ? "on" : "") + '">' + esc(t("grp_short", { g: g })) + "</a>"; })).join("") + "</span></div>" +
       '<div class="tscroll"><div class="tbl" style="min-width:680px"><div class="tr head plt">' + th("rank", "#") + th("name", t("col_player")) + th("wb", t("col_wb")) + th("group", t("col_grp")) + th("rec", t("col_wdl"), 1) + th("ow", t("col_ow"), 1) +
       th("chance", bracket ? t("col_chance_b") : t("col_chance"), 1) + th("pm", t("col_pm"), 1) + "</div>" +
       rows.map(function (p, i) {

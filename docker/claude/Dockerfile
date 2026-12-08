@@ -1,5 +1,5 @@
-# Claude Code on the NAS (container wh-worlds-claude): the watchdog (ops/watchdog.sh) runs as the main process; the user
-# works in tmux (`docker exec -it wh-worlds-claude tmux new -A -s main`) and starts Remote Control there before travelling.
+# Claude Code on the NAS (container wh-worlds-sim-claude): the watchdog (ops/watchdog.sh) runs as the main process; the user
+# works in tmux (`docker exec -it wh-worlds-sim-claude tmux new -A -s main`) and starts Remote Control there before travelling.
 # Modelled on the reference devcontainer of Claude Code: non-root user, egress firewall (init-firewall.sh, needs
 # NET_ADMIN + NET_RAW), the login kept in a mounted CLAUDE_CONFIG_DIR. See docs/nas.md.
 FROM python:3.13-slim-bookworm
@@ -11,7 +11,7 @@ RUN apt-get update \
       openssh-client procps sudo tinyproxy tmux tzdata vim-tiny \
  && rm -rf /var/lib/apt/lists/*
 
-# Numba: the compiled simulation (wuw/sim_fast.py); without it predict.py falls back to sim.py
+# Numba: the compiled simulation (whsim/sim_fast.py); without it predict.py falls back to sim.py
 RUN pip install --no-cache-dir numba==0.68.1
 
 ARG USER_ID=1000

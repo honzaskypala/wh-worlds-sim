@@ -3,12 +3,12 @@
 # Build and start: docker/compose.yml (see docs/nas.md).
 FROM python:3.13-slim-bookworm
 
-# git + openssh-client: the loop pulls new commits; lftp: wuw/publish.py; tzdata: local time in the logs
+# git + openssh-client: the loop pulls new commits; lftp: whsim/publish.py; tzdata: local time in the logs
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates git lftp openssh-client tzdata \
  && rm -rf /var/lib/apt/lists/*
 
-# Numba: the compiled simulation (wuw/sim_fast.py); without it predict.py falls back to sim.py
+# Numba: the compiled simulation (whsim/sim_fast.py); without it predict.py falls back to sim.py
 RUN pip install --no-cache-dir numba==0.68.1
 
 # The user that owns the mounted files (ssh needs a passwd entry for it)

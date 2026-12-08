@@ -9,7 +9,8 @@ import os
 import time
 from collections import Counter, defaultdict
 
-from wuw import bcp, common, geo
+from whsim import common, geo
+from whsim import events as wevents
 
 OUT = os.path.join(common.DATA, "report", "analysis.html")
 COUNTRY_CS = {"PL": "Polsko", "ES": "Španělsko", "CZ": "Česko", "US": "USA", "GB": "Velká Británie", "IT": "Itálie",
@@ -60,13 +61,13 @@ def wb_cell(name):
 
 
 def load():
-    pred = common.read_json(os.path.join(common.DATA, "out", bcp.EVENT_2026, "prediction.json"))
-    idn = common.read_json(os.path.join(common.DATA, "identity.json"), {})
-    h = os.path.join(common.DATA, "history")
-    games = common.read_json(os.path.join(h, "games.json"), [])
-    aggs = common.read_json(os.path.join(h, "aggregates.json"), [])
-    events = common.read_json(os.path.join(h, "events.json"), {})
-    people = common.read_json(os.path.join(h, "people.json"), {})
+    ev = wevents.Event("wu-worlds-2026")
+    pred = common.read_json(ev.path("prediction.json"))
+    idn = common.read_json(ev.path("identity.json"), {})
+    games = common.read_json(ev.history_file("games.json"), [])
+    aggs = common.read_json(ev.history_file("aggregates.json"), [])
+    events = common.read_json(ev.history_file("events.json"), {})
+    people = common.read_json(ev.history_file("people.json"), {})
     replay = common.read_json(os.path.join(common.DATA, "sim", "2025", "summary.json"), [])
     return pred, idn, games, aggs, events, people, replay
 
@@ -314,7 +315,7 @@ footer {{ color: var(--ink2); font-size: 12.5px; padding-block: 8px 28px; max-wi
   </div>
 
   <section class="panel prose">
-    <div class="led"><span>Jak model funguje</span><b>wuw/model.py</b></div>
+    <div class="led"><span>Jak model funguje</span><b>whsim/model.py</b></div>
     <ul>
       <li><b>Data:</b> {len(games):,} zápasů se soupeřem (BCP {src_games["bcp"]:,}, Shadeglass {src_games["shadeglass"]:,}) a {agg_rounds:,} zápasů jen s bilancí hráče
       (ChampionsHub a starší BCP turnaje, u kterých BCP už párování nevydává; soupeř = průměr ostatních účastníků). Jen 2. edice (od 16. 11. 2024),

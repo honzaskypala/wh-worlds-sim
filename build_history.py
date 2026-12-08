@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Extract the 2nd-edition Warhammer Underworlds history from the Tourney-stats database (read only)
-→ data/history/games.json, aggregates.json, people.json.
+"""Extract a game's history of the current edition from the copy of the Tourney-stats database (extract_db.py)
+→ data/games/<game>/history/games.json, aggregates.json, people.json, events.json.
 
-    python3 build_history.py [--db PATH] [--until 2026-12-02]
+    python3 build_history.py [--game wu|kt] [--db PATH] [--until YYYY-MM-DD]
 
 games.json       one record per played round with a known opponent (BCP pairings, Shadeglass rounds):
                  {d: date, src, ev: event id, a, b: person keys, wa, wb: warband keys, s: score of a (1, .5, 0), bo: games per round}
 aggregates.json  ChampionsHub has only each player's final W/D/L: {d, src, ev, p: person key, w: warband key, W, D, L, n: field size}
 people.json      {person key: {"names": [...], "country": ISO2 or null, "src": source}}
+An event the project simulates is in the history too once it is in the database: predict.py leaves its own event out.
 """
 import argparse
 import json
@@ -15,14 +16,12 @@ import os
 import sqlite3
 import sys
 from collections import defaultdict
+from datetime import date, timedelta
 
-from wuw import common
+from whsim import common, events as wevents
 
-DEFAULT_DB = os.path.join(common.DATA, "tourney-wu.sqlite")   # extract_db.py
-SECOND_EDITION = "2024-11-16"             # Embergard (Tourney-stats wu_nemesis.SECOND_EDITION)
-GAME = {"bcp": "Z8rcM0GCLw", "shadeglass": "wh_uw", "championshub": "wh_uw"}
+GAME = {}         # source → game id in that source (set by main from whsim/events.py)
 SG_FINISHED = 3
-EXCLUDE_EVENTS = {"bcp:FMoT8NY2o9qR"}     # Worlds 2026 itself comes from the live data
 
 
 def rows(db, src, start, until, extra=None):
@@ -43,7 +42,7 @@ def bcp(db, start, until, games, aggregates, people, stats):
     W/D/L from the per-round results of the placings (aggregates, opponents unknown)."""
     for eid, date, ev_raw, det_raw, pairs_raw in rows(db, "bcp", start, until, extra="pairings"):
         ev = json.loads(ev_raw)
-        if "bcp:" + eid in EXCLUDE_EVENTS or (ev.get("flags") or {}).get("testEvent"):
+        if (ev.get("flags") or {}).get("testEvent"):
             continue
         EVENTS["bcp:" + eid] = {"name": (ev.get("name") or "").strip(), "d": date[:10],
                                 "country": (ev.get("location") or {}).get("country"), "online": bool(ev.get("isOnlineEvent"))}
@@ -100,7 +99,7 @@ def bcp_aggregates(eid, date, det, aggregates, people, stats):
 
 
 def shadeglass(db, start, until, games, people, stats):
-    g = db.execute("SELECT raw FROM games WHERE source = 'shadeglass' AND id = 'wh_uw'").fetchone()
+    g = db.execute("SELECT raw FROM games WHERE source = 'shadeglass' AND id = ?", (GAME["shadeglass"],)).fetchone()
     names = {f.get("Code"): (f.get("Name") or "").strip() for f in (json.loads(g[0]).get("factions") or [])} if g else {}
     for eid, date, ev_raw, det_raw in rows(db, "shadeglass", start, until):
         ev = json.loads(ev_raw)
@@ -175,21 +174,28 @@ def championshub(db, start, until, aggregates, people, stats):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--db", default=DEFAULT_DB)
-    ap.add_argument("--until", default="2026-12-02", help="first day NOT included (default: the day before Worlds)")
+    ap.add_argument("--game", default="wu", choices=sorted(wevents.GAMES))
+    ap.add_argument("--db", help="default: data/games/<game>/tourney.sqlite (extract_db.py)")
+    ap.add_argument("--until", default=(date.today() + timedelta(days=1)).isoformat(), help="first day NOT included (default: tomorrow)")
     args = ap.parse_args()
-    if not os.path.exists(args.db):
-        sys.exit(f"database not found: {args.db}")
-    db = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+    game = wevents.GAMES[args.game]
+    GAME.update(game["sources"])
+    db_path = args.db or os.path.join(wevents.history_dir(args.game), "tourney.sqlite")
+    if not os.path.exists(db_path):
+        sys.exit(f"database not found: {db_path} (run extract_db.py --game {args.game})")
+    db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     games, aggregates, people, stats = [], [], {}, defaultdict(int)
-    bcp(db, SECOND_EDITION, args.until, games, aggregates, people, stats)
-    shadeglass(db, SECOND_EDITION, args.until, games, people, stats)
-    championshub(db, SECOND_EDITION, args.until, aggregates, people, stats)
+    start = game["edition"]
+    bcp(db, start, args.until, games, aggregates, people, stats)
+    if "shadeglass" in GAME:
+        shadeglass(db, start, args.until, games, people, stats)
+    if "championshub" in GAME:
+        championshub(db, start, args.until, aggregates, people, stats)
     for rec in people.values():
         ec = rec.pop("event_countries", None)
         if ec and not rec["country"]:
             rec["countries_seen"] = sorted(set(c for c in ec if c))
-    out = os.path.join(common.DATA, "history")
+    out = os.path.join(wevents.history_dir(args.game), "history")
     games.sort(key=lambda g: (g["d"], g["src"], g["ev"]))
     common.write_json(os.path.join(out, "games.json"), games, compact=True)
     common.write_json(os.path.join(out, "aggregates.json"), aggregates, compact=True)

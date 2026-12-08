@@ -4,7 +4,7 @@
 
 - Base `https://newprod-api.bestcoastpairings.com`, header `client-id: web-app`. Spec:
   `honzaskypala/bcp-api` (`bcp-api.yaml`).
-- **Send a User-Agent of our own** (`wu-worlds-2026/1.0`): Python's default `Python-urllib` gets
+- **Send a User-Agent of our own** (`wh-worlds-sim/1.0`): Python's default `Python-urllib` gets
   `403 {"error":"forbidden request"}`. Never spoof a browser.
 - At most one request per 2 s (all of BCP, Shadeglass, ChampionsHub together).
 - Endpoints used:
@@ -28,13 +28,17 @@
 ## Tourney-stats database
 
 - `data/tourney.sqlite` of the Tourney-stats project (path in `CLAUDE.local.md`), ~2.8 GB, read only.
-- `extract_db.py` copies its Underworlds events (BCP `Z8rcM0GCLw`, Shadeglass/ChampionsHub `wh_uw`) to
-  `data/tourney-wu.sqlite` (~60 MB); `build_history.py` reads only that copy. Run `extract_db.py` again to refresh.
+- `extract_db.py --game wu|kt` copies the game's events of the current edition (source ids in `whsim/events.py`) to
+  `data/games/<game>/tourney.sqlite` (Underworlds ~60 MB, Kill Team 4 880 events, 136 MB); `build_history.py --game`
+  reads only that copy. Run both again to refresh.
 - Tables `games`, `events`, `event_details`, `event_extra` (raw JSON per source), `cards`.
 - Underworlds game ids: BCP `Z8rcM0GCLw`, ChampionsHub `wh_uw`, Shadeglass `wh_uw`, New Recruit
   `warhammer-underworlds`, T³ `167`.
 - 2nd edition = events since **2024-11-16** (Tourney-stats `wu_nemesis.SECOND_EDITION`). Counts on
   2026-12-01: BCP 731, ChampionsHub 91, Shadeglass 114, T³ 33, New Recruit 2.
+- Kill Team game ids: BCP `kQGCslQaL7`, ChampionsHub `kt` (Shadeglass has none; T³ `177` and New Recruit not used).
+  Current edition since **2024-10-05**. Other games in the database (for later): 40K BCP `WGMSzfKFYA`, AoS BCP
+  `OY8FCPBf6O`, ChampionsHub `wh40k` / `aos`.
 - Per-game data: BCP `event_extra` kind `pairings` (compact: `round, p1, p2, r1, r2` with event player ids;
   names and factions in `event_details`), Shadeglass `Rounds[].pairs[]` (Winner1–3). ChampionsHub details have
   only each player's final W/D/L (`submission.people[].finalResult`).

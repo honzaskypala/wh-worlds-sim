@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Backtest of the strength model on Worlds 2025 (Atlanta): fit on the history before the event, predict all its rounds.
+"""Backtest of the strength model on a finished event (default Worlds 2025, Atlanta): fit on the history before the
+event, predict all its rounds; --rolling: monthly rolling test on the event's game history instead.
 
-    python3 backtest.py [--grid]
+    python3 backtest.py [--event wu-worlds-2025] [--grid] [--rolling]
 """
 import argparse
 import itertools
@@ -10,14 +11,13 @@ import os
 import time
 from datetime import date
 
-from wuw import bcp, common, geo, identity, model
+from whsim import common, events, geo, identity, model
 
 
-def load():
-    h = os.path.join(common.DATA, "history")
-    games = common.read_json(os.path.join(h, "games.json"))
-    aggs = common.read_json(os.path.join(h, "aggregates.json"))
-    state = common.read_json(os.path.join(common.DATA, "live", bcp.EVENT_2025, "state.json"))
+def load(ev):
+    games = [g for g in common.read_json(ev.history_file("games.json")) if g["ev"] != ev.bcp]
+    aggs = [a for a in common.read_json(ev.history_file("aggregates.json")) if a["ev"] != ev.bcp]
+    state = common.read_json(ev.path("state.json"))
     return games, aggs, state
 
 
@@ -78,22 +78,24 @@ def rolling(games, aggs, grid):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--event", default="wu-worlds-2025", choices=sorted(events.EVENTS))
     ap.add_argument("--grid", action="store_true")
-    ap.add_argument("--rolling", action="store_true", help="monthly rolling test on 2026-05 … 2026-11 instead of Worlds 2025")
+    ap.add_argument("--rolling", action="store_true", help="monthly rolling test on 2026-05 … 2026-11 instead of the event")
     args = ap.parse_args()
-    games, aggs, state = load()
+    ev = events.Event(args.event)
+    games, aggs, state = load(ev)
     if args.rolling:
         return rolling(games, aggs, args.grid)
-    cut = "2025-11-06"
+    cut = ev.cfg["dates"][0]
     hist = [g for g in games if g["d"] < cut]
     hagg = [a for a in aggs if a["d"] < cut]
-    people = common.read_json(os.path.join(common.DATA, "history", "people.json"))
-    km = identity.Linker(people).key_map(state["players"], "w25:")
-    events = common.read_json(os.path.join(common.DATA, "history", "events.json"))
-    country = geo.model_countries(geo.person_countries(hist, hagg, events, people), km)
-    key_of = lambda p: "w25:" + p["id"]
-    today = date(2025, 11, 6)
-    grid = [{}]
+    people = common.read_json(ev.history_file("people.json"))
+    km = identity.Linker(people, ev.input).key_map(state["players"], "w:")
+    hevents = common.read_json(ev.history_file("events.json"))
+    country = geo.model_countries(geo.person_countries(hist, hagg, hevents, people), km)
+    key_of = lambda p: "w:" + p["id"]
+    today = date.fromisoformat(cut)
+    grid = [{}, ev.game["params"]]                  # the model's defaults and the game's settings
     if args.grid:
         grid = [dict(hl_meta=a, hl_skill=b, s_theta=c, s_omega=d)
                 for a, b, c, d in itertools.product((90, 150, 300), (180, 365, 730), (0.4, 0.6, 0.8), (0.2, 0.35))]

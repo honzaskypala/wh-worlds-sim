@@ -53,19 +53,20 @@ def global_key_map(people, person_country):
 
 
 class Linker:
-    def __init__(self, people):
+    def __init__(self, people, input_dir):
+        """input_dir: the event's input folder (input/<slug>/: players.csv, identity_overrides.csv)."""
         self.by_name = defaultdict(set)              # name key → Shadeglass / ChampionsHub person keys
         for key, rec in people.items():
             if key.startswith("bcp:"):
                 continue
             for nm in rec["names"]:
                 self.by_name[common.name_key(nm)].add(key)
-        self.info = {common.name_key(r["bcp_name"]): r for r in load_csv(os.path.join(common.INPUT, "players.csv"))}
+        self.info = {common.name_key(r["bcp_name"]): r for r in load_csv(os.path.join(input_dir, "players.csv"))}
         self.overrides = {common.name_key(r["bcp_name"]): r
-                          for r in load_csv(os.path.join(common.INPUT, "identity_overrides.csv"))}
+                          for r in load_csv(os.path.join(input_dir, "identity_overrides.csv"))}
 
     def link(self, player):
-        """(person keys, row of input/players.csv or {}, override row or {}) of one BCP event player."""
+        """(person keys, row of the event's players.csv or {}, override row or {}) of one BCP event player."""
         nk = common.name_key(player["name"])
         row = self.info.get(nk) or {}
         ov = self.overrides.get(nk) or {}
