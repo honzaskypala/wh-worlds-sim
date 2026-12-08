@@ -121,6 +121,8 @@ Update this list when a step is finished.
 - BCP appended "(R)" to a reserve player's name, so input/players.csv no longer matched (warband lost) → stripped in `wuw/bcp.py`.
 - Title-odds history: a snapshot keyed by the last *complete* round was overwritten all through the next round (graph
   shifted by one) → keyed by the last round **with a result** (`build_site.py`); history recomputed 2026-12-05.
+- Equal Opponent Win % differed in the last float bit (sum over a set), so cross-group ties in the simulation were decided
+  by float noise → OW rounded to 9 places (`wuw/sim.py`, `wuw/sim_fast.py`); compare float tie-breaks only after rounding.
 - Nothing at run time reads outside this folder: `wuw/countries.py` is a copy of Tourney-stats' module,
   `extract_db.py` copies the Underworlds part of its database to `data/tourney-wu.sqlite`, `secrets/` is a copy.
 

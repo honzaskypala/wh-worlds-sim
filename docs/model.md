@@ -9,6 +9,7 @@
 | `build_history.py` | 2nd-edition history from `data/tourney-wu.sqlite` | `data/history/games.json`, `aggregates.json`, `people.json`, `events.json` |
 | `match_players.py` | links Worlds players to their accounts, guesses the country, prints a review report | `data/identity.json` |
 | `predict.py [--state PATH] [--today D]` | fits the model, simulates the rest of the event | `data/out/<event>/prediction.json`, frozen `match_predictions.json` |
+| `bench_sim.py [--runs N] [--workers 1,4]` | times `sim.py` against `sim_fast.py` (start / after the groups), compares them | stdout |
 | `backtest.py [--rolling] [--grid]` | Worlds 2025 backtest / monthly rolling test of 2026 | stdout, `logs/` |
 | `simulate_states.py` | replays Worlds 2025 stage by stage through `predict.build` | `data/sim/2025/summary.json` |
 | `report.py` | the data report for the user (step 5) | `data/report/analysis.html` |
@@ -50,4 +51,26 @@ Tests (`PARAMS` in `predict.py`: calib 0.8, size_exp 0.3, the rest `model.DEFAUL
 Group stage by the rulespack (tiers in round 1, then by record, no rematches, bye = win, cut by TP → OW% → random),
 Championship Bracket seeded, then paired within the win path **randomly** (as at Worlds 2025 – the bracket is not a
 fixed tree), no draws; places 1/2/3–4 by the rulespack, the rest by total TP. Real results and published pairings
-are never simulated. Draw probability 5 % × 4p(1−p) in the group stage.
+are never simulated. Draw probability 5 % × 4p(1−p) in the group stage. Opponent Win % is rounded to 9 places: equal
+OW % differed in the last float bit (set order), so ties between groups were decided by float noise, not by lot.
+
+### Numba engine (`wuw/sim_fast.py`, 2026-12-08)
+
+The same rules compiled with Numba; `predict.py` uses it with **50 000 runs on all cores but one** (`SIM_THREADS`, at least 1: M1 7, NAS 3).
+Without Numba it falls back to `sim.py` on processes with at most 20 000 runs. The runs are split into 64 seeded chunks,
+so a seed gives the same numbers on any machine and thread count; the random stream differs from `sim.py`, the two
+agree within the Monte Carlo error (`bench_sim.py`: max |z| ≈ 3 over 90 players, as between two seeds of `sim.py`).
+A pure-NumPy version was not tried: Swiss pairing with rematch avoidance does not vectorize across runs.
+
+| 20 000 runs | `sim.py` 1 core | `sim.py` all cores | Numba 1 thread | Numba all threads |
+|---|---|---|---|---|
+| M1, from the start | 23.5 s | 6.3 s (8) | 1.65 s | 0.53 s |
+| M1, after the groups | 13.5 s | 3.5 s | 0.73 s | 0.19 s |
+| NAS N100, from the start | 39.8 s | 18.2 s (4) | 2.33 s | 0.84 s |
+| NAS N100, after the groups | 24.2 s | 11.2 s | 1.35 s | 0.43 s |
+
+The first call compiles (M1 9 s, NAS 18 s) and caches the machine code in `wuw/__pycache__` (`cache=True`); later
+processes load it in ~0.1 s. Data never trigger a recompile (only the argument types count); a change of
+`sim_fast.py`, Numba, Python or the CPU does. The cache must therefore sit on a persistent, writable disk (the mounted
+checkout on the NAS). On the Mac Numba lives in the gitignored `.venv` (`python3 -m venv .venv && .venv/bin/pip install
+numba`); plain `python3` uses the fallback.

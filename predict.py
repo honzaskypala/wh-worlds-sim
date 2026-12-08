@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fit the strength model and simulate the rest of the event → data/out/<event>/prediction.json.
 
-    python3 predict.py [--event FMoT8NY2o9qR] [--state PATH] [--sims 5000] [--today YYYY-MM-DD]
+    python3 predict.py [--event FMoT8NY2o9qR] [--state PATH] [--sims 50000] [--today YYYY-MM-DD]
 
 Inputs: data/live/<event>/state.json (fetch_live.py), data/history/* (build_history.py), input/players.csv,
 input/identity_overrides.csv. A match's prediction is frozen the first time its pairing (with these players) is seen
@@ -15,8 +15,15 @@ from datetime import date
 
 from wuw import bcp, common, geo, identity, model, sim
 
+try:
+    from wuw import sim_fast                     # Numba (docs/model.md); without it sim.py runs on processes
+except ImportError:
+    sim_fast = None
+
 GROUP_ROUNDS = 6                 # Thu–Fri; the rest of the event's rounds are the bracket (2026: 5 → 32 players)
 PARAMS = {"calib": 0.8, "size_exp": 0.3}       # chosen with backtest.py (docs/model.md)
+SIM_THREADS = max(1, (os.cpu_count() or 1) - 1)   # Numba threads: one core stays free (NAS: other containers)
+FALLBACK_SIMS = 20000            # at most this many runs with sim.py (about 18 s on the NAS)
 ZERO = dict.fromkeys(("p_bracket", "exp_group_wins", "p_title", "p_final", "p_top4", "p_top10", "exp_place",
                       "exp_group_place", "exp_wcp", "cut_wins"), 0.0)          # a dropped player
 
@@ -102,7 +109,15 @@ def build(event_id, state, games, aggs, people, today, sims):
     groups = {p["group"] for p in players if p.get("group")}
     cut = bracket_size // max(1, len(groups))
     s = sim.Sim(players, pwin, GROUP_ROUNDS, bracket_rounds, cut)
-    res = s.simulate(dict(results), dict(pending), n=sims, champ_ids=champ if len(champ) == bracket_size else None)
+    champ_ids = champ if len(champ) == bracket_size else None
+    if sim_fast:
+        engine = "numba"
+        res = sim_fast.simulate(s, dict(results), dict(pending), n=sims, champ_ids=champ_ids, threads=SIM_THREADS)
+    else:
+        engine = "python"
+        sims = min(sims, FALLBACK_SIMS)
+        print(f"numba not available: sim.py with {sims} runs")
+        res = s.simulate(dict(results), dict(pending), n=sims, champ_ids=champ_ids)
     t_sim = time.time() - t0 - t_fit
 
     # frozen match predictions
@@ -118,7 +133,7 @@ def build(event_id, state, games, aggs, people, today, sims):
     common.write_json(mp_path, frozen)
 
     out = {"event": state["event"], "generated": time.strftime("%Y-%m-%dT%H:%M:%S"), "cut_per_group": cut,
-           "sims": sims, "timing": {"fit_s": round(t_fit, 1), "sim_s": round(t_sim, 1)}, "players": {}, "warbands": {}}
+           "sims": sims, "engine": engine, "timing": {"fit_s": round(t_fit, 1), "sim_s": round(t_sim, 1)}, "players": {}, "warbands": {}}
     for p in players:
         i = p["id"]
         st = m.strength("w:" + i, warband[i])
@@ -140,14 +155,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--event", default=bcp.EVENT_2026)
     ap.add_argument("--state", help="a state.json other than the live one (simulated states)")
-    ap.add_argument("--sims", type=int, default=5000)
+    ap.add_argument("--sims", type=int, default=50000)
     ap.add_argument("--today", help="date of the prediction (default: today)")
     args = ap.parse_args()
     today = date.fromisoformat(args.today) if args.today else date.today()
     state, games, aggs, people = load_inputs(args.event, args.state)
     out, _ = build(args.event, state, games, aggs, people, today, args.sims)
     rows = sorted(out["players"].values(), key=lambda r: -r["p_title"])
-    print(f"fit {out['timing']['fit_s']} s, simulation {out['timing']['sim_s']} s ({args.sims} runs)")
+    print(f"fit {out['timing']['fit_s']} s, simulation {out['timing']['sim_s']} s ({out['sims']} runs, {out['engine']})")
     for r in rows[:15]:
         print(f"  G{r['group']} {r['name']:26.26} {str(r['warband']):26.26} rating {r['rating']} "
               f"bracket {r['p_bracket']:.0%} title {r['p_title']:.1%} top4 {r['p_top4']:.0%}")

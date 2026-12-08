@@ -11,6 +11,9 @@ RUN apt-get update \
       openssh-client procps sudo tinyproxy tmux tzdata vim-tiny \
  && rm -rf /var/lib/apt/lists/*
 
+# Numba: the compiled simulation (wuw/sim_fast.py); without it predict.py falls back to sim.py
+RUN pip install --no-cache-dir numba==0.68.1
+
 ARG USER_ID=1000
 ARG GROUP_ID=10
 ARG HOME_DIR=/home/jsk

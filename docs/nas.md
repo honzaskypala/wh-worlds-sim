@@ -31,7 +31,7 @@ needs neither the Mac nor the user during the event. The machine details are in 
 ## Commands (in `~/wh-worlds`)
 
 ```sh
-sudo docker compose -f docker/compose.yml build              # after a change in docker/
+sudo docker compose -f docker/compose.yml build              # after a change in docker/ (both images install Numba)
 sudo docker compose -f docker/compose.yml up -d wh-worlds-claude
 sudo docker exec -it wh-worlds-claude tmux new -A -s main           # interactive work; detach with Ctrl-b d
 ```
