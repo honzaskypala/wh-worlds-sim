@@ -65,7 +65,8 @@ class Sim:
         """Opponent win % (wins + draws/2 of the opponents, BCP's metric, byes left out)."""
         # an opponent who dropped out is not in tp (left out of the simulation): counts as the 33 % minimum
         vals = [min(1.0, max(0.33, tp.get(o, 0) / 3 / max(1, played.get(o, 1)))) for o in opps[pid] if o]   # BCP: min. 33 %
-        return sum(vals) / len(vals) if vals else 0.0
+        # rounded: equal OW % must tie exactly (the sum's float noise depends on the set's order), ties are random
+        return round(sum(vals) / len(vals), 9) if vals else 0.0
 
     def _pair(self, rng, ids, tp, opps, byes, round_no):
         """Pairs of one group-stage round: tiers in round 1, then by TP (random within equal TP), avoiding rematches."""
