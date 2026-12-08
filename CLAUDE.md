@@ -42,7 +42,7 @@ Update this list when a step is finished.
 ## Decisions of the user (2026-12-07): the NAS from 2027
 
 - The live update (`wh-worlds-update`) and Claude Code (`wh-worlds-claude`, watchdog + Remote Control while travelling) run in
-  Docker on the NAS; a production checkout that only pulls, and a development copy for changes (`docs/nas.md`).
+  Docker on the NAS – the Claude container only during an event and for work on the NAS, else stopped; a production checkout that only pulls, and a development copy for changes (`docs/nas.md`).
 - Watchdog: a script without tokens; a headless Claude only when the status is unhealthy.
 - **During the event only**, Claude may commit and push fixes without asking – **every change as its own commit**, so
   it is easy to find what to revert later. Outside the event: ask before every commit or push.

@@ -25,15 +25,18 @@ needs neither the Mac nor the user during the event. The machine details are in 
   (`init-firewall.sh`: Anthropic, claude.ai, GitHub, BCP, whstats.com; refreshed every 10 min), production mounted read
   only. Main process `ops/watchdog.sh`: every 10 min `ops/status.py <production>`; when unhealthy (and the flag file
   exists) a headless `claude -p` fixes it in the development copy, **one commit per fix**, pushes; at most one run per
-  30 min. Reports in `wh-worlds-dev/logs/watchdog/`.
+  30 min. Reports in `wh-worlds-dev/logs/watchdog/`. Runs **only** (a) during an event, to watch the live update, and
+  (b) while developing or testing on the NAS (git of the development copy runs only here); otherwise it is stopped
+  (`stop wh-worlds-claude`; `restart: unless-stopped` brings a running one back after a reboot, a stopped one stays stopped).
 - Docker needs `sudo` on the NAS: the user runs those commands (`ssh -t nas.local 'sudo …'`).
 
 ## Commands (in `~/wh-worlds`)
 
 ```sh
 sudo docker compose -f docker/compose.yml build              # after a change in docker/ (both images install Numba)
-sudo docker compose -f docker/compose.yml up -d wh-worlds-claude
+sudo docker compose -f docker/compose.yml up -d wh-worlds-claude   # event or work on the NAS
 sudo docker exec -it wh-worlds-claude tmux new -A -s main           # interactive work; detach with Ctrl-b d
+sudo docker compose -f docker/compose.yml stop wh-worlds-claude     # when done
 ```
 
 Without ssh: the UGOS Docker app (Container → wh-worlds-claude → Terminal) opens a shell as the image's user
@@ -48,11 +51,12 @@ sudo docker compose -f docker/compose.yml run --rm wh-worlds-update python3 upda
 
 ## Before travelling to the event
 
-1. `touch ~/wh-worlds-claude/watchdog-on`, `up -d wh-worlds-update`, check `python3 ops/status.py` is healthy.
+1. `touch ~/wh-worlds-claude/watchdog-on`, `up -d wh-worlds-claude wh-worlds-update`, check `python3 ops/status.py` is healthy.
 2. In tmux of wh-worlds-claude, in the development copy: `claude remote-control` (Remote Control from the phone app;
    needs the claude.ai login, not an API key). Leave tmux with Ctrl-b d – the process keeps running; the same
    `tmux new -A -s main` attaches again. A restart of the container or the NAS ends it: start it again.
-3. After the event: `stop wh-worlds-update`, `rm ~/wh-worlds-claude/watchdog-on`, end Remote Control.
+3. After the event: `stop wh-worlds-update`, `rm ~/wh-worlds-claude/watchdog-on`, end Remote Control,
+   `stop wh-worlds-claude`.
 
 ## First setup (done once)
 

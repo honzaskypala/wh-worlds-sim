@@ -1,6 +1,6 @@
 # The Worlds page on the NAS (docs/nas.md). Run from the production checkout:
 #   sudo docker compose -f docker/compose.yml build
-#   sudo docker compose -f docker/compose.yml up -d wh-worlds-claude     # always
+#   sudo docker compose -f docker/compose.yml up -d wh-worlds-claude     # only for the event and for work on the NAS; `stop wh-worlds-claude` after it
 #   sudo docker compose -f docker/compose.yml up -d wh-worlds-update     # only for the event; `stop wh-worlds-update` after it
 name: wh-worlds
 x-build-args: &args
