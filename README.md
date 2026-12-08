@@ -123,7 +123,7 @@ suggestions are welcome. Pages of finished events stay online as an archive of t
 
 ## License
 
-No license has been chosen yet, which means all rights are reserved until one is added.
+Released under the [WTFPL](http://www.wtfpl.net/) – Do What The F*ck You Want To Public License, see [LICENSE](LICENSE).
 
 *Warhammer Underworlds, Kill Team, Warhammer 40,000, Warhammer Age of Sigmar and Games Workshop are trademarks of Games Workshop Limited. This is an unofficial fan
 project.*
