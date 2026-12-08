@@ -29,7 +29,7 @@ From 2027 on the NAS instead of launchd: `docs/nas.md` (the fixes in the table b
   `build_history.py --game`). Hand-made inputs: `input/<slug>/` (or the folder named by the event's `input`).
 - A Kill Team fit from scratch takes ~35 s on the Mac and ~50 s on the NAS (66 000 games), started from the last fit
   (`docs/model.md`) ~7 s on the Mac; an Underworlds fit a few seconds; the simulation of 50 000 runs with Numba a few
-  seconds. NAS load test 2026-12-08, WU + KT together: an ordinary minute 30 s, a KT cycle with a cold fit 74–86 s,
+  seconds. NAS load test 2026-12-08, WU + KT together: an ordinary minute 30 s, a KT cycle with a cold fit 74–86 s, started from the last fit 32–43 s (fit 9 s),
   366 MB per process at most.
 
 ## Test mode

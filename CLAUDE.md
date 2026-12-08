@@ -29,9 +29,8 @@ Thu 3 – Sun 6 Dec 2026, page `wu-worlds-2026`); since 2026-12-08 several event
 8. NAS operation for 2027 (the user plays then): two containers on the NAS, `docs/nas.md` – set up and tested
    2026-12-07 (update cycle, firewall + proxy, push, watchdog → headless Claude); Remote Control works (tried 2026-12-07)
 9. Rename to wh-worlds-sim, several events in parallel, Kill Team (user, 2026-12-08) – code done (`whsim/`,
-   `docs/operations.md`), KT 2026 replayed (66 % right, Brier 0.218), parallel test with upload to
-   `/www/wu-worlds-2026-test` and `/www/kt-worlds-2026-test` passed; pending: remove the test folders, commit,
-   GitHub rename, NAS and Mac folders
+   `docs/operations.md`), KT 2026 replayed (66 % right, Brier 0.218), parallel test with upload to `*-test` folders
+   passed (removed after), warm-started fit, NAS load test WU + KT (within a minute); GitHub, NAS and Mac renamed – done
 10. Age of Sigmar and 40K 2026 for development (user, 2026-12-08) – not started (format with Shadow Rounds)
 
 Update this list when a step is finished.
