@@ -1,4 +1,4 @@
-# Event format – WCW 2026 Warhammer Underworlds (Kill Team at the end)
+# Event format – WCW 2026 Warhammer Underworlds (Kill Team, Age of Sigmar and 40K at the end)
 
 Sources: the rulespack (player pack PDF, link in `INITIAL-INSTRUCTIONS.md`) and the BCP event
 `FMoT8NY2o9qR`, read 2026-12-01. **BCP wins over the rulespack** where they differ.
@@ -76,3 +76,32 @@ Sources: the [Kill Team player pack](https://warcomprod2024productionstorage.s3.
 - World Bracket: sub-groups by Group Stage wins (4–5 / 3 / 0–2), as in Underworlds.
 - Generalship WCP: 1st 10, 2nd 9, 3rd 8, 4th 7, 5th–16th 6, 17th–32nd 5, 33rd–64th 4, 65th–100th 3, 101st–150th 2,
   the rest 1 (`WCP_KT_2026` in `whsim/events.py`).
+
+## Age of Sigmar and 40K (WCW 2026, BCP `9E5emIC0LgQo` and `ej81ECrIXoRh`; development only)
+
+Sources: the [AoS player pack](https://warcomprod2024productionstorage.s3.eu-west-2.amazonaws.com/event-packs-2026/aos-digital-player-pack-1-world-championships-of-warhammer-3bhlabg2xu-6nfawu0rab.pdf)
+and the [40K player pack](https://warcomprod2024productionstorage.s3.eu-west-2.amazonaws.com/event-packs-2026/40k-digital-player-pack-1-world-championships-of-warhammer-twbqwxwwyt-4ixkub0rcb.pdf)
+(sections 2, 6.1, 6.5) and BCP, read 2026-12-08. Only the differences from Kill Team above:
+
+- **8 rounds**: 4 Group Stage rounds (Thu–Fri), 4 bracket rounds (Sat–Sun), 4 hours each
+  (`WCW_2026_BATTLE_SCHEDULE`). One game per round; draws in the Group Stage only (history: AoS 3.2 %, 40K 3.7 %
+  of all rounds, `draw_base` 4 %).
+- 16 groups (AoS 325 players, 40K 1002), top 2 of each → Championship Bracket of 32 (BCP `qualifiersPerPool` 2).
+  40K has tiers A–D, AoS almost none.
+- **Shadow Rounds** – games outside the 8 rounds, **not on BCP**, not counted in any standings or awards, no draws.
+  In effect one more bracket round the evening before:
+  - **40K only, Friday evening** (group Shadow Round): the top 4 of each group play (assumed 1 v 4, 2 v 3 – the pack
+    says only that the judges pair it); the 2 winners per group form the bracket of 32 (BCP pod 1 of round 5:
+    exactly 2 per group), the losers go to the World Bracket's 3-win sub-group even with 4 wins. Event config
+    `group_shadow: 4`.
+  - **Both, Saturday evening** (bracket Shadow Round): the 8 still unbeaten after bracket round 2 play; the 4 winners
+    play the semi-finals (BCP pod 1 of round 7: 2 pairings), the 4 losers play on in pod 2 with the rest of the
+    bracket, still 2-0 on BCP. Event config `bracket_shadow: 2`.
+- BCP pods in the bracket rounds: 1 = Championship Bracket (rounds 5–6: all 16 pairings; rounds 7–8: semi-finals,
+  then final + 3rd-place match), 2 = the other bracket players (rounds 7–8), 3–6 = World Bracket sub-groups.
+- 3rd/4th: the semi-final losers play each other in round 8 (`third_place: "match"`).
+- World Bracket sub-groups by Group Stage wins: 3 / 2 / 1 / 0 (pack 6.5.7).
+- Generalship WCP: the same table as Kill Team (`WCP_KT_2026`).
+- Simulation (`whsim/sim.py`, `whsim/sim_fast.py`): the group Shadow Round is simulated until BCP pairs round 5
+  (then pod 1 of the bracket rounds is the real bracket); the bracket Shadow Round is simulated until BCP pairs
+  round 7, then its winners are pod 1 of round 7 (`shadow_ids`). A Shadow Round loser can no longer place 1st–4th.

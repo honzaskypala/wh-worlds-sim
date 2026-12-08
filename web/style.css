@@ -413,6 +413,9 @@ a.pn:hover { color: var(--accent); text-decoration: none; }
 .tcard.tbd .seat b { color: var(--ink-2); font-weight: 400; font-style: italic; white-space: normal; }
 .tcard.tbd .seat { align-self: end; }      /* both dashes level although only the left text takes two lines */
 .tcard.tbd .board .tno { opacity: .35; }
+/* a bracket Shadow Round match (not on BCP): only the winner is known */
+.tcard.shadowm .seat.b b { color: var(--ink-2); font-weight: 400; }
+.tcard.shadowm .board .tno { opacity: .35; }
 
 /* the round clock: the countdown exactly in the middle (label left, rounds right); stacked on phones */
 .clock { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }

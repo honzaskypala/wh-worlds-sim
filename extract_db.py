@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Copy one game's part of the Tourney-stats database into this project (data/games/<game>/tourney.sqlite).
 
-    python3 extract_db.py [--game wu|kt] [--src PATH]   (default: the Mac checkout, else ~/tourney-stats on the NAS)
+    python3 extract_db.py [--game wu|kt|aos|40k] [--src PATH]   (default: the Mac checkout, else ~/tourney-stats on the NAS)
 
 The source is opened read only. Only the game's events of the current edition (its source ids in whsim/events.py) with
 their details and extras are copied, so build_history.py never reads outside this project. Run it again to refresh.

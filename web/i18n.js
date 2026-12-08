@@ -15,7 +15,7 @@ window.I18N = {
     ends_in: "konec za", starts_in: "začátek za", next_in: "další kolo za", paused: "pozastaveno", overtime: "přesčas",
     over: "turnaj skončil", before: "Před turnajem", day: ["ne", "po", "út", "st", "čt", "pá", "so"],
     clock_src_bcp: "odpočet z BCP", clock_src_pack: "podle rulespacku", next_round: "další kolo {time}",
-    groups_label: "Skupiny 1–6", bracket_label: "Pavouk 1–5",
+    groups_label: "Skupiny 1–{g}", bracket_label: "Pavouk 1–{b}",
     // tables
     tables_n: ["{n} stůl", "{n} stoly", "{n} stolů"], found: "nalezeno {n} z {m}", nothing_found: "Nic nenalezeno – zkuste jiné jméno, zemi nebo warbandu.",
     round_suffix: " · kolo {r}", out_empty: "V tomto kole ještě nikdo z pavouka nevypadl.", world_empty: "V tomto kole zatím nejsou žádné stoly.",
@@ -25,7 +25,7 @@ window.I18N = {
     group_tables: "Skupina {g}", group_info: "stoly {a}–{b} · dohráno {d} z {n} · trefeno {h} z {k}", bye: " · volno: {names}",
     group: "Skupina {g}", group_players: "{n} hráčů", group_sub: "Ø rating {avg} · na postup asi {need}", group_sub_wins: " vítězství", group_sub_end: "",
     col_rank: "#", col_player_wb: "Hráč · warbanda", col_tier: "T", col_wdl: "V–R–P", col_adv: "Postup",
-    cut_label: "top {n} → pavouk",
+    cut_label: "top {n} → pavouk", shadow_col: "Shadow Round", shadow_won: "postup",
     groups_note: "Seřazeno podle bilance, OW % a šance na postup. Postup = podíl simulací, ve kterých hráč skončí v top {n} skupiny. T = tier nasazení.",
     groups_note_pre: "Před turnajem seřazeno podle šance na postup (top {n} skupiny → Championship Bracket). T = tier nasazení.",
     // bracket
@@ -84,7 +84,7 @@ window.I18N = {
     ends_in: "ends in", starts_in: "starts in", next_in: "next round in", paused: "paused", overtime: "overtime",
     over: "the event is over", before: "Before the event", day: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     clock_src_bcp: "BCP round timer", clock_src_pack: "by the player pack", next_round: "next round {time}",
-    groups_label: "Groups 1–6", bracket_label: "Bracket 1–5",
+    groups_label: "Groups 1–{g}", bracket_label: "Bracket 1–{b}",
     tables_n: ["{n} table", "{n} tables", "{n} tables"], found: "found {n} of {m}", nothing_found: "Nothing found – try another name, country or warband.",
     round_suffix: " · round {r}", out_empty: "Nobody is out of the bracket in this round yet.", world_empty: "No tables in this round yet.",
     tables: "Tables · round {r}", mini_round: "round {r}", show_groups: "Show groups:", round_prev: "Previous round", round_next: "Next round", to_bracket: "Bracket", to_group_tables: "Group tables", tables_done: "{d} / {n} played", hit: "prediction right", miss: "wrong",
@@ -93,7 +93,7 @@ window.I18N = {
     group_tables: "Group {g}", group_info: "tables {a}–{b} · played {d} of {n} · right {h} of {k}", bye: " · bye: {names}",
     group: "Group {g}", group_players: "{n} players", group_sub: "avg rating {avg} · about {need}", group_sub_wins: " wins", group_sub_end: " to advance",
     col_rank: "#", col_player_wb: "Player · warband", col_tier: "T", col_wdl: "W–D–L", col_adv: "Advance",
-    cut_label: "top {n} → bracket",
+    cut_label: "top {n} → bracket", shadow_col: "Shadow Round", shadow_won: "through",
     groups_note: "Sorted by record, OW % and chance to advance. Advance = share of simulations in which the player finishes in the group's top {n}. T = seeding tier.",
     groups_note_pre: "Before the event, sorted by the chance to advance (group top {n} → Championship Bracket). T = seeding tier.",
     bracket: "Championship Bracket", bracket_players: "{n} players", bracket_cols: ["Round 1 · 32", "Round 2 · 16", "Quarter-finals", "Semi-finals", "Final"],
@@ -135,6 +135,46 @@ window.I18N = {
   },
 };
 
+// Age of Sigmar and 40K call them factions, as Tourney-stats does (development only, no production)
+const FACTION_TEXTS = {
+  cs: {
+    tabs: { now: "Aktuálně", stats: "Statistiky", warbands: "Frakce", countries: "Země", players: "Hráči" },
+    nothing_found: "Nic nenalezeno – zkuste jiné jméno, zemi nebo frakci.",
+    tables_note: "Procenta = pravděpodobnost výhry v zápase (předpověď zmrazená při zveřejnění párování). Celé jméno při najetí myší.",
+    col_player_wb: "Hráč · frakce",
+    world_note: "Podskupiny podle počtu výher ve skupinách (player pack 6.5.7). V celkovém pořadí jsou všichni za hráči z pavouka.",
+    tile_wb: "Nejlepší frakce", col_wb: "Frakce", wb_panel: "Frakce na Worlds",
+    wb_note: "Úspěšnost = výhry + ½ remíz na Worlds. Očekávání = průměr předpovědí jejích odehraných zápasů (před prvními výsledky průměrná šance proti poli).",
+    country_note: "Body WCP za Generalship podle player packu, sčítá se 5 nejlepších hráčů země; během turnaje průběžný odhad.",
+    wb_all: "{n} frakcí · {p} hráčů", wb_click: "kliknutím na frakci se zobrazí její hráči",
+    scatter_note: "Nad čárkovanou úhlopříčkou = frakce hraje líp, než se čekalo. Velikost bodu = počet hráčů.",
+    matrix_note: "Řádek proti sloupci: úspěšnost frakce v řádku a počet zápasů na Worlds. Méně než 3 zápasy = šedě.",
+    search: "Hledat hráče, zemi, frakci…",
+    world_sub: ["3–4 výhry ze skupin", "2 výhry ze skupin", "1 výhra ze skupin", "0 výher ze skupin"],
+    out_note: "Hráči vyřazení z boje o titul (i v Shadow Round) hrají všechna 4 kola dál; o jejich pořadí rozhoduje bilance a dodatková kritéria BCP.",
+  },
+  en: {
+    tabs: { now: "Now", stats: "Statistics", warbands: "Factions", countries: "Countries", players: "Players" },
+    nothing_found: "Nothing found – try another name, country or faction.",
+    tables_note: "Percentages = probability to win the match (frozen when the pairing was published). Full name on hover.",
+    col_player_wb: "Player · faction",
+    world_note: "Sub-groups by group-stage wins (player pack 6.5.7). Overall, all rank below the bracket players.",
+    tile_wb: "Best faction", col_wb: "Faction", wb_panel: "Factions at Worlds",
+    wb_note: "Win rate = wins + ½ draws at Worlds. Expected = average prediction of its played matches (before any result, the average chance against the field).",
+    country_note: "World Championship Points (Generalship) by the player pack, the best 5 players of a country count; an estimate while the event runs.",
+    wb_all: "{n} factions · {p} players", wb_click: "click a faction to see its players",
+    scatter_note: "Above the dashed diagonal = the faction does better than expected. Dot size = players.",
+    matrix_note: "Row against column: the row faction's win rate and matches at Worlds. Fewer than 3 matches = grey.",
+    search: "Search player, country, faction…",
+    world_sub: ["3–4 group-stage wins", "2 group-stage wins", "1 group-stage win", "0 group-stage wins"],
+    out_note: "Players knocked out of the title race (the Shadow Round too) play all 4 rounds; record and BCP tie-breakers decide their places.",
+  },
+};
+
+function factionGame(cs, en) {
+  return { cs: { ...FACTION_TEXTS.cs, ...cs }, en: { ...FACTION_TEXTS.en, ...en } };
+}
+
 window.I18N_GAME = {
   kt: {
     cs: {
@@ -172,4 +212,28 @@ window.I18N_GAME = {
       p_events: "KT 2024 edition events · {wr} won", h2h: "Head-to-head with Worlds players (KT 2024 edition)",
     },
   },
+  aos: factionGame({
+    ext: "Statistiky AoS",
+    footer: "Toto je neoficiální fanouškovský projekt, který není nijak spojen se společností Games Workshop ani jí není podporován. GW, Games Workshop, Warhammer, Warhammer Age of Sigmar a všechny související loga, názvy, ilustrace, postavy a jejich vzhled jsou ® nebo TM, případně © Games Workshop Limited, různě registrované po celém světě. Všechna práva vyhrazena. Data: Best Coast Pairings, ChampionsHub. Statistiky turnajů: <a href=\"https://whstats.com/age-of-sigmar/\">whstats.com/age-of-sigmar</a>. Předpovědi jsou statistický odhad pro zábavu, ne jistota. Tento web neslouží k sázení na zápasy ani turnaje a k sázení nenabádá.",
+    p_events: "turnajů ve 4. edici · {wr} výher", h2h: "Vzájemné zápasy s hráči Worlds (4. edice)",
+  }, {
+    ext: "AoS statistics",
+    footer: "This is an unofficial fan project, not affiliated with or endorsed by Games Workshop. GW, Games Workshop, Warhammer, Warhammer Age of Sigmar and all associated logos, names, illustrations, characters and the distinctive likenesses thereof are either ® or TM, and/or © Games Workshop Limited, variably registered around the world. All Rights Reserved. Data: Best Coast Pairings, ChampionsHub. Tournament statistics: <a href=\"https://whstats.com/age-of-sigmar/\">whstats.com/age-of-sigmar</a>. Predictions are a statistical estimate for fun, not a certainty. This site is not intended for betting on games or tournaments and does not encourage betting.",
+    p_events: "4th-edition events · {wr} won", h2h: "Head-to-head with Worlds players (4th edition)",
+  }),
+  "40k": factionGame({
+    ext: "Statistiky 40K",
+    footer: "Toto je neoficiální fanouškovský projekt, který není nijak spojen se společností Games Workshop ani jí není podporován. GW, Games Workshop, Warhammer, Warhammer 40,000 a všechny související loga, názvy, ilustrace, postavy a jejich vzhled jsou ® nebo TM, případně © Games Workshop Limited, různě registrované po celém světě. Všechna práva vyhrazena. Data: Best Coast Pairings, ChampionsHub. Statistiky turnajů: <a href=\"https://whstats.com/warhammer-40000/\">whstats.com/warhammer-40000</a>. Předpovědi jsou statistický odhad pro zábavu, ne jistota. Tento web neslouží k sázení na zápasy ani turnaje a k sázení nenabádá.",
+    p_events: "turnajů od 10. edice · {wr} výher", h2h: "Vzájemné zápasy s hráči Worlds (od 10. edice)",
+    cut_label: "top {n} → Shadow Round", group_sub: "Ø rating {avg} · na Shadow Round asi {need}",
+    groups_note: "Seřazeno podle bilance, OW % a šance na postup. Top {n} skupiny hraje Shadow Round, 2 vítězové postupují do pavouka; Postup = podíl simulací, ve kterých hráč postoupí. T = tier nasazení.",
+    groups_note_pre: "Před turnajem seřazeno podle šance na postup (top {n} skupiny → Shadow Round → 2 vítězové do Championship Bracket). T = tier nasazení.",
+  }, {
+    ext: "40K statistics",
+    footer: "This is an unofficial fan project, not affiliated with or endorsed by Games Workshop. GW, Games Workshop, Warhammer, Warhammer 40,000 and all associated logos, names, illustrations, characters and the distinctive likenesses thereof are either ® or TM, and/or © Games Workshop Limited, variably registered around the world. All Rights Reserved. Data: Best Coast Pairings, ChampionsHub. Tournament statistics: <a href=\"https://whstats.com/warhammer-40000/\">whstats.com/warhammer-40000</a>. Predictions are a statistical estimate for fun, not a certainty. This site is not intended for betting on games or tournaments and does not encourage betting.",
+    p_events: "events since 10th edition · {wr} won", h2h: "Head-to-head with Worlds players (since 10th edition)",
+    cut_label: "top {n} → Shadow Round", group_sub_end: " to reach the Shadow Round",
+    groups_note: "Sorted by record, OW % and chance to advance. The group's top {n} play the Shadow Round, its 2 winners make the bracket; Advance = share of simulations in which the player makes it. T = seeding tier.",
+    groups_note_pre: "Before the event, sorted by the chance to advance (group top {n} → Shadow Round → 2 winners to the Championship Bracket). T = seeding tier.",
+  }),
 };

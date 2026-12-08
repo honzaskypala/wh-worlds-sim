@@ -31,7 +31,8 @@ Thu 3 – Sun 6 Dec 2026, page `wu-worlds-2026`); since 2026-12-08 several event
 9. Rename to wh-worlds-sim, several events in parallel, Kill Team (user, 2026-12-08) – code done (`whsim/`,
    `docs/operations.md`), KT 2026 replayed (66 % right, Brier 0.218), parallel test with upload to `*-test` folders
    passed (removed after), warm-started fit, NAS load test WU + KT (within a minute); GitHub, NAS and Mac renamed – done
-10. Age of Sigmar and 40K 2026 for development (user, 2026-12-08) – not started (format with Shadow Rounds)
+10. Age of Sigmar and 40K 2026 for development (user, 2026-12-08) – done: Shadow Rounds in both simulations and as
+   a bracket column on the page, histories (AoS 4th edition, 40K since 10th), replays AoS 64 % / 40K 66 % right
 
 Update this list when a step is finished.
 
@@ -148,7 +149,9 @@ Update this list when a step is finished.
   by float noise → OW rounded to 9 places (`whsim/sim.py`, `whsim/sim_fast.py`); compare float tie-breaks only after rounding.
 - Kill Team: the country term κ made the Worlds 2026 predictions worse (59 % vs 65 % right; the travellers who play
   between countries are not typical of their scene) → off for KT (`s_kappa` 0 in `whsim/events.py`, `docs/model.md`).
-  Check every model term per game with a backtest on its Worlds before relying on it.
+  Check every model term per game with a backtest on its Worlds before relying on it (AoS and 40K: κ worse too).
+- AoS/40K Shadow Rounds are not on BCP: their winners are read from pod 1 of the next round (40K group Shadow Round →
+  bracket round 1, bracket Shadow Round → semi-finals); until then the simulation plays them (`docs/event-format.md`).
 - Nothing at run time reads outside this folder: `whsim/countries.py` is a copy of Tourney-stats' module,
   `extract_db.py --game` copies a game's part of its database to `data/games/<game>/tourney.sqlite`, `secrets/` is a copy.
 

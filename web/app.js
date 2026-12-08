@@ -197,8 +197,8 @@
     }
     return '<section class="clock" aria-label="clock"><div class="what"><span class="lbl" id="clock-lbl"></span>' +
       '<span class="lbl2" id="clock-lbl2"></span></div><div class="time" id="clock-time"></div>' +
-      '<div class="rounds"><div class="rsegs">' + segs + '</div><div class="rlabels"><span>' + esc(t("groups_label")) +
-      "</span><span>" + esc(t("bracket_label")) + "</span></div></div></section>";
+      '<div class="rounds"><div class="rsegs">' + segs + '</div><div class="rlabels"><span>' + esc(t("groups_label", { g: D.event.groupRounds })) +
+      "</span><span>" + esc(t("bracket_label", { b: D.event.rounds - D.event.groupRounds })) + "</span></div></div></section>";
   }
   function fmtDur(ms) {
     var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
@@ -494,8 +494,10 @@
         return { cards: out, html: tableGroup(t("champ_sub"), out, seed, qs.out) };
       });
       html += lowPanel("world", "world_panel", "world_note", G + 1, function (lc) {
-        var world = lc.filter(function (c) { return !champSet[c.a]; }), sub = [[], [], []];
-        world.forEach(function (c) { var w = P[c.a] ? P[c.a].gW + 0 : 0; sub[w >= 4 ? 0 : w === 3 ? 1 : 2].push(c); });
+        // sub-groups by group-stage wins: 4+ / 3 / 0–2 of 6 rounds; 3+ / 2 / 1 / 0 of 4 rounds (AoS, 40K: four labels)
+        var nb = L.world_sub.length, top = nb === 4 ? 3 : 4, sub = L.world_sub.map(function () { return []; });
+        var world = lc.filter(function (c) { return !champSet[c.a]; });
+        world.forEach(function (c) { var w = P[c.a] ? P[c.a].gW + 0 : 0; sub[w >= top ? 0 : Math.min(nb - 1, top - w)].push(c); });
         return { cards: world, html: sub.map(function (s, i) { return tableGroup(L.world_sub[i], s, null, qs.world); }).join("") };
       });
     }
@@ -537,19 +539,28 @@
     var B = D.event.bracketRounds, cur = D.currentRound - D.event.groupRounds, seed = seeds(), byId = {};
     D.cards.forEach(function (c) { byId[c.id] = c; });
     var cols = "", bq = !!norm(qs.bracket).trim();
-    for (var k = 0; k < B; k++) {
-      var ids = D.bracket[k] || [], slots = Math.pow(2, B - 1 - k), matches = ids.map(function (id) { return byId[id]; }).filter(Boolean);
-      var paired = matches.length > 0, nextPaired = (D.bracket[k + 1] || []).length > 0;
+    // the bracket Shadow Round (AoS, 40K) is a column of its own after round SA; it is not on BCP, only its winners are known
+    var SA = D.shadowAfter || 0, shadow = D.shadow || [], TB = B + (SA ? 1 : 0);
+    function colPaired(c) { return SA && c === SA ? shadow.length > 0 : (D.bracket[SA && c > SA ? c - 1 : c] || []).length > 0; }
+    for (var col = 0; col < TB; col++) {
+      var sh = SA && col === SA, k = SA && col > SA ? col - 1 : col;      // k: the bracket round of the column
+      var ids = sh ? [] : D.bracket[k] || [], slots = Math.pow(2, TB - 1 - col), matches = ids.map(function (id) { return byId[id]; }).filter(Boolean);
+      var paired = colPaired(col), nextPaired = col + 1 < TB && colPaired(col + 1);
       var cards = [];
-      for (var i = 0; i < slots; i++) cards.push(matches[i] ? cardHtml(matches[i], seed, (k === B - 1 ? " final" : "") + (bq ? (cardMatch(matches[i], qs.bracket) ? " qhit" : " qdim") : "")) : tbdCard(bq));
+      for (var i = 0; i < slots; i++) {
+        if (sh) cards.push(shadowCard(shadow[i], bq));
+        else cards.push(matches[i] ? cardHtml(matches[i], seed, (k === B - 1 ? " final" : "") + (bq ? (cardMatch(matches[i], qs.bracket) ? " qhit" : " qdim") : "")) : tbdCard(bq));
+      }
       var pairs = "";
       for (var j = 0; j < cards.length; j += (cards.length > 1 ? 2 : 1)) {
         pairs += '<div class="bpair">' + cards.slice(j, j + (cards.length > 1 ? 2 : 1)).map(function (h) { return '<div class="bslot">' + h + "</div>"; }).join("") + "</div>";
       }
-      var cls = "bcol2" + (k + 1 === cur ? " now" : "") + (k === B - 1 ? " last" : "") + (nextPaired ? " lines" : "") + (k > 0 && paired ? " fed" : "");
-      var third = k === B - 1 ? thirdPlace() : null;
+      var isNow = !sh && k + 1 === cur;
+      var cls = "bcol2" + (isNow ? " now" : "") + (col === TB - 1 ? " last" : "") + (nextPaired ? " lines" : "") + (col > 0 && paired ? " fed" : "");
+      var third = col === TB - 1 ? thirdPlace() : null;
       if (third) pairs += '<div class="third"><div class="tlabel">' + ICON_MEDAL + esc(t("third_place")) + "</div>" + cardHtml(third, seed, " bronze" + (bq ? (cardMatch(third, qs.bracket) ? " qhit" : " qdim") : "")) + "</div>";
-      cols += '<div class="' + cls + '" data-now="' + (k + 1 === cur ? 1 : 0) + '"><div class="bhead">' + (k === B - 1 ? ICON_TROPHY : "") + esc(L.bracket_cols[L.bracket_cols.length - B + k] || "") + '</div><div class="bbody">' + pairs + "</div></div>";
+      cols += '<div class="' + cls + '" data-now="' + (isNow ? 1 : 0) + '"><div class="bhead">' + (col === TB - 1 ? ICON_TROPHY : "") +
+        esc(sh ? t("shadow_col") : L.bracket_cols[L.bracket_cols.length - TB + col] || "") + '</div><div class="bbody">' + pairs + "</div></div>";
     }
     var bn = bq ? D.cards.filter(function (c) { return byId[c.id] && D.bracket.some(function (ids) { return ids.indexOf(c.id) >= 0; }) && c.b && cardMatch(c, qs.bracket); }).length : 0;
     var now = (D.bracket[Math.min(cur, B) - 1] || []).map(function (id) { return byId[id]; }).filter(function (c) { return c && c.b; });
@@ -561,6 +572,15 @@
       '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(t("to_group_tables")) + "</button></div>" +
       '<div class="controls legend">' + L.bracket_legend.map(function (s, i) { return "<span" + (i === 2 ? ' class="nophone"' : "") + ">" + esc(s) + "</span>"; }).join("") + tipLegend() + "</div>" + '<div class="bwrap" id="bwrap"><div class="bracket2">' + cols + "</div></div>",
       ' style="margin-bottom:18px"');
+  }
+  function shadowCard(id, q) {
+    // a bracket Shadow Round match: only its winner is known (the next round's pairing), the opponent is not on BCP
+    var a = id && P[id];
+    if (!a) return tbdCard(q);
+    var dim = q ? (cardMatch({ a: id }, qs.bracket) ? " qhit" : " qdim") : "";
+    return '<div class="tcard done w-a shadowm' + dim + '"><div class="seat a win"><b>' + pn(id, short(a.name)) + "</b><small>" + sw(a.wb, ";width:8px;height:8px;margin-right:4px") +
+      '<span class="wbn">' + wbHtml(a.warband) + '</span></small><span class="pp">–</span></div>' +
+      '<div class="board"><span class="tno">–</span><span class="st">' + esc(t("shadow_won")) + '</span></div><div class="seat b lose"><b>?</b><small>&nbsp;</small><span class="pp">–</span></div></div>';
   }
   function tbdCard(dim) {
     return '<div class="tcard tbd' + (dim ? " qdim" : "") + '"><div class="seat a"><b>' + esc(t("tbd")) + '</b><small>&nbsp;</small><span class="pp">–</span></div>' +

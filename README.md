@@ -2,7 +2,8 @@
 
 Live standings, table-by-table results, bracket and win predictions for tournaments at the **World Championships of
 Warhammer**. It started with **Warhammer Underworlds** at the 2026 championships (Barcelona, 3–6 December 2026) and
-also handles **Kill Team**; several events run side by side. A statistical model estimates every player's strength
+also handles **Kill Team** (Age of Sigmar and Warhammer 40,000 for development: their Worlds format with Shadow
+Rounds); several events run side by side. A statistical model estimates every player's strength
 from their earlier results, simulates the rest of the event thousands of times and publishes the chances on a web
 page that refreshes itself every minute while the event runs.
 
@@ -124,5 +125,5 @@ suggestions are welcome. Pages of finished events stay online as an archive of t
 
 No license has been chosen yet, which means all rights are reserved until one is added.
 
-*Warhammer Underworlds, Kill Team, Warhammer 40,000 and Games Workshop are trademarks of Games Workshop Limited. This is an unofficial fan
+*Warhammer Underworlds, Kill Team, Warhammer 40,000, Warhammer Age of Sigmar and Games Workshop are trademarks of Games Workshop Limited. This is an unofficial fan
 project.*

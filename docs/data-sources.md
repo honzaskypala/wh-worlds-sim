@@ -37,8 +37,13 @@
 - 2nd edition = events since **2024-11-16** (Tourney-stats `wu_nemesis.SECOND_EDITION`). Counts on
   2026-12-01: BCP 731, ChampionsHub 91, Shadeglass 114, T³ 33, New Recruit 2.
 - Kill Team game ids: BCP `kQGCslQaL7`, ChampionsHub `kt` (Shadeglass has none; T³ `177` and New Recruit not used).
-  Current edition since **2024-10-05**. Other games in the database (for later): 40K BCP `WGMSzfKFYA`, AoS BCP
-  `OY8FCPBf6O`, ChampionsHub `wh40k` / `aos`.
+  Current edition since **2024-10-05**.
+- Age of Sigmar: BCP `OY8FCPBf6O`, ChampionsHub `aos`, 4th edition since **2024-07-13** (Tourney-stats `EDITIONS`).
+  40K: BCP `WGMSzfKFYA`, ChampionsHub `wh40k`, since the start of **10th edition, 2023-06-24** (the user: 11th
+  edition, 2026-06-20, is too short and changed little). Both development only. Counts on 2026-12-08: AoS BCP 7 554
+  events (3 440 with pairings, 89 862 games), ChampionsHub 470; 40K BCP 42 407 (16 113 with pairings, 501 145 games),
+  ChampionsHub 660. T³ (AoS `142`, 40K `3`, 2 587 40K events) and New Recruit are not used yet (`build_history.py`
+  reads only BCP, Shadeglass, ChampionsHub).
 - Per-game data: BCP `event_extra` kind `pairings` (compact: `round, p1, p2, r1, r2` with event player ids;
   names and factions in `event_details`), Shadeglass `Rounds[].pairs[]` (Winner1–3). ChampionsHub details have
   only each player's final W/D/L (`submission.people[].finalResult`).

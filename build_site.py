@@ -129,12 +129,16 @@ def table_card(x, players, frozen, best_of):
             "hit": hit, "pod": x.get("pod")}
 
 
-def bracket_columns(state, champ, rounds, G):
+def bracket_columns(state, champ, rounds, G, shadow_after=0):
     """Championship Bracket by rounds; each column ordered so that the two matches feeding a match of the next column
-    sit next to each other (BCP pairs the winners randomly, so the tree is built backwards from the pairings)."""
+    sit next to each other (BCP pairs the winners randomly, so the tree is built backwards from the pairings).
+    shadow_after: the bracket Shadow Round after that bracket round (not on BCP). Returns (columns, shadow): shadow = its
+    winners in the order of the next column's players (empty until that round is paired); the column before it is
+    ordered so that the match of the k-th winner comes 2k-th, followed by a match of an unknown opponent."""
     by_round = defaultdict(list)
     for x in state["pairings"]:
-        if x["round"] > G and x["p1"] in champ and x["p2"] in champ:
+        # pod 1 only where BCP marks it: the bracket Shadow Round losers play on in pod 2 still unbeaten on BCP
+        if x["round"] > G and x["p1"] in champ and x["p2"] in champ and x.get("pod") in (None, 1):
             by_round[x["round"]].append(x)
     cols = [sorted(by_round.get(G + k, []), key=lambda x: x["table"] or 0) for k in range(1, rounds + 1)]
 
@@ -153,6 +157,7 @@ def bracket_columns(state, champ, rounds, G):
             if w and x["p1"] in unbeaten and x["p2"] in unbeaten:
                 unbeaten.discard(x["p2"] if w == x["p1"] else x["p1"])
     # order backwards: the last paired column keeps its table order, earlier ones follow their children
+    shadow = []
     for k in range(len(title_cols) - 1, 0, -1):
         nxt, prev = title_cols[k], title_cols[k - 1]
         if not nxt:
@@ -164,8 +169,12 @@ def bracket_columns(state, champ, rounds, G):
                 if src:
                     order.append(src)
                     used.add(src["id"])
-        title_cols[k - 1] = order + [x for x in prev if x["id"] not in used]
-    return [[x["id"] for x in c] for c in title_cols]
+        if shadow_after and k == shadow_after:
+            shadow = [pl for m in nxt for pl in (m["p1"], m["p2"])]
+            rest = [x for x in prev if x["id"] not in used]
+            order = [x for pair in zip(order, rest + [None] * len(order)) for x in pair if x]
+        title_cols[k - 1] = order + [x for x in prev if x["id"] not in {y["id"] for y in order}]
+    return [[x["id"] for x in c] for c in title_cols], shadow
 
 
 def history_profile(identity, games, aggs, events, worlds_key):
@@ -309,8 +318,11 @@ def build(ev, state_path=None, out_dir=None):
     if any(x["round"] == G for x in state["pairings"]):
         last = [(x["p1"], x["p2"]) for x in state["pairings"]
                 if x["round"] == G and not (x["done"] and x["r1"] is not None)]
+    gshadow = ev.cfg.get("group_shadow", 0)
     for p in players.values():
-        p["clinch"] = clinch(p, players.values(), pred.get("cut_per_group") or 8, champ, G, last)
+        p["clinch"] = clinch(p, players.values(), gshadow or pred.get("cut_per_group") or 8, champ, G, last)
+        if gshadow and p["clinch"] == "in" and not champ:        # still has to win the group Shadow Round
+            p["clinch"] = None
     bracket_rounds = max(1, (state["event"]["rounds"] or 11) - G)
     # performance vs expectation: actual wins − sum of the frozen chances of the played matches
     for p in players.values():
@@ -359,12 +371,13 @@ def build(ev, state_path=None, out_dir=None):
     prof = history_profile(identity, games, aggs, common.read_json(ev.history_file("events.json"), {}),
                            {i: p["wb"] for i, p in players.items()})
     e = state["event"]
+    bracket, shadow = bracket_columns(state, champ, bracket_rounds, G, ev.cfg.get("bracket_shadow", 0))
     phase = "pre" if not cards else ("done" if e.get("ended") else ("groups" if cur <= G else "bracket"))
     cfg = ev.cfg
     data = {
         "generated": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "phase": phase, "currentRound": cur,
         "event": {"name": e["name"], "rounds": e["rounds"], "groupRounds": G, "bracketRounds": bracket_rounds,
-                  "cut": pred.get("cut_per_group"), "started": e["started"], "ended": e["ended"], "bcpRound": e["current_round"],
+                  "cut": gshadow or pred.get("cut_per_group"), "started": e["started"], "ended": e["ended"], "bcpRound": e["current_round"],
                   "url": f"https://www.bestcoastpairings.com/event/{e['id']}",
                   "slug": ev.slug, "game": ev.game_code, "gameName": ev.game["name"], "statsUrl": ev.game["stats_url"],
                   "bestOf": ev.game["best_of"], "year": cfg.get("year"), "place": cfg.get("place"),
@@ -372,7 +385,8 @@ def build(ev, state_path=None, out_dir=None):
                   "thirdPlace": cfg.get("third_place"), "groups": len({p["group"] for p in players.values() if p["group"]})},
         "timer": state.get("timer"), "timers": state.get("timers") or {},
         "schedule": {str(k): v for k, v in (cfg.get("schedule") or {}).items()},
-        "players": list(players.values()), "cards": cards, "bracket": bracket_columns(state, champ, bracket_rounds, G),
+        "players": list(players.values()), "cards": cards, "bracket": bracket, "shadow": shadow,
+        "shadowAfter": ev.cfg.get("bracket_shadow", 0),
         "champ": sorted(champ), "accuracy": accuracy, "titleHistory": hist, "warbands": warbands, "countries": countries,
         "profiles": prof, "sims": pred.get("sims"), "predicted": pred.get("generated"),
     }

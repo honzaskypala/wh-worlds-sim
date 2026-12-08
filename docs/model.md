@@ -67,6 +67,22 @@ Underworlds tests (`GAMES["wu"]["params"]` in `whsim/events.py`: calib 0.8, size
   64 % right, Brier 0.222 at 1.0 vs 0.223 at 0.8), monthly rolling test 2026-05…11 (18 510 rounds, Brier 0.191 at
   1.0, 0.194 at 0.8). Unlike Underworlds, Kill Team needs no damping at Worlds.
 
+## Age of Sigmar and 40K (2026-12-08, development only)
+
+- History (BCP + ChampionsHub, `extract_db.py` / `build_history.py --game aos|40k`): AoS since 2024-07-13 (4th edition)
+  89 862 games, draws 3.2 %; 40K since 2023-06-24 (start of 10th edition, the user's choice) 501 145 games, draws 3.7 %
+  (`draw_base` 4 % both). The new AoS faction Khazalite Holds has only 27 games before Worlds.
+- Parameters as Kill Team: calib 1.0, size_exp 0.3, no country term. Fitted once on the history before Worlds 2026
+  and scored on all its games: AoS 1 273 games, 63.4 % winners right, Brier 0.2155 at calib 1.0 (0.2164 at 0.8)
+  without κ, 62.7 % and at best 0.2207 (calib 0.6) with it; 40K 3 755 games, 65.2 %, Brier 0.2133 at 1.0 without κ,
+  61.7 % and at best 0.2296 with it. The country term hurts in every battle game so far; Underworlds keeps it.
+- Replay round by round (`replay.py`, with the Shadow Rounds): AoS 802 of 1 247 winners right (64.3 %), Brier 0.217;
+  pre-event favourite Fabien Barbusse 11 %, champion Tomasz Mucha was 3rd favourite (5.5 %). 40K 2 446 of 3 706
+  (66.0 %), Brier 0.213; favourite Innes Wilson 12.6 %, runner-up John Lennon 4th favourite, champion Gustavo José
+  Branco Varandas de Sousa 27th.
+- Time on the Mac: AoS cold fit ~60 s (warm 14 s per step); 40K cold fit **~8.5 min** and up to 1.5 GB memory, warm
+  ~100 s per step, the simulation of 1 002 players only seconds. The whole 40K replay takes ~21 min.
+
 ## Warm start of the fit (2026-12-08)
 
 `predict.py` saves the fitted terms (`EV/fit_state.pickle`) and starts the next fit from them with 10 sweeps instead of
@@ -83,7 +99,9 @@ Group stage by the rulespack (tiers in round 1, then by record, no rematches, by
 Championship Bracket seeded, then paired within the win path **randomly** (as at Worlds 2025 – the bracket is not a
 fixed tree), no draws; places 1/2/3–4 by the rulespack, the rest by total TP. Real results and published pairings
 are never simulated. Draw probability `draw_base` × 4p(1−p) in the group stage (per game: Underworlds 5 %, Kill
-Team 7 %). Group count and the cut per group come from BCP (`qualifiersPerPool`, else bracket size / groups). Opponent Win % is rounded to 9 places: equal
+Team 7 %, AoS and 40K 4 %). The AoS/40K Shadow Rounds (`group_shadow`, `bracket_shadow`, docs/event-format.md) are
+games without draws that add no TP: their winners go on, a bracket Shadow Round loser plays on with the rest of the
+bracket but can no longer place 1st–4th. Without them both engines give the same numbers as before, bit for bit. Group count and the cut per group come from BCP (`qualifiersPerPool`, else bracket size / groups). Opponent Win % is rounded to 9 places: equal
 OW % differed in the last float bit (set order), so ties between groups were decided by float noise, not by lot.
 
 ### Numba engine (`whsim/sim_fast.py`, 2026-12-08)

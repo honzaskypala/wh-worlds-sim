@@ -2,7 +2,7 @@
 """Extract a game's history of the current edition from the copy of the Tourney-stats database (extract_db.py)
 → data/games/<game>/history/games.json, aggregates.json, people.json, events.json.
 
-    python3 build_history.py [--game wu|kt] [--db PATH] [--until YYYY-MM-DD]
+    python3 build_history.py [--game wu|kt|aos|40k] [--db PATH] [--until YYYY-MM-DD]
 
 games.json       one record per played round with a known opponent (BCP pairings, Shadeglass rounds):
                  {d: date, src, ev: event id, a, b: person keys, wa, wb: warband keys, s: score of a (1, .5, 0), bo: games per round}

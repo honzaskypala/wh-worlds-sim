@@ -29,8 +29,14 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
    - After the final the frame splits into a gold half (the winner's side) and a silver one (the loser's); after the
      third-place match only the winner's half keeps a bronze frame, the loser has the plain frame of any table; no glint
      after the end (user, 2026-12-06).
+   - AoS and 40K (development only): the bracket Shadow Round (Saturday evening, 8 → 4, not on BCP) is a column of its
+     own between round 2 and the semi-finals, headed "Shadow Round" – the tree stays 32 → 16 → 8 → 4 → 2. Only its
+     winners are known (the semi-final pairings): each card shows the winner, "postup" / "through" on the board and
+     "?" as the opponent; the round-2 column is ordered so that each winner's match feeds his Shadow Round card. Before
+     the semi-finals are paired: empty slots.
    - Below it two panels: first the players **eliminated from the bracket** (they keep playing for 5th–32nd), then
-     the players who **did not reach the bracket** (World Bracket, sub-headed by group-stage wins 4–5 / 3 / 0–2).
+     the players who **did not reach the bracket** (World Bracket, sub-headed by group-stage wins 4–5 / 3 / 0–2;
+     AoS and 40K with 4 group rounds: 3–4 / 2 / 1 / 0).
    - The "Aktuálně" tab is **approved for all days** (2026-12-01).
 2. **Statistiky / Statistics** (**approved** 2026-12-01): tiles (round, title favourite, prediction accuracy, best warband,
    best country, group of death); title odds over time + predicted top 10 (title / top 4 / bracket chance);
@@ -83,7 +89,8 @@ Design canvas (private): https://claude.ai/artifact/FVKojLiFPTqr6SFXScfNfX – a
 - Header: title (with the update indicator and the button on its right), the subtitle "Barcelona · dates · players ·
   groups · BCP" on its own line **below the title** (one line was too long), update indicator (spinner while loading), and a "Statistiky WU ↗" / "WU statistics ↗"
   button to the game's statistics on whstats.com (Underworlds: https://whstats.com/underworlds/, Kill Team:
-  "Statistiky KT ↗" → https://whstats.com/kill-team/; where whstats.com has its Excel button).
+  "Statistiky KT ↗" → https://whstats.com/kill-team/, AoS → /age-of-sigmar/, 40K → /warhammer-40000/; where whstats.com
+  has its Excel button). AoS and 40K call the armies "Frakce" / "Factions" as Tourney-stats does (Kill Team "Týmy").
 - The header is tinted with the game's colour as in Tourney-stats (`html[data-game]`: Underworlds crimson #a3123f,
   Kill Team orange #f07a10, AoS scarlet #e0261a, 40K slate blue #3f6a8c; user, 2026-12-08).
 - Footer: not affiliated with Games Workshop, data sources, link to whstats.com/underworlds, and: predictions are a
@@ -102,7 +109,9 @@ panel the plot grows to the same height. Dropped players are last in the predict
 
 - Four group panels side by side (2 × 2 on iPad / narrower windows, stacked on phones), like the Discord image.
 - Row: rank, player (name + warband with a colour swatch below), tier badge (shown as BCP numbers: 1 = A gold, 2 = B blue, 3 = C green, 4 = D purple),
-  W–D–L, chance to advance (green background stronger with the chance). Dashed line after 8th ("top 8 → pavouk").
+  W–D–L, chance to advance (green background stronger with the chance). Dashed line after 8th ("top 8 → pavouk");
+  40K after 4th ("top 4 → Shadow Round": the group Shadow Round decides the 2 who go on, so nobody is shown as
+  certain to advance before BCP pairs the bracket).
 - Under the LED title of each group: average strength, wins needed to advance (wins of the group's last qualifier averaged over the
   simulations, `cutWins`), "group of death".
 

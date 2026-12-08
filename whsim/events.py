@@ -20,6 +20,13 @@ WCW_2026_SCHEDULE = {
     9: ("2026-12-05T16:30:00+01:00", "2026-12-05T19:30:00+01:00"), 10: ("2026-12-06T10:00:00+01:00", "2026-12-06T13:00:00+01:00"),
     11: ("2026-12-06T14:30:00+01:00", "2026-12-06T17:30:00+01:00"),
 }
+# Age of Sigmar and 40K at the same Worlds (both player packs; the Shadow Rounds are not rounds on BCP)
+WCW_2026_BATTLE_SCHEDULE = {
+    1: ("2026-12-03T10:00:00+01:00", "2026-12-03T14:00:00+01:00"), 2: ("2026-12-03T15:00:00+01:00", "2026-12-03T19:00:00+01:00"),
+    3: ("2026-12-04T09:00:00+01:00", "2026-12-04T13:00:00+01:00"), 4: ("2026-12-04T14:00:00+01:00", "2026-12-04T18:00:00+01:00"),
+    5: ("2026-12-05T09:00:00+01:00", "2026-12-05T13:00:00+01:00"), 6: ("2026-12-05T14:00:00+01:00", "2026-12-05T18:00:00+01:00"),
+    7: ("2026-12-06T09:00:00+01:00", "2026-12-06T13:00:00+01:00"), 8: ("2026-12-06T14:00:00+01:00", "2026-12-06T18:00:00+01:00"),
+}
 
 GAMES = {
     "wu": {
@@ -40,6 +47,27 @@ GAMES = {
         "draw_base": 0.07,                         # draw probability of an even match (history: 6.0 % of all rounds)
         # no country term, no damping: Worlds 2026 rounds Brier 0.207 (with κ 0.239), Worlds 2025 and the monthly
         # rolling test best at calib 1.0 too (docs/model.md)
+        "params": {"calib": 1.0, "size_exp": 0.3, "s_kappa": 0},
+    },
+    # Age of Sigmar and 40K: development and testing only, no production (decision of the user, 2026-12-08)
+    "aos": {
+        "name": "Age of Sigmar",
+        "sources": {"bcp": "OY8FCPBf6O", "championshub": "aos"},
+        "edition": "2024-07-13",                   # 4th edition, the edition start Tourney-stats uses
+        "stats_url": "https://whstats.com/age-of-sigmar/",
+        "best_of": 1,
+        "draw_base": 0.04,                         # history: 3.2 % of all rounds
+        # as Kill Team: Worlds 2026 Brier 0.216 at calib 1.0 without κ, 0.221 at best with it (docs/model.md)
+        "params": {"calib": 1.0, "size_exp": 0.3, "s_kappa": 0},
+    },
+    "40k": {
+        "name": "Warhammer 40,000",
+        "sources": {"bcp": "WGMSzfKFYA", "championshub": "wh40k"},
+        "edition": "2023-06-24",                   # 10th edition: 11th (2026-06-20) is too short and changed little
+        "stats_url": "https://whstats.com/warhammer-40000/",
+        "best_of": 1,
+        "draw_base": 0.04,                         # history: 3.7 % of all rounds
+        # as Kill Team: Worlds 2026 Brier 0.213 at calib 1.0 without κ, 0.230 at best with it (docs/model.md)
         "params": {"calib": 1.0, "size_exp": 0.3, "s_kappa": 0},
     },
 }
@@ -66,6 +94,20 @@ EVENTS = {
         "remote": "/www/kt-worlds-2026", "url": "https://whstats.com/kt-worlds-2026/",
         "group_rounds": 6, "schedule": WCW_2026_SCHEDULE, "wcp": WCP_KT_2026,
         "third_place": "match",                    # BCP 2026: the semi-final losers play each other in the last round
+    },
+    # development only: never live, no upload except --test
+    "aos-worlds-2026": {
+        "game": "aos", "bcp": "9E5emIC0LgQo", "year": 2026, "place": "Barcelona", "dates": ("2026-12-03", "2026-12-06"),
+        "remote": "/www/aos-worlds-2026", "url": "https://whstats.com/aos-worlds-2026/",
+        "group_rounds": 4, "schedule": WCW_2026_BATTLE_SCHEDULE, "wcp": WCP_KT_2026, "third_place": "match",
+        "bracket_shadow": 2,                       # Saturday night: the 8 unbeaten → 4 (semi-finals)
+    },
+    "40k-worlds-2026": {
+        "game": "40k", "bcp": "ej81ECrIXoRh", "year": 2026, "place": "Barcelona", "dates": ("2026-12-03", "2026-12-06"),
+        "remote": "/www/40k-worlds-2026", "url": "https://whstats.com/40k-worlds-2026/",
+        "group_rounds": 4, "schedule": WCW_2026_BATTLE_SCHEDULE, "wcp": WCP_KT_2026, "third_place": "match",
+        "group_shadow": 4,                         # Friday night: the top 4 of each group, the 2 winners → bracket
+        "bracket_shadow": 2,
     },
 }
 
