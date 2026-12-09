@@ -7,6 +7,13 @@ Rounds); several events run side by side. A statistical model estimates every pl
 from their earlier results, simulates the rest of the event thousands of times and publishes the chances on a web
 page that refreshes itself every minute while the event runs.
 
+[![Python 3](https://img.shields.io/badge/python-3-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Numba](https://img.shields.io/badge/simulation-Numba-00A3E0?logo=numba&logoColor=white)](https://numba.pydata.org/)
+[![JavaScript](https://img.shields.io/badge/web-vanilla%20JS-F7DF1E?logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+[![Docker](https://img.shields.io/badge/runs%20in-Docker-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
+[![Data: BCP](https://img.shields.io/badge/data-Best%20Coast%20Pairings-orange)](https://www.bestcoastpairings.com)
+[![License: WTFPL](https://img.shields.io/badge/license-WTFPL-brightgreen)](http://www.wtfpl.net/)
+
 **Pages:** Underworlds 2026 <https://whstats.com/wu-worlds-2026/> · long-term statistics:
 <https://whstats.com/underworlds/>, <https://whstats.com/kill-team/>
 
