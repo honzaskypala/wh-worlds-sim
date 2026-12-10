@@ -13,8 +13,16 @@ Use real names in the analysis where known. BCP name → real name / aliases see
 | Filip Ignasiak | Filip Ignasiak | Ifinity |
 | Marcin Cwen | Marcin Cwen | Cvvenu |
 | Ljubov Kislaya | Ljubov Kislaya | Luba Kysliya, Luba K |
-| Michael Kislyi | Michael Kislyi | Michael K |
+| Michael Kislyi | Michael Kislyi | Michael K, VintroV2 |
 | Guillermo "Wallack" Gomez Ruiz | Guillermo Gómez Ruiz | Wallack |
+| Flavio Peretto | Flavio Peretto | Flaviuz |
+| Sam Venneri | Sam Venneri | Samski |
+| Daniele Gorini | Daniele Gorini | Goro83 |
+| George Athanail | George Athanail | Kyros |
+| Harry Miller | Harry Miller | Windy |
+| Kettil Wigenstedt | Kettil Wigenstedt | Lekkit |
+| Quint van Druten | Quint van Druten | Uranos |
+| Mark Breault | Mark Breault | Baconborne |
 | silvestrepl . | silvestrepl (shown by nickname, the player does not want the real name published) | silvestrepl |
 | KRATOSHARK SH | Kratoshark SH (shown by nickname, the player does not want the real name published; cards show "Kratoshark", because a two-capital surname is dropped) | KRATOSHARK; hidden alias "Alejandro SH" (search only) |
 | PincelFalso 123 | unknown | – |
